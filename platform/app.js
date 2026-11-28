@@ -14786,6 +14786,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (Math.abs(h1 - h0) < 1) { st.style.height = st.style.boxSizing = st.style.overflow = st.style.overflowClipMargin = ''; return; }
       const a = st.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 300 * (window.__pkfxSlow || 1), easing: 'cubic-bezier(.2, .8, .2, 1)' });
       st.style.height = '';
+      /* (تبدأ ساعتُها من الإطار الذي يلي — قِيس حيًّا: إطارٌ طويلٌ بعد بدئها أكل أكثرَها فظهر الشريطُ ‎109 → 61‎ في أوّل إطارٍ يُرى) */
+      a.pause(); requestAnimationFrame(() => { try { a.play(); } catch (e) {} });
       let live = true;
       const loop = () => { if (!live || !p.isConnected) return; if (!p.pkBlkHold && !p.pkBandAnim) pkBandDraw(p, []); requestAnimationFrame(loop); };
       requestAnimationFrame(loop);
