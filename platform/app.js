@@ -7791,7 +7791,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (cmTabSel === 'cards' && cmView.mode !== 'edit') { renderCmSection(); return; }   /* تُرسم ضيّقةً من جديد */
     }
     $('#cm-body').classList.toggle('is-cxmax', cxMax || !!cxMaxPub);
-    if (!cxMax && !cxMaxPub) { cxHdUp = false; cxFtDn = false; cxFull = false; }
+    /* (ROADMAP-MID-HEIGHT ٤) والمساهمةُ المفتوحةُ في إطارها (‎pk--frame‎) تطوي ترويستها كالمكبَّرة — فلا يُنسى طيُّها مع كلّ رسمة:
+       كان إغلاقُ الملخّص (وكلُّ رسمةٍ ثانية) يُنزل الترويسةَ المطويّةَ دفعةً (قِيس ‎−244 → 31‎ في إطارٍ واحد) */
+    if (!cxMax && !cxMaxPub) { if (!document.querySelector('#cm-body .pk--frame')) { cxHdUp = false; cxFtDn = false; } cxFull = false; }
     else cxFull = true;   /* لا توسيعَ متوسّط (طلبُ صاحب الموقع): المكبَّرةُ تملأ الشاشةَ كلَّها، في التحرير والنشر */
     $('#cm-body').classList.toggle('is-cxfull', cxFull && (cxMax || !!cxMaxPub));
     if (isChTab(sec)) { chPdfPaint(); chCovPaint(); }   /* ومصدرُ الشابتر يُستدعى من مخزنه بعد أن يُبنى وعاؤه */
@@ -11151,6 +11153,26 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (!sp.classList.contains('pk-splh-anim')) return 0;   /* (لا انتقالَ جارٍ: القامةُ المقيسةُ هي الأخيرة) */
     return to - sp.getBoundingClientRect().height;
   }
+  /* ===== ترويسةُ المساهمة لا تتحرّك بفتح الملخّص وإغلاقه (ROADMAP-MID-HEIGHT ٣ — «حتى تموضع ترويسة المساهمة يتغير») =====
+     قِيس: والمساهمةُ مرفوعةٌ فوق أعلى النظر، كان المتصفّحُ (‎scroll anchoring‎) يثبّت ما يُرى من المساحة فيزيد التمريرَ بقدر
+     شريط المجلدات (‎686 → 736‎) فتصعد الترويسةُ ‎50–61px‎ — والحركةُ نفسُها مبنيّةٌ على أنّ ما فوق القسمة ثابت. فيُوقف التثبيتُ
+     على ما يُمرَّر فيه في أثناء الحركة والرسمِ بعدها، ثمّ يعود بعد إطارين */
+  function pkAnchorHold(el) {
+    /* (ما يُمرَّر فيه هو ‎body‎ نفسُه في هذه الصفحات — ‎overflow: auto‎ — لا المستند) */
+    let s = el && el.parentElement;
+    while (s && s !== document.documentElement) {
+      const o = getComputedStyle(s).overflowY;
+      if ((o === 'auto' || o === 'scroll') && s.scrollHeight > s.clientHeight) break;
+      s = s.parentElement;
+    }
+    if (!s || s === document.documentElement) s = document.scrollingElement || document.documentElement;
+    s.pkAnc = (s.pkAnc || 0) + 1; s.style.overflowAnchor = 'none';
+    let done = false;
+    const rel = () => { if (done) return; done = true; clearTimeout(t);
+      requestAnimationFrame(() => requestAnimationFrame(() => { s.pkAnc = Math.max(0, (s.pkAnc || 1) - 1); if (!s.pkAnc) s.style.overflowAnchor = ''; })); };
+    const t = setTimeout(rel, 4000);   /* (أمانٌ: لا يبقى موقوفًا إن انقطعت الحركة) */
+    return rel;
+  }
   function pkMidFx(id, btn, commit) {
     const post0 = btn.closest('.post'), sp0 = post0 && post0.querySelector('.post-ytmain > .pk-split');
     const closing = !pkMidOff[id];
@@ -11161,7 +11183,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const R = el => el ? el.getBoundingClientRect() : null;
     const run = () => {
       bkScrFrz(post0);
-      const old = { book: R(sp0.querySelector(':scope > .pk-src')), bank: R(sp0.querySelector(':scope > .pk-bank')), top: R(sp0).top };
+      const relA = pkAnchorHold(post0);
+      const old ={ book: R(sp0.querySelector(':scope > .pk-src')), bank: R(sp0.querySelector(':scope > .pk-bank')), top: R(sp0).top };
       const kv0 = sp0.querySelector(':scope > .kt-view'), hd0 = post0.querySelector('.post-ytmain > .pk-blkh--mid');
       const ghost = closing && barR ? { on: post0.classList.contains('pk-act--mid'), bar: barR } : null;
       const cardH0 = post0.getBoundingClientRect().height;
@@ -11171,7 +11194,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (post0.pkClsAn) { post0.pkClsAn.forEach(x => { try { x.cancel(); } catch (e) {} }); post0.pkClsAn = null; [kv0, ...sp0.children].forEach(x => { if (x && x.style) { x.style.boxSizing = ''; if (x === kv0) x.style.overflow = ''; } }); }
       const ctl = document.querySelector(`#cm-body [data-pkmidx][data-pkid="${CSS.escape(id)}"]`), post = ctl && ctl.closest('.post');
       const sp = post && post.querySelector('.post-ytmain > .pk-split');
-      if (!sp || sp.classList.contains('pk-split--none')) { bkScrThawAll(); return; }
+      if (!sp || sp.classList.contains('pk-split--none')) { bkScrThawAll(); relA(); return; }
       post.pkMidRun = true;
       const D = closing ? PKFX.IN * .85 : PKFX.IN, ez = 'cubic-bezier(.2, .8, .2, 1)', an = [];   /* (الخروجُ حركةٌ واحدةٌ للجارين — عرضًا وقامةً معًا — فمدّتُه قريبةٌ من الدخول) */
       /* والمتّسعةُ في موضعها (قامتُها من محتواها): قامتُها تنتقل بنعومة — شريطُ المجلدات وسقفُ الـT يُضافان أو يُطرحان دفعةً */
@@ -11212,7 +11235,16 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         }
       }
       const dTop = old.top - R(sp).top;
-      if (Math.abs(dTop) > 1) { const mt = parseFloat(getComputedStyle(sp).marginTop) || 0; an.push(sp.animate([{ marginTop: (mt + dTop) + 'px' }, { marginTop: mt + 'px' }], { duration: D, easing: ez })); }
+      /* (ROADMAP-MID-HEIGHT ٢) هامشُ شريط المجلدات السفليّ (‎6px‎) يندمج مع هامش القسمة (‎margin collapsing‎): فإذا بدأ هامشُها
+         سالبًا جُمعا بدل أن يُؤخذ أكبرُهما — فكانت القسمةُ تنزل ‎6px‎ دفعةً في أوّل إطار ثمّ تُكمل. فيُنقل هامشُه إليها في أثناء الحركة
+         (الموضعُ الأخيرُ هو هو: أكبرُ الهامشين) ويعود بعدها — كما في الإغلاق */
+      let prvM = null;
+      if (Math.abs(dTop) > 1) {
+        let mt = parseFloat(getComputedStyle(sp).marginTop) || 0;
+        const prv = sp.previousElementSibling, pcs = prv && getComputedStyle(prv), pmb = pcs ? parseFloat(pcs.marginBottom) || 0 : 0;
+        if (prv && pmb > 0 && pcs.position !== 'absolute' && pcs.position !== 'fixed' && pcs.display !== 'none') { prvM = prv; prv.style.marginBottom = '0px'; mt = Math.max(mt, pmb); }
+        an.push(sp.animate([{ marginTop: (mt + dTop) + 'px' }, { marginTop: mt + 'px' }], { duration: D, easing: ez }));
+      }
       let gh = null;
       if (ghost) {
         const cr = post.getBoundingClientRect();
@@ -11235,8 +11267,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       requestAnimationFrame(loop);
       Promise.all(an.map(a => a.finished.catch(() => {}))).then(() => {
         live = false; sp.style.justifyContent = ''; sized.forEach(x => { x.style.boxSizing = ''; }); if (kv) kv.style.overflow = ''; if (gh) gh.remove();
+        if (prvM) prvM.style.marginBottom = '';
         post.pkBlkHold = false; post.pkMidRun = false; if (post.isConnected) pkBandFit(post);
-        bkScrThawAll();
+        bkScrThawAll(); relA();
       });
     };
     if (!closing) return run();
@@ -11251,7 +11284,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (!kv0) return run();
     post0.pkMidRun = true; post0.pkBlkHold = true;
     bkScrFrz(post0);
-    const slow = window.__pkfxSlow || 1, D = PKFX.IN * .85 * slow, cz = 'cubic-bezier(.4, 0, .2, 1)', an = [];
+    const relA0 = pkAnchorHold(post0);
+    const slow =window.__pkfxSlow || 1, D = PKFX.IN * .85 * slow, cz = 'cubic-bezier(.4, 0, .2, 1)', an = [];
     const sides = [sp0.querySelector(':scope > .pk-src'), sp0.querySelector(':scope > .pk-bank')].filter(Boolean);
     const gp = parseFloat(getComputedStyle(sp0).columnGap) || 14, kcs = getComputedStyle(kv0);
     const ws = sides.map(x => R(x).width), kw = R(kv0).width, top0 = R(sp0).top, cardH0 = R(post0).height;
@@ -11316,7 +11350,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       { const fk = [...(hdIc ? ['mid'] : []), ...nchBt.map(b => b.dataset.pkic)];
         if (fk.length) { const nid = post0.dataset.ck || post0.dataset.pkicid || post0.dataset.pi || 'x'; (pkNotchSt[nid] || (pkNotchSt[nid] = {}))._fade = { k: fk, at: performance.now() }; } }
       { const mp = post0.querySelector(':scope > .pk-band path.pk-blk[data-k="mid"]'); if (mp) { mp.style.opacity = '0'; } }
-      run();
+      run(); relA0();   /* (‎run‎ يُمسك التثبيتَ بنفسه قبل أن يُفكّ هذا) */
     });
   }
   document.addEventListener('click', e => {
@@ -14571,7 +14605,12 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (b && b.hHold) return null;   /* (قامةٌ مثبَّتةٌ في أثناء تحوّل: تبقى كما هي) */
     const ar = (b && b.ar) || (meta && meta.ar) || 1 / Math.SQRT2, one = b ? !!(b.mxTo != null ? b.mxTo : b.one) : bk2OneGet();
     const view = src.querySelector('.pk-src__view');
-    const over = view ? sp.getBoundingClientRect().height - view.getBoundingClientRect().height : 70;
+    let over = view ? sp.getBoundingClientRect().height - view.getBoundingClientRect().height : 70;
+    /* (ROADMAP-MID-HEIGHT ١ — «لا تزال المشكلة موجودة») ما تحت الكتاب في المساحة يتغيّر بجاراتها: وحدَها حاشيتُها السفلى ‎40px‎
+       (شريطُ أيقونتي الزاويتين)، وبجانب الملخّص ‎14px‎ — فكانت القامةُ حيث لا يبلغ السقفُ (نافذةٌ أطول أو قسمةٌ أضيق) تنقص ‎12px‎
+       بفتح الملخّص وتعود بإغلاقه (قِيس ‎546 → 534‎)؛ والثلاثُ مفتوحةً لا أيقونةَ تحتها (لا ‎pk--icB‎) فكانت ‎427‎ والمصادرُ والبنكُ
+       ‎439‎. فتُحسب دائمًا بحاشية المساحة وحدَها (‎40px‎): لا يتغيّر شيءٌ بفتح جارةٍ أو إغلاقها */
+    if (view && card.classList.contains('pk--icx')) over += 40 - (parseFloat(getComputedStyle(src).paddingBottom) || 0);
     /* الكتابُ أصغرُ من عرض مساحته (‎.72‎) والقامةُ بسقفٍ أقصر (طلبُ صاحب الموقع: كانت طويلةً جدًّا) */
     const h = (W - 24) * .72 / (one ? 1 : 2) / ar * 1.08 + Math.max(40, over);
     return Math.round(Math.max(400, Math.min(innerHeight * .64, 560, h)));
