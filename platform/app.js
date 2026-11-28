@@ -10780,7 +10780,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const r = findNode(pkBoxDeck, k.id), ns = r ? (r.n.ch || []).filter(n => !wide || n.t !== 'f') : [];
     const cs = flatCards(ns), tot = cs.length; if (!tot && !wide) return '';
     /* والمفتوحُ الذي لا بطائقَ له خارج مجلداته: دائرتُه باقيةٌ فارغةً بلا كبسولة (لا مراحلَ تُعرض) */
-    if (!tot) return `<span class="pg-cnt pg-cnt--void" title="${esc(state.lang === 'en' ? '0 of 0 concepts done' : 'أنجزت 0 من 0 مفهوم')}"><span class="pg-ring"><span class="x3-dot x3-dot--ans"><i class="x3-gls"></i></span></span></span>`;
+    /* (طلبُ صاحب الموقع: «كبسولات المجلدات اللي داخله تتوسع.. بس كبسولة المجلد نفسه ما تتوسع.. خلها تتوسع مثلهم.. حتى لو 0») فكبسولتُه
+       كأخواتها: شريطٌ واحدٌ بلونِ «جديد» مكتوبٌ عليه ‎0‎، فتنبسط معها */
+    if (!tot) { const en0 = state.lang === 'en'; return pkStgHTML(ns, en0 ? '0 of 0 concepts done' : 'أنجزت 0 من 0 مفهوم', en0, [1, 0, 0, 0, 0, 0, 0, 0], null, null, [0, 0, 0, 0, 0, 0, 0, 0]); }
     const a = x3Ans(ns), en = state.lang === 'en';
     /* ===== وإن كان للمساهمة أزمنة (طلبُ صاحب الموقع): الكسرُ نفسُه والدائرةُ نفسُها، بالزمن بدل العدد =====
        الكلُّ مجموعُ أزمنة بطائق المجلد، والمُنجَزُ زمنُ كلّ بطاقةٍ بقدر ما ذوكر من وجوهها، والدائرةُ نسبتُهما.
@@ -13453,7 +13455,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const ix = gx ? (n.width - o.width) : 0, iy = gy ? (n.height - o.height) : 0;
       if (gx) sx = 1; if (gy) sy = 1;
       const rad = getComputedStyle(b).borderTopLeftRadius || '0px';
-      const clip0 = `inset(0px ${rtl ? 0 : ix}px ${iy}px ${rtl ? ix : 0}px round ${rad})`, clip1 = `inset(0px 0px 0px 0px round ${rad})`;
+      /* (والقصُّ يتّسع بقدر ظلّ المربّع: كان ‎inset(0)‎ يقصّ ظلَّه ما دامت الحركة ثمّ يعود دفعةً — «فجاة يختفي وفجاة يرجع») */
+      const M = 10, MB = 18, ix0 = Math.max(0, ix - M), iy0 = Math.max(0, iy - MB);
+      const clip0 = `inset(-${M}px ${rtl ? -M : ix0 - (ix ? 0 : M)}px ${iy ? iy0 : -MB}px ${rtl ? ix0 - (ix ? 0 : M) : -M}px round ${rad})`, clip1 = `inset(-${M}px -${M}px -${MB}px -${M}px round ${rad})`;
       const tr0 = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, org = rtl ? 'right top' : 'left top';
       b.animate([{ transformOrigin: org, transform: tr0, clipPath: (gx || gy) ? clip0 : 'none' }, { transformOrigin: org, transform: 'none', clipPath: (gx || gy) ? clip1 : 'none' }], { duration: T, easing: E });
       if (Math.abs(sx - 1) > .01 || Math.abs(sy - 1) > .01)
@@ -14769,30 +14773,65 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   function pkStripPre() {
     const m = new Map();
     document.querySelectorAll('#cm-body :is(.pk--max, .pk--frame) .post-ytmain > .pk-fstrip').forEach(st => {
-      const p = st.closest('.post'), k = p && pkStripKey(p); if (k && st.offsetParent) m.set(k, st.getBoundingClientRect().height);
+      const p = st.closest('.post'), k = p && pkStripKey(p);
+      if (k && st.offsetParent) m.set(k, { h: st.getBoundingClientRect().height, wide: new Set([...st.querySelectorAll('.pg-box.is-wide > .pg-face')].map(f => f.dataset.pkf)) });
     });
     return m;
   }
   function pkStripAnim(pre) {
     if (!pre || !pre.size || bkReduce()) return;
     document.querySelectorAll('#cm-body :is(.pk--max, .pk--frame) .post-ytmain > .pk-fstrip').forEach(st => {
-      const p = st.closest('.post'), k = p && pkStripKey(p), h0 = k ? pre.get(k) : null;
-      if (h0 == null || p.pkMidRun || !st.offsetParent) return;
-      const h1a = st.getBoundingClientRect().height; if (Math.abs(h1a - h0) < 1) return;
-      /* (قامتُه الأخيرةُ تُعرف في الإطار التالي: صفُّ المجلد المفتوح يُقاس بعد الرسم (‎pkFitSoon‎) — كانت الحركةُ تبلغ ‎118‎ ثمّ يقفز إلى ‎109‎.
-         فيُمسَك على قامته القديمة إطارَ الرسم، ثمّ تُقاس الأخيرةُ وتبدأ الحركة) */
-      Object.assign(st.style, { boxSizing: 'border-box', overflow: 'clip', overflowClipMargin: '8px', height: h0 + 'px' });
-      requestAnimationFrame(() => { if (!st.isConnected) return; st.style.height = ''; const h1 = st.getBoundingClientRect().height; st.style.height = h0 + 'px';
-      if (Math.abs(h1 - h0) < 1) { st.style.height = st.style.boxSizing = st.style.overflow = st.style.overflowClipMargin = ''; return; }
-      const a = st.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 300 * (window.__pkfxSlow || 1), easing: 'cubic-bezier(.2, .8, .2, 1)' });
-      st.style.height = '';
-      /* (تبدأ ساعتُها من الإطار الذي يلي — قِيس حيًّا: إطارٌ طويلٌ بعد بدئها أكل أكثرَها فظهر الشريطُ ‎109 → 61‎ في أوّل إطارٍ يُرى) */
-      a.pause(); requestAnimationFrame(() => { try { a.play(); } catch (e) {} });
+      const p = st.closest('.post'), k = p && pkStripKey(p), was = k ? pre.get(k) : null;
+      if (!was || p.pkMidRun || !st.offsetParent) return;
+      const h0 = was.h, h1a = st.getBoundingClientRect().height; if (Math.abs(h1a - h0) < 1) return;
+      const D = 300 * (window.__pkfxSlow || 1), ez = 'cubic-bezier(.2, .8, .2, 1)';
       let live = true;
       const loop = () => { if (!live || !p.isConnected) return; if (!p.pkBlkHold && !p.pkBandAnim) pkBandDraw(p, []); requestAnimationFrame(loop); };
-      requestAnimationFrame(loop);
-      const done = () => { live = false; st.style.boxSizing = st.style.overflow = st.style.overflowClipMargin = ''; if (p.isConnected && !p.pkBlkHold) pkBandFit(p); };
-      a.finished.then(done, done);
+      const run = an => {
+        if (!an.length) return;
+        /* (تبدأ ساعتُها من الإطار الذي يلي — قِيس حيًّا: إطارٌ طويلٌ بعد بدئها أكل أكثرَها فظهر الشريطُ ‎109 → 61‎ في أوّل إطارٍ يُرى) */
+        an.forEach(a => a.pause()); requestAnimationFrame(() => an.forEach(a => { try { a.play(); } catch (e) {} }));
+        requestAnimationFrame(loop);
+        return Promise.all(an.map(a => a.finished.catch(() => {})));
+      };
+      if (h1a > h0) {
+        /* (طلبُ صاحب الموقع: «المجلدات لهم ظل.. لما اوسع مجلد … فيه jump بالظل حقهم.. فجاة يختفي وفجاة يرجع») كان الشريطُ يُقصّ وهو يطول
+           (‎overflow: clip‎) والمجلداتُ بقامتها الأخيرة — فيُقصّ أسفلُها وظلُّها معه ثمّ يعود دفعةً حين يُرفع القصّ. فالآن لا قصَّ على الشريط:
+           صفُّ ما في داخل المجلد المفتوح للتوّ (‎.pg-in‎) هو الذي ينبسط من لا شيء، فيطول المجلدُ بظلّه وتمتدّ إخوتُه معه ويطول الشريطُ بها */
+        const fresh = [...st.querySelectorAll('.pg-box.is-wide')].filter(bx => { const f = bx.querySelector(':scope > .pg-face'); return f && !was.wide.has(f.dataset.pkf); })
+          .map(bx => bx.querySelector(':scope > .pg-in')).filter(Boolean);
+        if (!fresh.length) return;
+        const fold = el => Object.assign(el.style, { boxSizing: 'border-box', overflow: 'clip', overflowClipMargin: '16px', height: '0px', paddingTop: '0px', paddingBottom: '0px' });
+        const open = el => { el.style.height = el.style.paddingTop = el.style.paddingBottom = el.style.marginTop = ''; };
+        const dOf = el => { const bx = el.parentElement, fc = bx && bx.querySelector(':scope > .pg-face'); return bx && fc ? Math.max(0, bx.getBoundingClientRect().height - fc.getBoundingClientRect().height) : 0; };
+        const shut = el => { fold(el); const mt = getComputedStyle(el).marginTop, d = dOf(el); el.style.marginTop = `calc(${mt} - ${d}px)`; return { mt, d }; };
+        fresh.forEach(shut);
+        /* (وإخوتُه المغلقةُ تنكسر أسماؤها على سطرين فيطول الصفُّ ‎38 → 60‎ في إطار الرسم — فالشريطُ يُمسَك على قامته القديمة بلا قصّ،
+           وما زاد من الإخوة مقصوصٌ بقصّ حركتها هي (‎pkFlipPlay‎) فلا يُرى خارجه، ثمّ يطول الشريطُ إلى قامته الأخيرة مع الجوف) */
+        Object.assign(st.style, { boxSizing: 'border-box', height: h0 + 'px' });   /* (إطارُ الرسم: مطويّةٌ — وقامتُها الأخيرةُ تُعرف في الإطار التالي بعد قياس صفّها) */
+        requestAnimationFrame(() => {
+          /* (والمجلدُ المفتوحُ يكسب حول وجهه هوامشَ ‎~22px‎ والجوفُ مطويّ — كانت تُرسم دفعةً فيقفز الشريطُ ‎53 → 75‎ في الإطار الأوّل.
+             فتُطوى في الجوف بهامشٍ سالبٍ يُفكّ معه: المجلدُ يبدأ بقامة المغلق تمامًا) */
+          const live0 = fresh.filter(el => el.isConnected);
+          live0.forEach(open); st.style.height = ''; const h1 = st.isConnected ? st.getBoundingClientRect().height : h0;   /* (قبل حركة الجوف: هي تُمسكه على ‎0‎) */
+          const tg = live0.map(el => {
+            open(el); const cs = getComputedStyle(el); const r = { el, h: el.offsetHeight, pt: cs.paddingTop, pb: cs.paddingBottom }; Object.assign(r, shut(el)); return r; });
+          const an = tg.map(t => t.el.animate([{ height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: `calc(${t.mt} - ${t.d}px)` }, { height: t.h + 'px', paddingTop: t.pt, paddingBottom: t.pb, marginTop: t.mt }], { duration: D, easing: ez }));
+          if (st.isConnected && Math.abs(h1 - h0) >= 1) an.push(st.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: D, easing: ez }));
+          tg.forEach(t => { open(t.el); an.push(t.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D * .7, delay: D * .2, easing: 'ease-out', fill: 'backwards' })); });
+          const pr = run(an); if (!pr) return;
+          pr.then(() => { live = false; st.style.boxSizing = ''; tg.forEach(t => { t.el.style.boxSizing = t.el.style.overflow = t.el.style.overflowClipMargin = ''; }); if (p.isConnected && !p.pkBlkHold) pkBandFit(p); });
+        });
+        return;
+      }
+      /* الطيّ: المحتوى أقصرُ من الشريط فلا قصَّ — الشريطُ يقصر من قامته القديمة إلى الجديدة */
+      Object.assign(st.style, { boxSizing: 'border-box', height: h0 + 'px' });
+      requestAnimationFrame(() => {
+        if (!st.isConnected) return; st.style.height = ''; const h1 = st.getBoundingClientRect().height;
+        if (Math.abs(h1 - h0) < 1) { st.style.boxSizing = ''; return; }
+        const a = st.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: D, easing: ez });
+        const pr = run([a]);
+        pr.then(() => { live = false; st.style.boxSizing = ''; if (p.isConnected && !p.pkBlkHold) pkBandFit(p); });
       });
     });
   }
@@ -33204,20 +33243,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
          خطّافُ ما بعد الرسم رسمها والشريطُ قبل ‎pkFit‎ — أطولُ بنحو ‎10px‎ — ثمّ رفع ‎pkFit‎ المساحةَ. والقسمةُ لم يتغيّر حجمُها
          فلا ينبّه مراقبُ الحجم، والقامةُ قبلُ وبعدُ سواءٌ فلا تجري حلقةُ الحركة: فتبقى الكتلةُ والصفحاتُ تحت مكانهما إطارات */
       { const c1 = st1 && st1.closest('.post'); if (c1 && c1.querySelector(':scope > .pk-band')) pkBandFit(c1); }
-      if (st1 && h0 != null && !bkReduce()) {
-        const h1 = st1.getBoundingClientRect().height;
-        if (Math.abs(h1 - h0) > 1) {
-          const card = st1.closest('.post'), D = 300 * (window.__pkfxSlow || 1);
-          st1.style.overflow = 'hidden'; st1.classList.add('is-hanim');
-          const a = st1.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: D, easing: 'cubic-bezier(.3, .7, .2, 1)' });
-          const an = [a];
-          if (h1 > h0) st1.querySelectorAll('.pg-box.is-wide .pg-kids, .pg-box.is-wide > :not(.pg-face)').forEach(x =>
-            an.push(x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D * .7, delay: D * .2, easing: 'ease-out', fill: 'backwards' })));
-          const done = () => { st1.style.overflow = ''; st1.classList.remove('is-hanim'); };
-          if (card && card.querySelector(':scope > .pk-band')) pkLiveBand(card, an, () => { done(); if (card.isConnected) pkBandFit(card); });
-          else Promise.all(an.map(x => x.finished.catch(() => {}))).then(() => { done(); if (card && card.isConnected) pkBandFit(card); });   /* وبلا طبقةٍ بعدُ: تُرسم بعد الحركة لا تُترك */
-        }
-      }
+      /* (قامةُ الشريط تنتقل في ‎pkStripAnim‎ بعد الرسم — كان ههنا انتقالٌ ثانٍ يقصّه ‎overflow: hidden‎ بقناعٍ يُذيب قاعَه، فتختفي ظلالُ المجلدات ثمّ تعود) */
+      void h0;
       return;
     }
     const hl = e.target.closest('#cm-body [data-hdfold]');
