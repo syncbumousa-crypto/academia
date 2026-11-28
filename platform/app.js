@@ -11184,7 +11184,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const run = () => {
       bkScrFrz(post0);
       const relA = pkAnchorHold(post0);
-      const old ={ book: R(sp0.querySelector(':scope > .pk-src')), bank: R(sp0.querySelector(':scope > .pk-bank')), top: R(sp0).top };
+      const old = { book: R(sp0.querySelector(':scope > .pk-src')), bank: R(sp0.querySelector(':scope > .pk-bank')), top: R(sp0).top, h: R(sp0).height };
       const kv0 = sp0.querySelector(':scope > .kt-view'), hd0 = post0.querySelector('.post-ytmain > .pk-blkh--mid');
       const ghost = closing && barR ? { on: post0.classList.contains('pk-act--mid'), bar: barR } : null;
       const cardH0 = post0.getBoundingClientRect().height;
@@ -11196,6 +11196,14 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const sp = post && post.querySelector('.post-ytmain > .pk-split');
       if (!sp || sp.classList.contains('pk-split--none')) { bkScrThawAll(); relA(); return; }
       post.pkMidRun = true;
+      /* (ROADMAP-MID-HEIGHT ٦ ج) الدخول: القسمةُ تنزل بقدر ترويسة الملخّص وشريطه **وتقصُر بقدرهما معًا** — فقاعُها وقامةُ المساهمة
+         ثابتان. القامةُ الأخيرةُ تُكتب الآن بلا انتقال (‎pkSrcHFit‎ لا يسابقها بعد الرسم) وتتحرّك بحركة الهامش نفسِها */
+      let hTo = null;
+      if (!closing && sp.classList.contains('pk-split--h') && !post.classList.contains('pk--max') && old.h) {
+        const h1 = pkSrcHCalc(post);
+        if (h1) { pkSrcH[id] = h1; clearTimeout(sp.pkHT); sp.classList.remove('pk-splh-anim'); sp.style.transitionDuration = sp.style.transitionTimingFunction = '';
+          sp.style.setProperty('--pk-h', h1 + 'px'); if (Math.abs(h1 - old.h) > .5) hTo = h1; }
+      }
       const D = closing ? PKFX.IN * .85 : PKFX.IN, ez = 'cubic-bezier(.2, .8, .2, 1)', an = [];   /* (الخروجُ حركةٌ واحدةٌ للجارين — عرضًا وقامةً معًا — فمدّتُه قريبةٌ من الدخول) */
       /* والمتّسعةُ في موضعها (قامتُها من محتواها): قامتُها تنتقل بنعومة — شريطُ المجلدات وسقفُ الـT يُضافان أو يُطرحان دفعةً */
       if (post.classList.contains('pk--framepub')) {
@@ -11242,9 +11250,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (Math.abs(dTop) > 1) {
         let mt = parseFloat(getComputedStyle(sp).marginTop) || 0;
         const prv = sp.previousElementSibling, pcs = prv && getComputedStyle(prv), pmb = pcs ? parseFloat(pcs.marginBottom) || 0 : 0;
-        if (prv && pmb > 0 && pcs.position !== 'absolute' && pcs.position !== 'fixed' && pcs.display !== 'none') { prvM = prv; prv.style.marginBottom = '0px'; mt = Math.max(mt, pmb); }
+        if (prv && pmb > 0 && pcs.position !== 'absolute' && pcs.position !== 'fixed' && pcs.display !== 'none') { prvM = prv; prv.pkMb = pmb; prv.style.marginBottom = '0px'; mt = Math.max(mt, pmb); }
         an.push(sp.animate([{ marginTop: (mt + dTop) + 'px' }, { marginTop: mt + 'px' }], { duration: D, easing: ez }));
       }
+      if (hTo) an.push(sp.animate([{ height: old.h + 'px' }, { height: hTo + 'px' }], { duration: D, easing: ez }));
       let gh = null;
       if (ghost) {
         const cr = post.getBoundingClientRect();
@@ -11267,7 +11276,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       requestAnimationFrame(loop);
       Promise.all(an.map(a => a.finished.catch(() => {}))).then(() => {
         live = false; sp.style.justifyContent = ''; sized.forEach(x => { x.style.boxSizing = ''; }); if (kv) kv.style.overflow = ''; if (gh) gh.remove();
-        if (prvM) prvM.style.marginBottom = '';
+        if (prvM) { prvM.style.marginBottom = ''; prvM.pkMb = null; }
         post.pkBlkHold = false; post.pkMidRun = false; if (post.isConnected) pkBandFit(post);
         bkScrThawAll(); relA();
       });
@@ -14590,7 +14599,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* ===== قامةُ المساحات في الضيّقة من صفحة المصدر (طلبُ صاحب الموقع) =====
      تُحسب من عرض مساحة المصدر ونسبةِ صفحة الكتاب (A4 قبل أن يُضاف كتاب): فالمساهمةُ الفارغةُ بطولها المناسب من أوّلها ولا تمتدّ
      حين يُضاف الكتاب، ثمّ تتقلّص أو تتّسع بنعومة إن كان الملفّ أقصرَ أو أطول — وتُحفظ لكلّ مساهمة فتُرسم بها من أوّل إطار */
-  const pkSrcH = {};
+  const pkSrcH = {}, pkSrcHS = {}, pkMidS = {};   /* (القامة · ما طُرح منها لترويسة الملخّص حين حُسبت · آخرُ ما قِيس لها) */
   function pkSrcHCalc(card) {
     if (card.classList.contains('pk--max')) return null;
     const sp = card.querySelector('.post-ytmain > .pk-split');
@@ -14613,8 +14622,32 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (view && card.classList.contains('pk--icx')) over += 40 - (parseFloat(getComputedStyle(src).paddingBottom) || 0);
     /* الكتابُ أصغرُ من عرض مساحته (‎.72‎) والقامةُ بسقفٍ أقصر (طلبُ صاحب الموقع: كانت طويلةً جدًّا) */
     const h = (W - 24) * .72 / (one ? 1 : 2) / ar * 1.08 + Math.max(40, over);
-    return Math.round(Math.max(400, Math.min(innerHeight * .64, 560, h)));
+    const H = Math.round(Math.max(400, Math.min(innerHeight * .64, 560, h)));
+    /* (ROADMAP-MID-HEIGHT ٥–٦ أ — «انك تحاول تحافظ على الطول العمودي لمساحة المصادر، وهو لازم انه يتغصر لما نفتح مساحة الملخص،
+       لان مساحة الملخص فيها منطقة فوق حقت المجلدات») الملخّصُ يضع فوق القسمة ترويستَه وشريطَ مجلداته (قِيس ‎61px‎) — فكانت الكتلةُ
+       كلُّها تطول بقدرها ويهبط قاعُها. فالثابتُ الكتلةُ (الشريط + القسمة) والقسمةُ تنقص بقدر ما فوقها. ويُقاس بمواضع التخطيط
+       (‎offsetTop‎ — لا تمسّها حركاتُ ‎transform‎ في الدخول والخروج)، والمخفيُّ منها (قياسُ الإغلاق) لا يُحسب */
+    const S = pkMidHeadS(card, sp), id = ctl.dataset.pkid;
+    pkSrcHS[id] = S; if (S > 0) pkMidS[id] = S;
+    return S > 0 ? Math.round(Math.max(PK_SRC_HMIN, H - S)) : H;
   }
+  /* ما زادته ترويسةُ الملخّص وشريطُه فوق القسمة: من قاع آخر ما قبلها إلى قاع ما قبل الترويسة، وفرقُ الهامشين المندمجين */
+  const PK_MID_HDS = '.pk-blkh--mid, .pk-fstrip, .pk-fstrip-ph', PK_SRC_HMIN = 320;
+  const pkInFlow = e => { if (!e || e.offsetParent === null) return false; const p = getComputedStyle(e).position; return p !== 'absolute' && p !== 'fixed'; };
+  function pkMidHeadS(card, sp) {
+    if (sp.classList.contains('no-mid')) return 0;
+    let last = sp.previousElementSibling; while (last && !pkInFlow(last)) last = last.previousElementSibling;
+    if (!last || !last.matches(PK_MID_HDS)) return 0;
+    let ref = last; while (ref && (!pkInFlow(ref) || ref.matches(PK_MID_HDS))) ref = ref.previousElementSibling;
+    if (!ref || ref.offsetParent !== last.offsetParent) return 0;
+    /* هامشُ القسمة: محفوظًا إن كانت تتحرّك (حركةُ الدخول تحرّكه) */
+    let mt = sp.pkMt; if (mt == null || !sp.getAnimations().length) mt = sp.pkMt = parseFloat(getComputedStyle(sp).marginTop) || 0;
+    const mb = e => Math.max(0, parseFloat(e.style.marginBottom === '0px' && e.pkMb != null ? e.pkMb : getComputedStyle(e).marginBottom) || 0);
+    const S = (last.offsetTop + last.offsetHeight) - (ref.offsetTop + ref.offsetHeight) + Math.max(mb(last), mt) - Math.max(mb(ref), mt);
+    return S > .5 ? S : 0;
+  }
+  /* القامةُ المكتوبة: المحفوظةُ أُخذت بملخّصٍ أو بدونه — فتُردّ إلى أساسها ثمّ يُطرح ما فوق القسمة إن كان الملخّصُ مفتوحًا */
+  const pkSrcHOut = (id, mid) => pkSrcH[id] ? Math.round(Math.max(PK_SRC_HMIN, pkSrcH[id] + (pkSrcHS[id] || 0) - (mid ? (pkMidS[id] || 61) : 0))) : 0;
   /* ‏‎dur‎: قامةٌ تنتقل مع حركةٍ أخرى بمدّتها (تبدُّلُ وضع الكتاب) */
   function pkSrcHFit(dur) {
     /* ‎-1‎: في الحال بلا انتقال — والخطُّ يُسحب، فالقامةُ تتبع اليدَ إطارًا بإطار ولا تنزلق وراءها */
@@ -14628,7 +14661,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (sp.classList.contains('pk-splh-anim') && !dur && !now) { clearTimeout(pkSrcHFit.r); pkSrcHFit.r = setTimeout(pkSrcHFit, 450); return; }
       const h = pkSrcHCalc(card), id = ctl.dataset.pkid, cur = parseFloat(sp.style.getPropertyValue('--pk-h')) || 0;
       /* أُغلق الكتاب: تبقى المساحةُ بقامتها التي كانت معه (طلبُ صاحب الموقع) — لا تطول إلى قامتها الحرّة */
-      if (h == null) { if (pkSrcH[id] && Math.abs(pkSrcH[id] - cur) >= 1) { sp.style.setProperty('--pk-h', pkSrcH[id] + 'px'); sp.classList.add('pk-split--h'); } return; }
+      if (h == null) { const ho = pkSrcHOut(id, !sp.classList.contains('no-mid')); if (ho && Math.abs(ho - cur) >= 1) { sp.style.setProperty('--pk-h', ho + 'px'); sp.classList.add('pk-split--h'); } return; }
       pkSrcH[id] = h;
       if (Math.abs(h - cur) < 3) return;
       if (now) { sp.classList.remove('pk-splh-anim'); sp.style.transitionDuration = sp.style.transitionTimingFunction = ''; }
@@ -14736,7 +14769,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     let hB = pkBlkH('book', id, pkSrcList(id).length);
     const hQ = pkBlkH('bank', id, flatCards(qb).length).replace(/<\/div>$/, flatCards(qb).length ? pkQtArc(id, 'bank') + '</div>' : '</div>');
     if (pkSrcAny(id) && bk2On()) hB = hB.replace('</span>', '</span>' + pkBkArc(id));   /* قوسُ طريقة العرض على زاوية أيقونة الكتاب */
-    return `<div class="pk-split pk-split--${v}${anim ? ' is-in' : ''}${bank ? ' has-bank' : ''}${book ? ' has-book' : ''}${mid ? '' : ' no-mid'}${pkSrcH[id] ? ' pk-split--h' : ''}" style="--spl:${pkSplR(id)};--sqb:${pkSqbR(id)}${pkSrcH[id] ? `;--pk-h:${pkSrcH[id]}px` : ''}">`
+    return `<div class="pk-split pk-split--${v}${anim ? ' is-in' : ''}${bank ? ' has-bank' : ''}${book ? ' has-book' : ''}${mid ? '' : ' no-mid'}${pkSrcH[id] ? ' pk-split--h' : ''}" style="--spl:${pkSplR(id)};--sqb:${pkSqbR(id)}${pkSrcH[id] ? `;--pk-h:${pkSrcHOut(id, mid)}px` : ''}">`
       + (book ? pkBlkIn(pkSrcView(id, ed), hB) + (mid ? pkSplH(id) : '') : '') + (mid ? viewH : '')
       + (bank ? (mid ? pkSplH(id, 'b') : '') + pkBlkIn(pkBankHTML(id, ed, pack), hQ) : '') + `</div>`;
   }
