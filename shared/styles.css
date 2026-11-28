@@ -17818,6 +17818,12 @@ html[data-theme="dark"] :is(.pk-act--book .pk-es--src, .pk-act--mid .pk-es--mid,
 #cm-body .pk--framepub .x3-pkhd { padding-inline-end: 28px; }
 /* والمتّسعةُ في موضعها: قوسُ التكبير على زاوية إطارها (حشوتُه ‎10 · 12‎ وحدُّه) لا خلف الصورة */
 #cm-body .pk--framepub > .pk-maxdock { position: absolute; top: 0; inset-inline: 0; height: 0; z-index: 6; }
+/* (طلبُ صاحب الموقع: «ايقونة التكبير ينبغي تكون مربوطة بصورة البروفايل ولما اضيق الترويسة تروح معه وتختفي»)
+   قوسُ التكبير يحتضن صورةَ البروفايل لكنّه على المربّع لا في رأسه، فكان يبقى في الزاوية والترويسةُ مطويّة. فيمضي مع الصورة نفسِها:
+   يصعد مع الرأس (‎−hdh‎) ويخفت كما تصعد الصورةُ وتخفت (موضعُها الأفقيُّ لا يتغيّر: قِيس) — بمدّة طيّ الرأس ومنحناه — ويعود معها */
+#cm-body .pk--framepub.pk--hdanim > .pk-maxdock { transition: transform .22s ease, opacity .18s ease, visibility .22s; }
+#cm-body .pk--framepub.pk--hdup > .pk-maxdock { transform: translateY(calc(-1 * var(--hdh, 0px))); opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { #cm-body .pk--framepub.pk--hdanim > .pk-maxdock { transition: none; } }
 #cm-body .pk--framepub .pk-max.pk-max--curve.pk-max--pubc { top: -1px; inset-inline-start: -1px; }   /* على حافّة الإطار نفسِها */
 /* تبديلُ طريقة العرض: الكتلةُ (اللوحُ نفسُه) ثابتة، والمحتوى الجديد وحدَه يدخل منزلقًا (طلبُ صاحب الموقع) */
 .pk-split.is-in > .kt-view, html[data-lang="en"] .pk-split.is-in > .kt-view { animation: none; }
