@@ -661,18 +661,24 @@ function* book2Steps(THREE, host, cfg) {
   for (const x of [-WB, SPB]) for (const y of [-HB / 2, HB / 2]) for (const z of [0, TH + 2 * BT]) tCorners.push(new THREE.Vector3(x + W / 2, y, z));
   const smooth = t => t * t * (3 - 2 * t);
   /* الطاولةُ بكاملها في الإطار: تُسقَط زوايا الكتاب على اتّجاه الكاميرا، فيُختار البعدُ الذي يسعها والمركزُ الذي يوسّطها */
+  /* (طلبُ صاحب الموقع: «الكتاب المركون شكله نفسه يتغير لما يكبر ولما يتصغر») كان البعدُ يُختار ليسع الكتابَ عرضًا وقامةً — فإذا ضاقت
+     المساحةُ غلب العرضُ فابتعدت الكاميرا، وتغيّر المنظورُ (أهدأ بعيدًا وأحدُّ قريبًا): شكلُ الكتاب نفسُه لا حجمُه وحده. فالبعدُ من القامة
+     وحدها (ثابتٌ لا يتعلّق بالمساحة: المنظورُ واحد)، وإن لم يسعه العرضُ اتّسعت العدسةُ بقدره (‎restK‎) — تكبيرٌ وتصغيرٌ كالصورة، لا تحريك */
+  let restK = 1;
   function restPose(q) {
     const qi = q.clone().invert(), tn = Math.tan(camera.fov * Math.PI / 360), asp = cw / ch;
     tRest.set(0, 0, TH / 2);
-    let d = 0;
+    let d = 0, k = 1;
     for (let it = 0; it < 2; it++) {
       d = 0;
       const cs = tCorners.map(p => v3.copy(p).sub(tRest).applyQuaternion(qi).clone());
-      for (const c of cs) d = Math.max(d, c.z + Math.abs(c.x) * RM / (tn * asp), c.z + Math.abs(c.y) * RM / tn);
+      for (const c of cs) d = Math.max(d, c.z + Math.abs(c.y) * RM / tn);
+      k = 1; for (const c of cs) k = Math.max(k, Math.abs(c.x) * RM / ((d - c.z) * tn * asp));
       let u0 = Infinity, u1 = -Infinity, w0 = Infinity, w1 = -Infinity;
       for (const c of cs) { const u = c.x / (d - c.z), w = c.y / (d - c.z); u0 = Math.min(u0, u); u1 = Math.max(u1, u); w0 = Math.min(w0, w); w1 = Math.max(w1, w); }
       tRest.add(v3.set(1, 0, 0).applyQuaternion(q).multiplyScalar((u0 + u1) / 2 * d)).add(v3.set(0, 1, 0).applyQuaternion(q).multiplyScalar((w0 + w1) / 2 * d));
     }
+    restK = k;
     return d;
   }
   function frameCam() {
@@ -706,6 +712,8 @@ function* book2Steps(THREE, host, cfg) {
       qv.setFromEuler(ev.set(TILT * (1 - e), 0, AZ * (1 - e), 'ZXY'));
       /* يُسَع الكتابُ بميله الحاليّ (مائلًا يُرى أطولَ منه مسطّحًا)، ثمّ يمضي البعدُ والمركزُ إلى وضع القراءة نفسِه */
       const dF = restPose(qv), d = dF + (dist - dF) * e;
+      /* (العدسةُ تتّسع بقدر ما ضاق العرضُ على الطاولة، وتعود إلى عدستها كلّما انفتح الكتابُ إلى القراءة) */
+      if (restK > 1) camera.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * (1 + (restK - 1) * (1 - e))) * 180 / Math.PI;
       v3.set(cx, -LIFT * H, 0).sub(tRest).multiplyScalar(e).add(tRest);
       camera.position.set(0, 0, d).applyQuaternion(qv).add(v3); camera.quaternion.copy(qv);
       camera.near = Math.max(0.05, d - W * 2.2); camera.far = d + W * 3;

@@ -11285,7 +11285,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
           const el = k0 === 'book' ? book : k0 === 'bank' ? bank : null; if (!el) return;
           const r = el.getBoundingClientRect(); hold.add(sd); nX.push({ sd, el, k: k0, v: 1, to: sd === 'l' ? r.left : r.right });
         });
-        if (hold.size) { post.pkNchHold = hold; const st = pkNotchSt[nid]; if (st) hold.forEach(sd => { delete st[sd]; }); post.pkNchX = nX; nOpen = nX; }
+        /* (طلبُ صاحب الموقع: «ينبغي ان تاتي من بدايتها وزاويتها اللي عاليسار فيها فجوة») الملخّصُ يأتي بشكله: فجوةُ زاويته قائمةٌ من أوّل
+           إطار — لا تُنحت في آخره. وأيقونتُها تخفت ثمّ تظهر فيها (أدناه) */
+        if (hold.size) { const st = pkNotchSt[nid] || (pkNotchSt[nid] = {}); hold.forEach(sd => { st[sd] = { from: 1, to: 1, t0: performance.now(), k: 'mid' }; });
+          post.pkNchSw = hold; post.pkNchX = nX; nOpen = nX; }
       }
       [[book, old.book, w1s[0]], [bank, old.bank, w1s[1]]].forEach(([el, r, w1]) => {
         if (!el || !r) return;
@@ -11307,6 +11310,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         const midHd = post.querySelector('.post-ytmain > .pk-blkh--mid');
         [...(midHd ? [...midHd.children].filter(x => !x.classList.contains('pk-blkh__ic')).filter(pkNoArc) : []), ...post.querySelectorAll('.post-ytmain > :is(.pk-fstrip, .pk-fstrip-ph)')].forEach(x =>
           an.push(x.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: D * .6, delay: D * .3, easing: ez, fill: 'backwards' })));
+        /* (طلبُ صاحب الموقع: «ينبغي اخر شيين يظهرون فيها ويدخلون بديناميكية هو الbar العلوي والقوس اللي بالزاوية فوق يمين») شريطُ تمرير
+           المجلدات (‎.pk-fsb‎) وقوسُ طرق العرض على زاوية الملخّص كانا قائمَين من أوّل الدخول: فيدخلان آخرًا — بعد أن يأخذ الملخّصُ مكانه */
+        { const fsb = post.querySelector(':scope > .pk-fsb');
+          if (fsb) an.push(fsb.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: D * .4, delay: D * .7, easing: ez, fill: 'backwards' }));
+          post.pkFsbIn = { t0: performance.now(), D };   /* (والشريطُ يُبنى بعد الرسم — ‎pkFsb‎ — فيدخل هو بموعده نفسِه حين يُبنى) */
+          (midHd ? [...midHd.children].filter(x => !pkNoArc(x)) : []).forEach(x =>
+            an.push(x.animate([{ opacity: 0, scale: '.7' }, { opacity: 1, scale: '1' }], { duration: D * .4, delay: D * .75, easing: 'cubic-bezier(.2, 1.3, .4, 1)', fill: 'backwards' }))); }
         const hic = midHd && midHd.querySelector('.pk-blkh__ic');
         if (icFrom && hic) {
           const r1 = hic.getBoundingClientRect(), cs = getComputedStyle(hic), bm = cs.transform && cs.transform !== 'none' ? new DOMMatrix(cs.transform) : null;
@@ -11351,7 +11361,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         const sr = R(sp), mx = sr.left + sr.width / 2;
         post.querySelectorAll('.pk-icrow [data-pkic]').forEach(b => {
           if (b.dataset.pkic === 'mid' || !b.offsetParent) return; const r = b.getBoundingClientRect(); if (!r.width) return;
-          const sd = r.left + r.width / 2 < mx ? 'l' : 'r'; if (!post.pkNchHold.has(sd)) return;
+          const sd = r.left + r.width / 2 < mx ? 'l' : 'r'; if (!post.pkNchSw.has(sd)) return;
           icOut.push({ b, a: b.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'none' }], { duration: D * .2, easing: 'ease-out', fill: 'forwards' }) });
         });
       }
@@ -11368,7 +11378,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         live = false; sp.style.justifyContent = ''; sized.forEach(x => { x.style.boxSizing = ''; }); if (kv) kv.style.overflow = ''; if (gh) gh.remove();
         if (prvM) { prvM.style.marginBottom = ''; prvM.pkMb = null; }
         if (nOpen) {
-          post.pkNchX = null; post.pkNchHold = null;
+          post.pkNchX = null; post.pkNchSw = null;
           if (icOut.length) { (pkNotchSt[nid] || (pkNotchSt[nid] = {}))._fade = { k: icOut.map(x => x.b.dataset.pkic), at: performance.now() };
             icOut.forEach(x => { x.b.style.opacity = '0'; try { x.a.cancel(); } catch (e) {} }); }
         }
@@ -13215,6 +13225,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       card.querySelectorAll(':scope > .pk-fsb').forEach(x => { if (!x.pkStrip || !x.pkStrip.isConnected) x.remove(); });
       sb = strip.pkFsbEl = document.createElement('div'); sb.className = 'pk-fsb'; sb.setAttribute('aria-hidden', 'true'); sb.innerHTML = '<i></i>'; sb.pkStrip = strip;
       card.appendChild(sb);
+      { const fi = card.pkFsbIn, now = performance.now(); if (fi && now - fi.t0 < fi.D * 1.1 && !bkReduce()) sb.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: fi.D * .4, delay: Math.max(0, fi.t0 + fi.D * .7 - now), easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' }); }
       const th = sb.firstChild;
       /* السحبُ: إزاحةُ المقبض بنسبة ما يُمرَّر (والعلامةُ نفسُها في الاتّجاهين: التمريرُ يتبع حركةَ اليد) */
       th.addEventListener('pointerdown', e => {
@@ -27080,7 +27091,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         while ((mm = re.exec(d))) { if (+mm[5] < +mm[3]) { hit = mm; break; } }
         if (!hit) return d;
         const r = +hit[2], y1 = +hit[4], x1 = +hit[3] + r, x0 = +hit[6];
-        const seg = pkNotchSeg(sd, x0, x1, y1, r, nw, nh, c, f, NW, NH, c0);
+        /* (الكتلةُ أضيقُ من فجوتها — الملخّصُ يبدأ بلا عرض: تضيق الفجوةُ معها فلا يلتفّ شكلُها على نفسه) */
+        const vw = Math.max(0, Math.min(1, (x1 - x0 - 2 * r) / NW));
+        const seg = vw < v ? pkNotchSeg(sd, x0, x1, y1, r, NW * vw, NH * vw, Math.min(c0, NW * vw / 2, NH * vw / 2), f, NW, NH, c0) : pkNotchSeg(sd, x0, x1, y1, r, nw, nh, c, f, NW, NH, c0);
         if (t && pr) {
           const bx = sd === 'r' ? x1 - NW + (NW - 24) / 2 : x0 + (NW - 24) / 2;
           t.bt.style.left = f(ox + bx - 2 - pr.left) + 'px'; t.bt.style.top = f(oy + y1 - NH + (NH - 24) / 2 - 2 - pr.top) + 'px';
