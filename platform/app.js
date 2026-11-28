@@ -11690,6 +11690,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       pkCapPlace(c); c.classList.add('pg-cnt--now', 'is-peek', 'is-stclk', 'is-stdone'); void c.offsetWidth;
       requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove('pg-cnt--now')));
     });
+    /* (وجده الفحص: الرسمُ الجزئيُّ يُبقي العقدةَ إن لم يتغيّر نصُّها — والحاليّةُ في القوس تُطلى وقتَ التشغيل لا في النصّ. فالبنكُ بلا كبسولاتٍ
+       يبقى قوسُه على الطريقة القديمة، والضغطُ على «الأخرى» بعده لا يفعل شيئًا لأنّها الحاليّةُ فعلًا) — فيُطلى القوسُ بحاله الجديد */
+    { const fk = 'qt:' + pn + ':' + id, f = pkFanEl(fk), st = pkFan[fk]; if (f && st) { st.cur = t; if (!st.kt) st.g = t; pkFanPaint(f, st); } }
     if (pn === 'mid') pkQtShow(id);
   });
   /* ===== (طلبُ صاحب الموقع) بعد التبديل بين الكمية والزمن تنفتح كبسولاتُ المجلدات كلُّها ‎10‎ ثوانٍ ثمّ تنطوي =====
@@ -11724,7 +11727,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     room(true); go();
   }
   /* ترسمه المروحةُ بحالها فور الإدراج: بعد كلّ رسمٍ للمساهمة تُطلى المراوحُ الحاضرة (‎MutationObserver‎ خفيف على ‎#cm-body‎) */
-  new MutationObserver(() => { for (const id in pkFan) { const el = pkFanEl(id); if (el && !el.pkFanP) { el.pkFanP = 1; pkFanPaint(el, pkFan[id]); } } })
+  /* (وما غاب عنصرُها وهي مفتوحة — أُغلقت مساحتُها — تُنسى حالُها: كانت تُرسم مفتوحةً جامدةً حين تعود المساحة) */
+  new MutationObserver(() => { for (const id in pkFan) { const el = pkFanEl(id), st = pkFan[id];
+    if (!el) { if (st.kt || st.k) { clearTimeout(st.t); st.kt = st.k = st.kv = 0; st.hov = -1; st.sup = 0; st.g = st.cur; } continue; }
+    if (!el.pkFanP) { el.pkFanP = 1; pkFanPaint(el, st); } } })
     .observe(document.documentElement, { childList: true, subtree: true });
   /* ===== (طلبُ صاحب الموقع) المروحةُ المفتوحة تبقى ما دام الماوسُ في محيطها =====
      كانت تنطوي حين يدخل الماوسُ أيَّ عنصرٍ غيرَ خطّها — والمفتوحةُ ينزاح شريطُها إلى الداخل فتصير الزاويةُ التي فتحها منها «خارجها»،
@@ -11843,7 +11849,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (typeof id === 'string' && id.startsWith('bk:')) bkPre2Fan(id.slice(3), false);
     const D = 220 * (window.__pkfxSlow || 1);
     const a = cl.animate([{ transform: base + 'scale(1)', opacity: 1 }, { transform: base + 'scale(.55)', opacity: 0 }], { duration: D, easing: 'cubic-bezier(.4, 0, .7, 1)', fill: 'forwards' });
-    const icNow = () => { const el = pkFanEl(id), i2 = el && el.parentElement && el.parentElement.querySelector(':scope > .pk-blkh__ic'); return i2; };
+    /* (طلبُ صاحب الموقع: «القوس حق تبديل الوضع من كمية لعدد … مرتبط باقيونة مساحة الملخص ومع كل ضغطه يخفيها ويرجعها») أيقونةُ الترويسة
+       أيقونةُ قوس الطرق — يطير منها ويعود إليها. وقوسُ الكمية في الترويسة نفسِها ولا أيقونةَ له: فلا يُخفيها (ولا أيقونةَ البنك) */
+    const icNow = () => { if (st.qt) return null; const el = pkFanEl(id), i2 = el && el.parentElement && el.parentElement.querySelector(':scope > .pk-blkh__ic'); return i2; };
     { const i2 = icNow(); if (i2) i2.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: D, easing: 'ease-out' }); }
     a.finished.then(() => cl.remove(), () => cl.remove());
   }
@@ -33335,6 +33343,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* و‎Esc‎ يُصغّر — ما لم تكن نافذةٌ أخرى مفتوحةً فوقه (محرّرُ بطاقةٍ أو غيرُه) */
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    /* (وجده الفحص: ‎Esc‎ والقوسُ مفتوحٌ كان يُغلق آخرَ مساحةٍ فُتحت — ولا يبلغ القوسَ) فالقوسُ المفتوحُ أوّلُ ما يُطوى، ويعود التركيزُ إليه */
+    { const ids = Object.keys(pkFan).filter(k => pkFan[k].kt && pkFanEl(k));
+      if (ids.length) { e.preventDefault(); e.stopImmediatePropagation();
+        ids.forEach(k => { pkFanSet(k, false); const f = pkFanEl(k); if (f && f.contains(document.activeElement)) f.focus({ preventScroll: true }); }); return; } }
     /* ‏ROADMAP-SPLIT · المرحلة ٤: والقسمةُ أوّلُ ما يُغلقه ‎Esc‎ — جارُ الكتاب (بحركته)، قبل خطوات التصغير.
        ولا يُؤخذ إن كان التركيزُ في حقلٍ يُكتب فيه: ‎Esc‎ هناك يُنهي الكتابة */
     const spl = document.querySelector('#cm-body .post-ytmain > .pk-split:not(.pk-ghost)');
