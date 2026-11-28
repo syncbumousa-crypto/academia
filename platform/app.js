@@ -29784,9 +29784,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      الطيّ وسافرت ‎90 → 61 → 90‎ (قِيس إطارًا إطارًا). والمحرّكان يرسمان الكتابَ في وضع القراءة مغلقًا في الموضع نفسِه بالضبط،
      ومحرّكُ الصفحة ينفتح من هناك بطريقته: الغلافُ إلى ما وراء الكتاب والصفحةُ ثابتةٌ والكاميرا ساكنة. فيرتفع محرّكُ الصفحتين ولا
      ينفتح (‎lift‎)، ويُسلَّم هناك إلى محرّك الصفحة (‎lifted‎)، فيفتح غلافَه (‎openCover‎) */
-  function bk2SwitchLift(b) {
+  /* (المرحلة ٤) والاتّجاهُ الآخر بالطريقة نفسِها: صفحة ← صفحتان — يرتفع محرّكُ الصفحة بلا انفتاح، ويُسلَّم فوق الطاولة إلى محرّك
+     الصفحتين (المحرّكان متطابقان هناك)، فيقلّب غلافَه بطريقته ويستقرّ على صفحتين. ‏‎one‎ الطريقةُ المطلوبة */
+  function bk2SwitchLift(b, one) {
     const g = b.gl;
-    b.mx = true; b.mxWant = null; b.mxGoal = true; b.stage.classList.add('is-mx');
+    b.mx = true; b.mxWant = null; b.mxGoal = one; b.stage.classList.add('is-mx');
     if (bkTLSel && b.stage.contains(bkTLSel.d)) bkTLClear();
     bkTLHide(b);
     let over = false;
@@ -29794,9 +29796,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const hold = {};
     const rd = g.shareRenderer ? g.shareRenderer() : null;
     /* (وصورُ صفحاته المرفوعةُ يرثها — الرسّامُ واحد: لا تُرفع ثانيةً في أثناء الارتفاع) */
-    if (rd) bk2Engine(b, { hold, paused: true, one: true, A: 0, lifted: true, renderer: rd, texSeed: g.takeTex ? g.takeTex() : undefined, chunk: true, prefetch: 1 });
+    if (rd) bk2Engine(b, { hold, paused: true, one, A: 0, lifted: true, renderer: rd, texSeed: g.takeTex ? g.takeTex() : undefined, chunk: true, prefetch: 1 });
     const drop = () => { hold.cancel = true; if (hold.g) { try { const f = hold.g.dispose('renderer'); if (typeof f === 'function') f(); } catch (e) {} hold.g = null; } };
-    const bail = () => { if (over) return; over = true; drop(); b.mx = false; b.mxWant = null; bk2SwitchNow(b, true); };
+    const bail = () => { if (over) return; over = true; drop(); b.mx = false; b.mxWant = null; bk2SwitchNow(b, one); };
     const bt = setTimeout(bail, 3000);   /* (ولا يبقى إن تعثّر الارتفاع) */
     /* انفتح غلافُ المحرّك (صفحةً أو صفحتين): نهايةُ التبدّل */
     const opened = (ng, t1) => {
@@ -29808,9 +29810,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (over) return; over = true; clearTimeout(bt);
       if (!ok || b.gl !== g || g.dead) { b.mx = false; b.stage.classList.remove('is-mx'); return; }
       const w = b.mxWant; b.mxWant = null;
-      /* عدل عنها في أثناء الارتفاع: يبقى صفحتين وينفتح كعادته */
-      if (w === false) { drop(); g.openCover(1); return opened(g, performance.now()); }
-      b.one = b.single = true;
+      /* عدل عنها في أثناء الارتفاع: يبقى على طريقته وينفتح كعادته */
+      if (w != null && w !== one) { drop(); g.openCover(1); return opened(g, performance.now()); }
+      b.one = b.single = one;
       /* التبنّي: القديمُ يقف عند آخر إطاره (اللوحةُ لا تُمسح)، والجديدُ في الوضع نفسِه (‎0.21%‎) يرسم من الإطار التالي ويفتح غلافه —
          بلا غطاءٍ ولا ذوبان. وإن لم يجهز بعد (‎500ms‎) فالتسليمُ بالغطاء (المرحلة ١) */
       const adopt = () => {
@@ -29828,7 +29830,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }
   function bk2SwitchOpen(b, one) {
     const g = b.gl;
-    if (one && !g.one && g.lift) return bk2SwitchLift(b);
+    if (g.lift && one !== !!g.one) return bk2SwitchLift(b, one);
     b.mx = true; b.mxWant = null; b.mxGoal = one;
     if (bkTLSel && b.stage.contains(bkTLSel.d)) bkTLClear();
     bkTLHide(b);
@@ -31557,7 +31559,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         const p = M.createBook2Async ? M.createBook2Async(THREE, b.stage, cfgB, bkGate) : Promise.resolve().then(mk);
         return p.then(ng => {
           if (o.hold.cancel) { try { const f = ng.dispose('renderer'); if (typeof f === 'function') f(); } catch (e) {} return; }
-          if (ng.prefetchAt) ng.prefetchAt(o.prefetch || 1);
+          if (ng.prefetchAt) ng.prefetchAt(o.prefetch || 1, true);   /* (ما يُرى وحده — والباقي بعد أن يستقرّ) */
           o.hold.g = ng; if (o.hold.on) o.hold.on();
         });
       }

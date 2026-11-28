@@ -259,9 +259,13 @@ function* book2Steps(THREE, host, cfg) {
     for (const s of sheets) if (Math.abs(s.i + 0.5 - A) < 1.5 && (s.fm.map === t || s.bm.map === t)) return true;
     return false;
   }
+  /* (ROADMAP-BOOK-CLOSED-SWITCH · المرحلة ٤) في أثناء انفتاح الغلاف (‎openCover‎) لا يُرفع إلّا ما على الفتحة — وما وراء الكومة
+     (لا يُرى) بعد أن يستقرّ: كان رفعُه إطارًا ثقيلًا في الحركة نفسِها */
+  let upHold = false;
   function upPump() {
     if (!upList.length || dead) return false;
-    let bi = 0; for (let i = 0; i < upList.length; i++) if (upSeen(upList[i][0])) { bi = i; break; }
+    let bi = -1; for (let i = 0; i < upList.length; i++) if (upSeen(upList[i][0])) { bi = i; break; }
+    if (bi < 0) { if (upHold) return false; bi = 0; }
     const [t, cv, res] = upList.splice(bi, 1)[0];
     /* مقاسٌ آخر: مخزنُ الصورة في البطاقة ثابتُ المقاس، فيُحرَّر ليُبنى بالجديد (وإلّا بقيت القديمةُ ملصقةً في زاويتها) */
     if (t.image && (t.image.width !== cv.width || t.image.height !== cv.height)) t.dispose();
@@ -848,6 +852,7 @@ function* book2Steps(THREE, host, cfg) {
     updCase(smooth(tv));
     if (rf) { rfTick(now); moving = true; }
     if (frameCam()) moving = true;
+    if (upHold && !ta && !sheets[0].anim) upHold = false;
     if (upPump()) moving = true;   /* (صورةٌ واحدةٌ من الطابور في هذا الإطار — المرحلة ٢) */
     if (moving || needs) { renderer.render(scene, camera); needs = false; }
     if (after) after();   /* (ما يتبع الكتابَ على الشاشة يُوضع بعد رسمه، في الإطار نفسِه) */
@@ -873,8 +878,9 @@ function* book2Steps(THREE, host, cfg) {
     /* موقوف: صورةٌ من الطابور كلَّ ‎40ms‎ تُرفع إلى كرت الشاشة بلا رسم — فإذا بدأ وجدها هناك */
     const pumpP = () => {
       pumpT = 0; if (dead || started) return;
-      if (upList.length) {
-        const [t, cv, res] = upList.shift();
+      const si = upList.findIndex(x => upSeen(x[0]));   /* (ما يُرى وحده — ما وراء الكومة بعد أن ينفتح ويستقرّ) */
+      if (si >= 0) {
+        const [t, cv, res] = upList.splice(si, 1)[0];
         if (t.image && (t.image.width !== cv.width || t.image.height !== cv.height)) t.dispose();
         t.image = cv; t.needsUpdate = true; res();
         if (compiled) { try { renderer.initTexture(t); } catch (e) {} }
@@ -1139,12 +1145,15 @@ function* book2Steps(THREE, host, cfg) {
     },
     get paused() { return !started; },
     /* (المرحلة ٣) تُطلب صورُ ما سيُعرض على الفتحة ‎a‎ قبل أن يُقلَّب إليها — كما يطلبها ‎keepNear‎ هناك فلا يُطرح منها شيء */
-    prefetchAt(a) {
+    prefetchAt(a, vis) {
       if (dead) return;
-      for (const s of sheets) if (s.i >= a - NEAR - 1 && s.i <= a + NEAR) { const [fk, bk] = faces(s.i); texFor(fk); texFor(bk); }
+      /* ‏‎vis‎: ما يُرى على الفتحة وحده (الورقتان حولها) — لا ما وراء الكومة، فلا يُرفع في أثناء الارتفاع ما لا يُرى */
+      const lo = vis ? a - 1 : a - NEAR - 1, hi = vis ? a : a + NEAR;
+      for (const s of sheets) if (s.i >= lo && s.i <= hi) { const [fk, bk] = faces(s.i); texFor(fk); texFor(bk); }
     },
     openCover(g) {
       if (dead || tv < 1 || ta || A !== 0) return;
+      upHold = true;
       if (ONE) { calm = true; goTo(g || 1, 0.55); } else goTo(g || 1);
     },
     /* (للتحوّل من الصفحات المتتالية) تُطلب صورُ الصفحات من جديد بدقّتها — بعد أن بُني الكتابُ بنسخٍ جاهزةٍ قريبة الدقّة */
