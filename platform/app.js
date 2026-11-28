@@ -11543,21 +11543,23 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }, { capture: true, passive: true });
   /* والماوسُ يغادر النافذةَ كلَّها: تنطوي */
   document.addEventListener('mouseout', e => { if (e.relatedTarget) return; for (const id in pkFan) if (pkFan[id].kt) { pkFan[id].out = 1; pkFanSet(id, false, 260); } });
-  /* الماوس: الوقوفُ على الطرف يفتح، والابتعادُ عن محيطها يطويها بعد مهلة (‎pkFanNear‎). اللمس: نقرُ الطرف يفتح، ونقرُ ما خارجها يطويها */
+  /* ===== تنفتح بالضغط وحده (طلبُ صاحب الموقع: «نلغي ان القوس ينفتح بان المؤشر يجي عنده.. ينفتح بس اذا ضغطته») =====
+     الضغطُ على خطّ القوس يفتحها، وضغطُه وهي مفتوحةٌ يطويها — بالماوس واللمس سواءً. والمرورُ لا يفتح شيئًا: يُبقي المفتوحةَ
+     مفتوحةً (يُلغي طيَّ المغادرة) ويُعلِم بالمحوَّمة. وتنطوي كما كانت: باختيار غيرِ الحاليّة، وبالضغط خارجها، وبالابتعاد عن الزاوية.
+     (وأُلغيت النقرةُ السريعةُ التي كانت تنقل إلى الطريقة التالية — الضغطُ صار يفتح) */
   document.addEventListener('pointerover', e => {
     if (e.pointerType !== 'mouse') return;
     const f = e.target.closest && e.target.closest('#cm-body .pk-varc--fan');
     for (const id in pkFan) {
       const st = pkFan[id], mine = f && f.dataset.fk === id;
-      if (mine) { const on = !st.sup && e.target.closest('.pk-varc__hit, .pk-varc__bg, .pk-varc__vi'); if (on) { st.out = 0; if (!st.kt && e.target.closest('.pk-varc__hit') && !bkReduce()) pkFanSet(id, true, PK_FAN_DWELL); else pkFanSet(id, true); const b = e.target.closest('.pk-varc__vi'); st.hov = b ? [...b.parentNode.querySelectorAll('.pk-varc__vi')].indexOf(b) : -1; pkFanWake(); } }
+      if (mine) { const on = !st.sup && st.kt && e.target.closest('.pk-varc__hit, .pk-varc__bg, .pk-varc__vi'); if (on) { st.out = 0; pkFanSet(id, true); const b = e.target.closest('.pk-varc__vi'); st.hov = b ? [...b.parentNode.querySelectorAll('.pk-varc__vi')].indexOf(b) : -1; pkFanWake(); } }
       /* (مروحةٌ أخرى مفتوحة: يطويها الابتعادُ عن محيطها — ‎pointermove‎ — لا دخولُ عنصرٍ غيرها) */
     }
   }, true);
   document.addEventListener('pointerdown', e => {
     const f = e.target.closest && e.target.closest('#cm-body .pk-varc--fan');
     for (const id in pkFan) if (pkFan[id].kt && (!f || f.dataset.fk !== id)) pkFanSet(id, false);
-    if (f && e.target.closest('.pk-varc__hit')) { const st = pkFan[f.dataset.fk]; st.down = performance.now(); st.fast = false;
-      if (e.pointerType !== 'mouse' && !st.kt) { e.preventDefault(); pkFanSet(f.dataset.fk, true); } }
+    if (f && e.target.closest('.pk-varc__hit') && e.pointerType !== 'mouse') e.preventDefault();
     if (f && e.pointerType !== 'mouse' && e.target.closest('.pk-varc__vi') && pkFan[f.dataset.fk].k > .5) pkFanSet(f.dataset.fk, false, 650);
     if (f && e.pointerType === 'mouse' && e.target.closest('.pk-varc__vi')) pkFan[f.dataset.fk].downCur = pkFan[f.dataset.fk].cur;   /* (الحاليّةُ لحظةَ الضغط — قبل أن يبدّلها الاختيار) */   /* باللمس: تنطوي بعد أن يُرى الذهبيُّ ينزلق */
   }, true);
@@ -11572,27 +11574,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (i < 0 || i === was) return;
     st.sup = 1; pkFanSet(id, false, 650);
   }, true);
-  /* ===== النقرةُ السريعة على الطرف (طلبُ صاحب الموقع) =====
-     ضغطةٌ قصيرة (بالماوس أو لمسةٌ تُرفع قبل ٣٠٠ مللي) تفتح المروحةَ وتنضغط فيها الطريقةُ التالية ثمّ تنطوي — حركةٌ واحدةٌ متّصلة.
-     واللمسةُ المُمسَكة تُبقيها مفتوحةً ليُختار منها */
+  /* الضغطُ على خطّ القوس: يفتحها مطويّةً ويطويها مفتوحةً */
   document.addEventListener('click', e => {
     const f = e.target.closest && e.target.closest('#cm-body .pk-varc--fan'); if (!f || !e.target.closest('.pk-varc__hit')) return;
     const id = f.dataset.fk, st = pkFan[id]; if (!st) return;
-    if (st.down && performance.now() - st.down > 300) return;
-    e.preventDefault(); clearTimeout(st.t); clearTimeout(st.q);
-    st.fast = true; st.kt = 1; pkFanWake();
-    const nx = (st.cur + 1) % (st.n || 3);
-    /* الذهبُ ينتقل إلى التالية في المروحة نفسِها، وتنطوي، ثمّ يُبدَّل العرض: رسمُ العرض الجديد ثقيل (قِيس: نصفُ ثانيةٍ بلا إطار)
-       فلو سبق لقطع الانطواء */
-    const swap = () => { st.fast = false; const el = pkFanEl(id), b = el && el.querySelectorAll('.pk-varc__vi')[nx]; if (b) b.click(); };
-    if (bkReduce()) { st.kt = 0; swap(); return; }
-    st.q = setTimeout(() => {
-      st.cur = nx; pkFanWake();
-      /* وأيقونةُ الزاوية تصير التاليةَ من الآن، فلا تعود القديمةُ لحظةً بعد الانطواء وقبل الرسم */
-      const ic = !st.qt && pkFanEl(id), sv = ic && ic.parentElement.querySelector(':scope > .pk-blkh__ic > svg'), pv = st.ic ? [0, st.ic[nx]] : PK_VIEWS.find(x => x[0] === ['tree', 'cards', 'table'][nx]);
-      if (sv && pv) sv.innerHTML = pv[1];
-      st.q = setTimeout(() => { st.kt = 0; st.hov = -1; pkFanWake(); st.q = setTimeout(swap, 340); }, 230);
-    }, st.k > .8 ? 0 : 130);
+    e.preventDefault(); clearTimeout(st.q);
+    st.sup = 0; st.out = 0;
+    pkFanSet(id, !st.kt);
   });
   document.addEventListener('keydown', e => {
     const f = e.target.closest && e.target.closest('#cm-body .pk-varc--fan'); if (!f) return;
