@@ -29790,7 +29790,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (bkTLSel && b.stage.contains(bkTLSel.d)) bkTLClear();
     bkTLHide(b);
     let over = false;
-    const bail = () => { if (over) return; over = true; b.mx = false; b.mxWant = null; bk2SwitchNow(b, true); };
+    /* (المرحلة ٢) يُبنى محرّكُ الصفحة الآن — موقوفًا بالرسّام نفسِه — والقديمُ يرتفع؛ فلا يُنتظر بناؤه فوق الطاولة */
+    const hold = {};
+    const rd = g.shareRenderer ? g.shareRenderer() : null;
+    /* (وصورُ صفحاته المرفوعةُ يرثها — الرسّامُ واحد: لا تُرفع ثانيةً في أثناء الارتفاع) */
+    if (rd) bk2Engine(b, { hold, paused: true, one: true, A: 0, lifted: true, renderer: rd, texSeed: g.takeTex ? g.takeTex() : undefined, chunk: true, prefetch: 1 });
+    const drop = () => { hold.cancel = true; if (hold.g) { try { const f = hold.g.dispose('renderer'); if (typeof f === 'function') f(); } catch (e) {} hold.g = null; } };
+    const bail = () => { if (over) return; over = true; drop(); b.mx = false; b.mxWant = null; bk2SwitchNow(b, true); };
     const bt = setTimeout(bail, 3000);   /* (ولا يبقى إن تعثّر الارتفاع) */
     /* انفتح غلافُ المحرّك (صفحةً أو صفحتين): نهايةُ التبدّل */
     const opened = (ng, t1) => {
@@ -29803,9 +29809,21 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (!ok || b.gl !== g || g.dead) { b.mx = false; b.stage.classList.remove('is-mx'); return; }
       const w = b.mxWant; b.mxWant = null;
       /* عدل عنها في أثناء الارتفاع: يبقى صفحتين وينفتح كعادته */
-      if (w === false) { g.openCover(1); return opened(g, performance.now()); }
+      if (w === false) { drop(); g.openCover(1); return opened(g, performance.now()); }
       b.one = b.single = true;
-      bk2Swap(b, g, null, { lifted: true }).then(ng => { ng.openCover(1); opened(ng, performance.now()); });
+      /* التبنّي: القديمُ يقف عند آخر إطاره (اللوحةُ لا تُمسح)، والجديدُ في الوضع نفسِه (‎0.21%‎) يرسم من الإطار التالي ويفتح غلافه —
+         بلا غطاءٍ ولا ذوبان. وإن لم يجهز بعد (‎500ms‎) فالتسليمُ بالغطاء (المرحلة ١) */
+      const adopt = () => {
+        const ng = hold.g; hold.g = null;
+        const kill = g.dispose('renderer');
+        bk2Engine(b, { adopt: ng, adoptP: Promise.resolve(), quiet: true, keepVis: true, onReady: () => { if (typeof kill === 'function') kill(); } });
+        /* (بعد أن يُركَّب — ‎bk2Engine‎ يركّبه في المهمّة الصغيرة التي قبل هذه) */
+        Promise.resolve().then(() => { if (b.gl !== ng || ng.dead) { b.mx = false; return; } ng.openCover(1); opened(ng, performance.now()); });
+      };
+      if (hold.g) return adopt();
+      if (!rd) return bk2Swap(b, g, null, { lifted: true }).then(ng => { ng.openCover(1); opened(ng, performance.now()); });
+      const late = setTimeout(() => { if (hold.on) { hold.on = null; drop(); bk2Swap(b, g, null, { lifted: true }).then(ng => { ng.openCover(1); opened(ng, performance.now()); }); } }, 500);
+      hold.on = () => { if (!hold.on) return; hold.on = null; clearTimeout(late); adopt(); };
     });
   }
   function bk2SwitchOpen(b, one) {
@@ -31490,20 +31508,21 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   function bk2Engine(b, o = {}) {
     const st = b.stage;
     /* (المسلخ) كلُّ بناءٍ له جيل: الغطاءُ لآخر بناء، والهادئُ لا يُزيل غطاءً أبدًا — فلا يُترك فوقه غطاءٌ من قبله */
-    const gen = o.pre ? 0 : (b.engGen = (b.engGen || 0) + 1);
-    if (!o.pre) { if (o.quiet) bkPhDrop(b); else bkPhShow(b); }
+    const pre = o.pre || o.hold;
+    const gen = pre ? 0 : (b.engGen = (b.engGen || 0) + 1);
+    if (!pre) { if (o.quiet) bkPhDrop(b); else bkPhShow(b); }
     bk2Lib().then(([THREE, M]) => {
-      if (o.pre ? o.pre.cancel : (b.gl && !b.gl.dead)) return;
+      if (pre ? pre.cancel : (b.gl && !b.gl.dead)) return;
       /* (المسلخ) بناءٌ غير هادئٍ سبقه بناءٌ أحدث أو تحوّلٌ إلى الصفحات المتتالية وهو ينتظر المكتبة: لا يُركَّب، وغطاؤه إن بقي يُزال */
-      if (!o.pre && !o.quiet && (gen !== b.engGen || b.scroll)) { if (gen === b.engGen) bkPhDrop(b); return; }
-      if (!o.pre) bkLoadSet(b.key || '', 85, 96);
+      if (!pre && !o.quiet && (gen !== b.engGen || b.scroll)) { if (gen === b.engGen) bkPhDrop(b); return; }
+      if (!pre) bkLoadSet(b.key || '', 85, 96);
       if (!b.stage.isConnected && !b.view.isConnected) { /* نُقل قبل التحميل — ‏‎b.stage‎ هو نفسُه في وعائه الجديد */ }
       /* (خطّةُ التوأم · المرحلة ٤) ‏‎o.pre‎: يُبنى مسبقًا (عند الضغط على القوس، قبل رفع الإصبع) ولا يصير كتابَ المساحة حتى يُتبنّى
          (‏‎o.adopt‎) — مطويًّا ساكنًا لا يتفاعل مع شيء، معروضًا بشفافيةٍ لا تُرى ليجهز على كرت الشاشة */
       const dgT = bkDiagOn() ? {} : null;
       const cfgB = {
         diag: dgT ? (n, ms) => { dgT[n] = ms; if (n === 'compileAsync') bkSwLog(b, 'build', { steps: dgT }); } : undefined,
-        renderer: o.renderer, texSeed: o.texSeed, lifted: !!o.lifted,
+        renderer: o.renderer, texSeed: o.texSeed, lifted: !!o.lifted, paused: !!o.paused,
         n: b.n, ar: b.ar, A: o.A != null ? o.A : bk2A(b), cover: b.cover, theme: b.dark ? 'dark' : 'light', one: o.one != null ? o.one : b.one, morph: o.morph, skip: bkSk(b), frame: BK_FR,
         rest: true,   /* المغلقُ على الطاولة: نقرُه يرفعه ويفتحه، والرجوعُ إلى الغلاف يُنزله (طلبُ صاحب الموقع) */
         cursor: bkCursor,
@@ -31532,6 +31551,16 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         },
       };
       const mk = () => M.createBook2(THREE, b.stage, cfgB);
+      /* (ROADMAP-BOOK-CLOSED-SWITCH · المرحلة ٢) يُبنى موقوفًا على دفعاتٍ بالرسّام المشترك والقديمُ يرسم، وتُطلب صورُ الفتحة الأولى
+         (المرحلة ٣) — ويُتبنّى بعدُ (‎o.adopt‎) */
+      if (o.hold) {
+        const p = M.createBook2Async ? M.createBook2Async(THREE, b.stage, cfgB, bkGate) : Promise.resolve().then(mk);
+        return p.then(ng => {
+          if (o.hold.cancel) { try { const f = ng.dispose('renderer'); if (typeof f === 'function') f(); } catch (e) {} return; }
+          if (ng.prefetchAt) ng.prefetchAt(o.prefetch || 1);
+          o.hold.g = ng; if (o.hold.on) o.hold.on();
+        });
+      }
       if (o.pre) {
         const g = o.pre.g = mk();
         Object.assign(g.el.style, { visibility: 'visible', opacity: '0.001' });   /* (المسرحُ مخفيٌّ وراء الصفحات المتتالية) */
@@ -31548,11 +31577,12 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       });
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       bk2Layout(b);
+      if (o.adopt && o.adopt.start) o.adopt.start();   /* (الموقوفُ يبدأ الآن — بعد أن وُضع) */
       if (b.phEl) b.gl.el.style.opacity = '0';   /* الكتابُ مخفيٌّ تحت الهيكل حتى يكتمل، ثمّ يظهر بتلاشٍ */
       /* الغلافُ المؤقّتُ يذوب حين تجهز صورُ الصفحات القريبة وتُرسم (إطاران) */
       const g = b.gl;
       /* (‎warm‎: يُعرض من أوّله بشفافيةٍ لا تُرى — كرتُ الشاشة يرفع صورَه ويقدّم لوحتَه في أثناء الطيران، لا في أوّل إطارٍ يظهر فيه) */
-      if (o.quiet) g.el.style.opacity = o.warm ? '0.001' : '0';
+      if (o.quiet && !o.keepVis) g.el.style.opacity = o.warm ? '0.001' : '0';
       let done = false;
       const off = () => {
         if (done) return; done = true;

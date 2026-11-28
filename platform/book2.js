@@ -141,6 +141,9 @@ function* book2Steps(THREE, host, cfg) {
   /* ‏‎cfg.one‎: صفحةٌ واحدةٌ أمامك — كلُّ صفحةٍ ورقةٌ وحدها (ظهرُها ورقٌ يشفّ عن وجهها كالمطبوع على وجهٍ واحد)،
      والمقلَّبةُ تُطوى حول الكعب إلى ما وراء الكتاب. ‏‎A‎ فيه رقمُ الصفحة الظاهرة (‎0‎ الغلاف) */
   const ONE = !!cfg.one;
+  /* (ROADMAP-BOOK-CLOSED-SWITCH · المرحلة ٢) ‏‎cfg.paused‎: يُبنى بالرسّام نفسِه ومحرّكٌ آخرُ يرسم — فلا يرسم هو ولا يستمع ولا يمسح
+     اللوحة (لا ‎setSize‎ ولا ‎setPixelRatio‎ والمقاسُ هو هو)، وصورُه تُرفع بين إطارات الآخر (‎initTexture‎)، حتى يُبدأ (‎start‎) */
+  const PAUSED = !!cfg.paused; let started = !PAUSED, pumpT = 0;
   /* (ROADMAP-BOOK-ONE-TWO · المرحلة ٠) علاماتُ زمنٍ في البناء — لا تعمل إلّا والتشخيصُ مطلوب (‎cfg.diag‎) */
   const DG = typeof cfg.diag === 'function' ? cfg.diag : null, dg0 = DG ? performance.now() : 0, dg = n => { if (DG) DG(n, Math.round(performance.now() - dg0)); };
   /* ‏‎cfg.skip‎: الغلافُ صفحةُ الملفّ الأولى نفسُها — فالكتابُ من داخله يبدأ بالثانية (لا تتكرّر). ‏‎N‎ ما في الكتاب من صفحات،
@@ -168,7 +171,7 @@ function* book2Steps(THREE, host, cfg) {
   const renderer = cfg.renderer || new THREE.WebGLRenderer({ antialias: true, alpha: true });
   /* لا يُسأل المشغّلُ عن أخطاء المظلّلات بعد بنائها: السؤالُ يُوقف الصفحةَ حتى ينتهي البناء (نصفُ زمن أوّل رسمة) — والمظلّلاتُ ثابتةٌ مجرَّبة */
   renderer.debug.checkShaderErrors = false;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  { const pr0 = Math.min(devicePixelRatio || 1, 2); if (renderer.getPixelRatio() !== pr0) renderer.setPixelRatio(pr0); }   /* (تغييرُه يمسح اللوحةَ المشتركة) */
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -716,7 +719,8 @@ function* book2Steps(THREE, host, cfg) {
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
     if (w === cw && h === ch) return;
     cw = w; ch = h; rsN++;
-    renderer.setSize(w, h, false); el.style.width = w + 'px'; el.style.height = h + 'px';
+    { const pr = renderer.getPixelRatio(); if (!(PAUSED && !started && el.width === Math.floor(w * pr) && el.height === Math.floor(h * pr))) renderer.setSize(w, h, false); }
+    el.style.width = w + 'px'; el.style.height = h + 'px';
     camera.aspect = w / h;
     camOpen = -1; frameCam();
     /* ===== خطّةُ الجودة · المرحلة ١: دقّةُ الصورة من الصفحة المعروضة فعلًا =====
@@ -864,7 +868,21 @@ function* book2Steps(THREE, host, cfg) {
     return Promise.resolve(p).catch(() => {}).then(() => { compiled = true; needs = true; });
   })();
   dg('compileAsync');
-  raf = requestAnimationFrame(frame);
+  if (started) raf = requestAnimationFrame(frame);
+  else {
+    /* موقوف: صورةٌ من الطابور كلَّ ‎40ms‎ تُرفع إلى كرت الشاشة بلا رسم — فإذا بدأ وجدها هناك */
+    const pumpP = () => {
+      pumpT = 0; if (dead || started) return;
+      if (upList.length) {
+        const [t, cv, res] = upList.shift();
+        if (t.image && (t.image.width !== cv.width || t.image.height !== cv.height)) t.dispose();
+        t.image = cv; t.needsUpdate = true; res();
+        if (compiled) { try { renderer.initTexture(t); } catch (e) {} }
+      }
+      pumpT = setTimeout(pumpP, 40);
+    };
+    pumpT = setTimeout(pumpP, 40);
+  }
   frameNow = () => { if (el.isConnected && compiled) { renderer.render(scene, camera); needs = false; } else needs = true; };
 
   const cosE = k => 0.5 - 0.5 * Math.cos(Math.PI * k);
@@ -1038,7 +1056,7 @@ function* book2Steps(THREE, host, cfg) {
   };
   /* ‏‎lostpointercapture‎: انقطع الإمساكُ (أُعيد رسمُ المساحة أثناء السحب) — يُتمّ السحبَ ولا تبقى ورقةٌ معلّقة */
   const evs = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['lostpointercapture', onUp], ['pointerleave', onLeave]];
-  for (const [t, f] of evs) zone.addEventListener(t, f);
+  if (started) for (const [t, f] of evs) zone.addEventListener(t, f);
   /* المساحةُ تُبنى من جديد مع كلّ رسمةٍ للقسم والكتابُ يُنقل إليها كما هو: المستمعون ينتقلون معه، وإلّا بقوا على القديمة
      المنفصلة فتوقّف التقليبُ من حول الكتاب بعد أوّل رسمة */
   function setZone(z) {
@@ -1058,6 +1076,7 @@ function* book2Steps(THREE, host, cfg) {
      تُنسخ منها (النسخُ من ‎WebGL‎ يقرأ من كرت الشاشة فيتأخّر التحوّلُ كلُّه) — ويُعاد ما يُتمّ الإطفاءَ حين تنتهي */
   function dispose(keep) {
     if (curT) { clearInterval(curT); curT = 0; }
+    if (pumpT) { clearTimeout(pumpT); pumpT = 0; }
     if (dead) return;
     if (rf) { const res = rf.res; rf = null; res(false); }   /* تقليبٌ جارٍ: يُعلَم صاحبُه أنّه انتهى */
     dead = true;
@@ -1090,7 +1109,7 @@ function* book2Steps(THREE, host, cfg) {
   }
 
   /* (المرحلة ٣) ما ورثه ولم يحتجه بعد البناء يُحرَّر */
-  if (cfg.texSeed) { cfg.texSeed.forEach(t => t.dispose()); cfg.texSeed.clear(); }
+  if (cfg.texSeed && !PAUSED) { cfg.texSeed.forEach(t => t.dispose()); cfg.texSeed.clear(); }   /* (الموقوفُ يُبقيها حتى يبدأ: يستعملها القديمُ ما دام يرسم، و‎prefetchAt‎ يأخذ منها) */
   return {
     el, flip, goTo, resize, setTheme, dispose, turnable, setZone, one: ONE,
     /* يغيّر إعدادات ظلّ الطاولة ويُعاد رسمُه (أداةُ الضبط) */
@@ -1109,6 +1128,21 @@ function* book2Steps(THREE, host, cfg) {
       });
     },
     /* ومن وضع القراءة مغلقًا ينفتح غلافُه — كما ينفتح في آخر الارتفاع (الصفحةُ الواحدةُ: إلى ما وراء الكتاب والكاميرا ساكنة) */
+    /* (المرحلة ٢) يبدأ الموقوفُ: يستمع ويرسم من الإطار التالي */
+    start() {
+      if (started || dead) return;
+      started = true; clearTimeout(pumpT); pumpT = 0;
+      if (cfg.texSeed) { cfg.texSeed.forEach(t => t.dispose()); cfg.texSeed.clear(); }   /* (ما ورثه ولم يحتجه — والقديمُ وقف) */
+      for (const [t, f] of evs) zone.addEventListener(t, f);
+      last = performance.now(); needs = true; camOpen = -1;
+      raf = requestAnimationFrame(frame);
+    },
+    get paused() { return !started; },
+    /* (المرحلة ٣) تُطلب صورُ ما سيُعرض على الفتحة ‎a‎ قبل أن يُقلَّب إليها — كما يطلبها ‎keepNear‎ هناك فلا يُطرح منها شيء */
+    prefetchAt(a) {
+      if (dead) return;
+      for (const s of sheets) if (s.i >= a - NEAR - 1 && s.i <= a + NEAR) { const [fk, bk] = faces(s.i); texFor(fk); texFor(bk); }
+    },
     openCover(g) {
       if (dead || tv < 1 || ta || A !== 0) return;
       if (ONE) { calm = true; goTo(g || 1, 0.55); } else goTo(g || 1);
