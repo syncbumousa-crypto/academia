@@ -12427,7 +12427,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       { const a0 = post0.querySelector('.x3-pkhd > .x3-art'); pkIcRowArtSh[id] = a0 ? getComputedStyle(a0).boxShadow : null; }
       pkIcRowAt[id] = {}; PK_IC_KEYS.forEach(q => { const b = before[q]; if (b) pkIcRowAt[id][q] = { x: b.left - m0.left, xr: b.right - m0.right, y: b.top - r0.top, w: b.width, h: b.height }; });
       pkIcRowSv[id] = {}; if (post0.classList.contains('pk--pc')) post0.querySelectorAll('.pk-icrow [data-pkic] svg').forEach(v => { const b = v.getBoundingClientRect(), q = v.closest('[data-pkic]').dataset.pkic;
-        pkIcRowSv[id][q] = { x: b.left - m0.left, xr: b.right - m0.right, y: b.top - r0.top, w: b.width, h: b.height, c: getComputedStyle(v).color, html: v.closest('[data-pkic]').innerHTML }; }); }
+        pkIcRowSv[id][q] = { x: b.left - m0.left, xr: b.right - m0.right, y: b.top - r0.top, w: b.width, h: b.height, c: getComputedStyle(v).color, sp: pkSvgStrokePx(v), html: v.closest('[data-pkic]').innerHTML }; }); }
     if (cxSelRo) { cxSel.clear(); cxSelRo = false; }
     const isEd = post0.classList.contains('pk--edit');   /* مساهمةُ التحرير تتّسع في موضعها كذلك، بلا حال القائمة */
     if (!isEd) { cardView = { open: id, fold: cardView.fold || {} }; cxRowPub = id; pubOpen.add(id); }
@@ -12470,6 +12470,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const dx = (s0.left + s0.width / 2) - (s1.left + s1.width / 2 - (bm ? bm.e : 0)), dy = (s0.top + s0.height / 2) - (s1.top + s1.height / 2 - (bm ? bm.f : 0));
       an.push(el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${sc})` }, { transform: bm ? cs.transform : 'none' }], { duration: D, easing: ez }));
       if (b1) an.push(el.animate([{ color: sv0.c }, { color: cs.color }], { duration: D * .5, delay: D * .4, easing: 'ease-out', fill: 'backwards' }));
+      if (b1 && sv0.sp) pkSvgStrokeAnim(sv1, sv0.sp, sc, { duration: D, easing: ez, fill: 'backwards' }, an, 1, true);
     });
     /* والعنوانُ كان مُزاحًا في الصفّ لتسع الأيقوناتُ سطرَه: يعود إلى موضعه على المنحنى نفسِه */
     { const t0 = pkIcRowTtl[id], tt = fp.querySelector('.post-yt > .post-ytmain > .x3-pkhd > .x3-pkttl');
@@ -12512,6 +12513,33 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       an.push(ps[0].animate([{ transform: T(9.8, 2.4, .76) }, { transform: T(9.8, 2.4, .76), offset: .1 }, { transform: T(13.6, 2.8, .86), offset: .48 }, { transform: R }], { ...o, easing: 'cubic-bezier(.45, 0, .25, 1)' }));
       an.push(ps[1].animate([{ transform: T(9.8, 13.2, .76) }, { transform: T(9.8, 13.2, .76), offset: .1 }, { transform: T(4.4, 12.4, .86), offset: .48 }, { transform: L }], { ...o, easing: 'cubic-bezier(.45, 0, .25, 1)' }));
     }
+  }
+  /* ===== سُمكُ خطّ الأيقونة في طيرانها بين الزاوية والسطر (طلبُ صاحب الموقع: «الstroke حقها يكون سميك … يجي فوق مكانه فجاة يصير
+     jump ويصير نحيف») =====
+     خطوطُ أيقونة الزاوية بسُمكٍ ثابتٍ على الشاشة (‎vector-effect: non-scaling-stroke‎، ‎1.9px‎)، وخطُّ أيقونة السطر يكبر بحجمها
+     (‎1.8‎ من ‎24‎ في ‎18px‎ ≈ ‎1.35px‎). والطائرةُ تُكبَّر بـ‎scale‎ فيغلظ خطُّها (~‎2.4px‎)، ثمّ تُبدَّل بأيقونة السطر فينحف فجأة.
+     فيُحرَّك سُمكُ خطوطها مع تكبيرها حتّى يكون على الشاشة سُمكَ أيقونة السطر نفسَه حين تبلغه — وبالعكس في الفتح */
+  const PK_SVG_SH = 'path, line, rect, circle, polyline, polygon, ellipse';
+  function pkSvgStrokePx(sv) {
+    const p = sv && sv.querySelector(PK_SVG_SH); if (!p) return 0;
+    const cs = getComputedStyle(p), sw = parseFloat(cs.strokeWidth) || 0;
+    if (cs.vectorEffect === 'non-scaling-stroke' || p.getAttribute('vector-effect') === 'non-scaling-stroke') return sw;
+    const vb = sv.viewBox && sv.viewBox.baseVal, w = sv.getBoundingClientRect().width || parseFloat(getComputedStyle(sv).width) || 0;
+    return sw * w / ((vb && vb.width) || 24);
+  }
+  /* ‏‎sv‎ يُكبَّر بـ‎scale(sc)‎ (حتّى ‎at‎ من الحركة): خطوطُه تمضي من سُمكها إلى ما يكون على الشاشة ‎px1‎ — و‎rev‎ بالعكس (يبدأ منه) */
+  function pkSvgStrokeAnim(sv, px1, sc, o, an, at = 1, rev = false) {
+    if (!sv || !(px1 > 0) || !(sc > 0)) return;
+    const vb = sv.viewBox && sv.viewBox.baseVal, w = sv.getBoundingClientRect().width;
+    sv.querySelectorAll(PK_SVG_SH).forEach(p => {
+      const cs = getComputedStyle(p), sw0 = parseFloat(cs.strokeWidth) || 0; if (!sw0) return;
+      const ns = cs.vectorEffect === 'non-scaling-stroke' || p.getAttribute('vector-effect') === 'non-scaling-stroke';
+      const k = ns ? 1 : (w || 0) / ((vb && vb.width) || 24); if (!k) return;
+      const sw1 = px1 / (k * sc);
+      if (Math.abs(sw1 - sw0) < .02) return;
+      const kf = rev ? [{ strokeWidth: sw1 }, { strokeWidth: sw0 }] : at >= 1 ? [{ strokeWidth: sw0 }, { strokeWidth: sw1 }] : [{ strokeWidth: sw0 }, { strokeWidth: sw1, offset: at }, { strokeWidth: sw1 }];
+      an.push(p.animate(kf, o));
+    });
   }
   function pkIcCollapse(id, fp) {
     const k = pkIcOpenK(id);
@@ -12659,9 +12687,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         const b1 = sv1.getBoundingClientRect(), t2 = { left: en ? main.left + sv0.x : main.right + sv0.xr - sv0.w, top: fr.top + dT + sv0.y };
         const s2 = b1.width ? sv0.w / b1.width : 1, ex = (t2.left + sv0.w / 2) - (b1.left + b1.width / 2), ey = (t2.top + sv0.h / 2) - (b1.top + b1.height / 2);
         an.push(mv.animate([{ transform: 'none', color: cs.color }, { color: sv0.c, offset: .12 }, { transform: `translate(${ex * .4}px, ${ey * .4}px) scale(${s2})`, offset: .4 }, { transform: `translate(${ex}px, ${ey}px) scale(${s2})`, color: sv0.c }], { duration: D, delay: D * .05, easing: ez, fill: 'forwards' }));
+        pkSvgStrokeAnim(sv1, sv0.sp, s2, { duration: D, delay: D * .05, easing: ez, fill: 'forwards' }, an, .4);
         return;
       }
       an.push(mv.animate([{ transform: bm ? cs.transform : 'none', opacity: cs.opacity }, { transform: `translate(${dx}px, ${dy}px) scale(${sc})`, opacity: 1 }], { duration: D, delay: D * .05, easing: ez, fill: 'forwards' }));
+      if (mv !== el && inRow) pkSvgStrokeAnim(mv.querySelector('svg'), pkSvgStrokePx(inRow.querySelector('svg')), sc, { duration: D, delay: D * .05, easing: ez, fill: 'forwards' }, an, 1);
     });
     /* والنسخةُ الطائرة ثابتةٌ في النافذة: إن تحرّكت المساهمةُ (يتقلّص ما تحت التمرير فيُقصَر مداه) تتبعها */
     let live = true;
