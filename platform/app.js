@@ -4868,6 +4868,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      (‎pubOpen‎) — كلٌّ بمساحاتها — وتبقى ‎cardView.open‎ آخرَها فتحًا لما يخصّ «الحاليّة» (التحديدُ والرحلة) */
   const pubOpen = new Set();
   let cxRowPub = null, cxRowFresh = null;   // ‏‎cxRowFresh‎: اتّسعت للتوّ ولم تُفتح فيها مساحةٌ بعد — فلا تُطوى لخلوّها                     // والمفتوحةُ في موضعها بإطارٍ (رأسٌ وذيل) من مفاتيح المساحات — بين أخواتها
+  const cxHdH = {};   /* (قامةُ الرأس لكلّ مساهمةٍ مفتوحة — تُكتب في قالبها فلا تُعاد أنماطُها بعد الرسم · ROADMAP-MID-OPEN ٤) */
   let cxHdUp = false;                      // رأسُ المكبَّرة مرفوعٌ خلف حدّها (ROADMAP-HEADFOLD) — حالُ نظرة
   let cxFtDn = false;
   let cxFtGone = false;   /* التحرير: نُقر خارج المساحات الثلاث فاختفى التذييلُ كلُّه (ومكانُه محجوز) حتى تُلمس إحداها */
@@ -7672,7 +7673,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       /* «البطائق»: عرض مجمّع كالشروح — متصفح شجرة المجلدات والبطائق (ROADMAP-CARDS م2) */
       /* ومصادرُ المساهمات من السحابة: وصفُها يُبنى من المساهمة، وبصماتُ ملفّاتي تُكتب فيها (ROADMAP-BOOKS-SERVER) */
       { let hy = 0; (postsOf(cmCode, 'cards') || []).forEach(p => { hy += pkSrcHydrate(p) + pkSrcSync(p); }); if (hy) saveSoon(); }
+   
       inner = cardsTabHTML();
+   
     } else if (sec === 'doc') {
       /* الدكتور: كل المساهمات عن كل الدكاترة في نافذة واحدة؛ زر الترتيب = فرز + جدول تصفية الدكاترة.
          الدكاترة يُوضعون خارجيًّا (لا إدارة/إضافة/حذف داخل الموقع) */
@@ -7768,6 +7771,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const heldWas = cmHoldOn; cmHoldOn = '';
     const held = cmHoldHTML(sec); if (held) inner = held;
     cmBodySet($('#cm-body'), inner);
+   
     if (!held && cmMineAcc && CM_HOLD_SECS.indexOf(sec) > -1 && cmView.mode !== 'edit' && cmView.mode !== 'view') {
       let seen = false; try { seen = srvSeen(cmCode); } catch (e) {}
       if (seen && !cmMineSkip) cmMineSave(cmCode, sec, cmMineAcc);   /* (وفيها مساهمتي مفتوحةً: يبقى المحفوظُ كما هو) */
@@ -7803,6 +7807,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       else editorMount(cmView.sub || sec);
     }
     if (cxMax && cxY) { const cc = document.querySelector('#cm-body #cm-cards'); if (cc) cc.scrollTop = cxY; }
+   
     if (cxMax || cxMaxPub || document.querySelector('#cm-body .pk--frame')) cxHdMeasure();   /* قامةُ الرأس بعد كلّ رسم — قبل أن يُرى (والتحريرُ الضيّقُ في إطاره كذلك) */
     if (pkFocusNew) {   /* المجلدُ المضافُ للتوّ: حقلُ اسمه مُركَّزٌ ونصُّه محدَّد فيُكتب فوقه */
       const fi = document.querySelector(`#cm-body .pk-fnm[data-pkfn="${CSS.escape(pkFocusNew)}"]`);
@@ -7829,6 +7834,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     cxRailFit();   /* وقضيبُ الرحلة يُقاس معها: طيُّ مجلّدٍ يزحزح آخرَ محطّةٍ فيطول أو يقصر */
     /* ونافذةُ الاستيراد آخِرُ من يُطلى: الصفوفُ وُلدت من جديدٍ فوسمُ التحديد ذهب معها،
        وسلّتُها باقيةٌ — فتُعاد قراءتُها عليها ويُعاد بناءُ رصيفها */
+   
     jriAfterRender();
   }
 
@@ -11065,6 +11071,41 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     });
   }
   /* على النافذة قبل المستند: محرّراتُ الجوف (اللوحُ والجدولُ والشجرة) قد توقف الحدثَ في طور الالتقاء على المستند */
+  /* ===== فجوةُ الزاوية فراغٌ لا مساحة (طلبُ صاحب الموقع: «لما المس في منطقة الفجوة في زاوية المساحة … الموقع ياخذ مني وكاني لمست
+     المساحة نفسها، ويقرر يخليها منورة») =====
+     الفجوةُ مرسومةٌ لا مقطوعة: الكتلةُ (‎.pk-band‎) وما في المساحة يُقصّان على شكلها، أمّا صندوقُ المساحة نفسُه فمستطيلٌ كامل — فاللمسُ
+     في الفجوة (خارج أيقونتها) يقع عليه (قِيس: ‎30‎ من ‎42‎ نقطةً فيها). فيُسأل قبل كلّ شيء: أفي فجوةٍ هو، بشكلها نفسِه (مقاسُها الحاليّ
+     ‎pkNch‎ وقوسُها الداخليّ)؟ فإن كان: لا يبلغ المساحةَ ولا ما فيها، ويُعدّ لمسًا خارجها (تنطفئ المنيرة) — كلمس الصفحة بجانبها */
+  function pkNotchAt(pane, x, y) {
+    const post = pane.closest('.post'), ns = post && post.pkNch; if (!ns || !ns.length) return false;
+    const k = pane.classList.contains('pk-src') ? 'book' : pane.classList.contains('pk-bank') ? 'bank' : 'mid';
+    const bp = post.querySelector(`:scope > .pk-band path.pk-blk[data-k="${k}"]`), r = (bp || pane).getBoundingClientRect();
+    return ns.some(n => {
+      if (n.k !== k || !(n.nw > 1 && n.nh > 1)) return false;
+      const dx = n.sd === 'r' ? r.right - x : x - r.left, dy = r.bottom - y;
+      if (dx < -1 || dy < -1 || dx > n.nw || dy > n.nh) return false;
+      const c = Math.min(n.c || 0, n.nw / 2, n.nh / 2);   /* (قوسُها الداخليّ: ما وراءه من الكتلة) */
+      if (c > 0 && dx > n.nw - c && dy > n.nh - c) return Math.hypot(dx - (n.nw - c), dy - (n.nh - c)) <= c;
+      return true;
+    });
+  }
+  let pkNotchPress = null;
+  window.addEventListener('pointerdown', e => {
+    const t = e.target; if (!t || !t.closest) return;
+    if (t.closest('button, a, input, textarea, select, [data-pkic], .pk-ic')) return;   /* (أيقونةُ الفجوة زرُّها) */
+    const pane = t.closest('#cm-body :is(.pk--max, .pk--frame) .post-ytmain > .pk-split > :is(.pk-src, .kt-view, .pk-bank)');
+    if (!pane || !pkNotchAt(pane, e.clientX, e.clientY)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    pkNotchPress = { at: performance.now(), x: e.clientX, y: e.clientY };
+    const post = pane.closest('.post'), ctl = post && post.querySelector('[data-pkview][data-pkid]');
+    if (ctl && e.button === 0 && post.matches('.pk-act--book, .pk-act--mid, .pk-act--bank')) pkActSet(post, ctl.dataset.pkid, null);
+  }, true);
+  /* والنقرةُ التي تتبع تلك الضغطةَ لا تبلغ المساحةَ كذلك */
+  window.addEventListener('click', e => {
+    const p = pkNotchPress; if (!p) return;
+    pkNotchPress = null;
+    if (performance.now() - p.at < 1500 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 12) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
   window.addEventListener('pointerdown', pkActFrom, true);
   window.addEventListener('focusin', pkActFrom, true);
   /* أدواتُ الخانة تنوب عن أصولها: أزرارُ الكتاب في وعائه، وأزرارُ الإضافة في ذيل البنك */
@@ -11184,17 +11225,22 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const run = () => {
       bkScrFrz(post0);
       const relA = pkAnchorHold(post0);
+      /* (ROADMAP-MID-OPEN ١ — «المساحة تتصغر اسرع من حركة الكتاب وانزياحه وتصغر حجمه») كانت لوحةُ الكتاب تُعاد بمقاسها كلَّ تغيّر
+         (‎ResizeObserver → rAF → renderer.setSize‎): وراء مساحتها بإطارٍ أو اثنين (قِيس: المساحة ‎671‎ واللوحةُ ‎1234‎ في موضعها القديم)،
+         وكلُّ إعادةٍ تطيل الإطار ‎46–97ms‎. فتُجمَّد صورةً تُحجَّم على كرت الشاشة في الإطار نفسِه (‎bkHold‎) ويُرسم الكتابُ مرّةً حين تقف */
+      bkHold(); let relB = () => { relB = () => {}; bkRelease(); };
       const old = { book: R(sp0.querySelector(':scope > .pk-src')), bank: R(sp0.querySelector(':scope > .pk-bank')), top: R(sp0).top, h: R(sp0).height };
       const kv0 = sp0.querySelector(':scope > .kt-view'), hd0 = post0.querySelector('.post-ytmain > .pk-blkh--mid');
       const ghost = closing && barR ? { on: post0.classList.contains('pk-act--mid'), bar: barR } : null;
       const cardH0 = post0.getBoundingClientRect().height;
       /* (طلبُ صاحب الموقع: «الاقي الايقونة وراها فجأة … ينبغي تظهر بديناميكية») موضعُ أيقونة الملخّص في فجوتها قبل الدخول — منه تطير */
       const icFrom = closing ? null : (x => x && x.offsetParent ? x.getBoundingClientRect() : null)(post0.querySelector('.pk-icrow [data-pkic="mid"]'));
+      const preN = closing || bkReduce() ? null : (st => st ? { l: st.l && st.l.to === 1 ? st.l.k : null, r: st.r && st.r.to === 1 ? st.r.k : null } : null)(pkNotchSt[post0.dataset.ck || post0.dataset.pkicid || post0.dataset.pi || 'x']);
       commit();
       if (post0.pkClsAn) { post0.pkClsAn.forEach(x => { try { x.cancel(); } catch (e) {} }); post0.pkClsAn = null; [kv0, ...sp0.children].forEach(x => { if (x && x.style) { x.style.boxSizing = ''; if (x === kv0) x.style.overflow = ''; } }); }
       const ctl = document.querySelector(`#cm-body [data-pkmidx][data-pkid="${CSS.escape(id)}"]`), post = ctl && ctl.closest('.post');
       const sp = post && post.querySelector('.post-ytmain > .pk-split');
-      if (!sp || sp.classList.contains('pk-split--none')) { bkScrThawAll(); relA(); return; }
+      if (!sp || sp.classList.contains('pk-split--none')) { bkScrThawAll(); relA(); relB(); return; }
       post.pkMidRun = true;
       /* (ROADMAP-MID-HEIGHT ٦ ج) الدخول: القسمةُ تنزل بقدر ترويسة الملخّص وشريطه **وتقصُر بقدرهما معًا** — فقاعُها وقامةُ المساهمة
          ثابتان. القامةُ الأخيرةُ تُكتب الآن بلا انتقال (‎pkSrcHFit‎ لا يسابقها بعد الرسم) وتتحرّك بحركة الهامش نفسِها */
@@ -11213,6 +11259,22 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const book = sp.querySelector(':scope > .pk-src'), bank = sp.querySelector(':scope > .pk-bank'), kv = sp.querySelector(':scope > .kt-view'), sized = [];
       /* العروضُ الجديدة تُقاس كلُّها قبل أيّ حركة: حركةُ الأوّل تغيّر ما يبقى للثاني فيُقاس أعرضَ من حقّه */
       const w1s = [book, bank].map(el => el ? el.getBoundingClientRect().width : 0);
+      /* (ROADMAP-MID-OPEN ٢ — «الزاوية حقت مساحة المصادر باليسار تكتمل بjump … ينبغي تبقى فيها فجوة الى ان تتجاوز النصف الاوسط
+         من الصفحة تبدا تنرسم وتكتمل») الفجوةُ تُعرف بجهتها: بأوّل رسمةٍ صار الملخّصُ صاحبَ الزاوية فانتقلت إليه، وزاويةُ الجار مصمتةٌ
+         وحافّتُه لم تتحرّك بعد. فالزاويةُ التي صارت للملخّص تُمسك (‎pkNchHold‎: بلا فجوة، وأيقونتُها في مكانها)، وفجوةُ الجار تبقى
+         كاملةً ما دامت حافّتُه قبل منتصف القسمة ثمّ تلتئم حتى تبلغ موضعَها (‎pkNchX‎ كلَّ إطار — كالإغلاق) */
+      let nOpen = null; const nid = post.dataset.ck || post.dataset.pkicid || post.dataset.pi || 'x';
+      if (!closing && kv && preN) {
+        const kids = [book, bank, kv].filter(Boolean).map(el => ({ el, r: el.getBoundingClientRect() })).filter(x => x.r.width || x.el === kv);
+        const lm = kids.reduce((a, b) => b.r.left < a.r.left ? b : a, kids[0]), rm = kids.reduce((a, b) => b.r.right > a.r.right ? b : a, kids[0]);
+        const hold = new Set(), nX = [];
+        [['l', lm], ['r', rm]].forEach(([sd, m]) => {
+          const k0 = preN[sd]; if (!m || m.el !== kv || !k0 || k0 === 'mid') return;
+          const el = k0 === 'book' ? book : k0 === 'bank' ? bank : null; if (!el) return;
+          const r = el.getBoundingClientRect(); hold.add(sd); nX.push({ sd, el, k: k0, v: 1, to: sd === 'l' ? r.left : r.right });
+        });
+        if (hold.size) { post.pkNchHold = hold; const st = pkNotchSt[nid]; if (st) hold.forEach(sd => { delete st[sd]; }); post.pkNchX = nX; nOpen = nX; }
+      }
       [[book, old.book, w1s[0]], [bank, old.bank, w1s[1]]].forEach(([el, r, w1]) => {
         if (!el || !r) return;
         /* العرضُ المقيس يشمل الحاشية: فيُحرَّك العرضُ الكلّيّ (‎border-box‎) لا عرضُ المحتوى — وإلّا زاد بقدرها فتجاوز حدَّ القسمة */
@@ -11270,15 +11332,36 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       }
       /* الكتلُ تُرسم من موضع البداية (والحركاتُ قائمةٌ عليه) ثمّ تُثبَّت — لا إطارَ واحدًا بالحال الأخيرة قبلها */
       post.pkBlkHold = false; pkBandFit(post); post.pkBlkHold = true;
+      /* (ROADMAP-MID-OPEN ٣ — «ايقونة البنك اللي تحت يسار تختفي وترجع تظهر مرة اخرى بتلاشي») أيقونةُ الزاوية الممسوكة تخفت في
+         مكانها أوّلَ الحركة، ثمّ تظهر بتلاشٍ في فجوة الملخّص حين تُنحت في آخرها (‎_fade‎) */
+      const icOut = [];
+      if (nOpen) {
+        const sr = R(sp), mx = sr.left + sr.width / 2;
+        post.querySelectorAll('.pk-icrow [data-pkic]').forEach(b => {
+          if (b.dataset.pkic === 'mid' || !b.offsetParent) return; const r = b.getBoundingClientRect(); if (!r.width) return;
+          const sd = r.left + r.width / 2 < mx ? 'l' : 'r'; if (!post.pkNchHold.has(sd)) return;
+          icOut.push({ b, a: b.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'none' }], { duration: D * .2, easing: 'ease-out', fill: 'forwards' }) });
+        });
+      }
       let live = true;
-      const loop = () => { if (!live || !post.isConnected) return; pkBandDraw(post, []); requestAnimationFrame(loop); };
+      const nE = pkBez(.4, 0, .2, 1);
+      const loop = () => { if (!live || !post.isConnected) return;
+        if (nOpen) { const sr = R(sp), mx = sr.left + sr.width / 2;
+          nOpen.forEach(x => { const e = R(x.el), at = x.sd === 'l' ? e.left : e.right, q = x.sd === 'l' ? (at - mx) / ((x.to - mx) || 1) : (mx - at) / ((mx - x.to) || 1);
+            x.v = 1 - nE(Math.max(0, Math.min(1, q))); }); }
+        pkBandDraw(post, []); requestAnimationFrame(loop); };
       pkAnimsNextFrame(post);
       requestAnimationFrame(loop);
       Promise.all(an.map(a => a.finished.catch(() => {}))).then(() => {
         live = false; sp.style.justifyContent = ''; sized.forEach(x => { x.style.boxSizing = ''; }); if (kv) kv.style.overflow = ''; if (gh) gh.remove();
         if (prvM) { prvM.style.marginBottom = ''; prvM.pkMb = null; }
+        if (nOpen) {
+          post.pkNchX = null; post.pkNchHold = null;
+          if (icOut.length) { (pkNotchSt[nid] || (pkNotchSt[nid] = {}))._fade = { k: icOut.map(x => x.b.dataset.pkic), at: performance.now() };
+            icOut.forEach(x => { x.b.style.opacity = '0'; try { x.a.cancel(); } catch (e) {} }); }
+        }
         post.pkBlkHold = false; post.pkMidRun = false; if (post.isConnected) pkBandFit(post);
-        bkScrThawAll(); relA();
+        bkScrThawAll(); relA(); relB();
       });
     };
     if (!closing) return run();
@@ -11294,6 +11377,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     post0.pkMidRun = true; post0.pkBlkHold = true;
     bkScrFrz(post0);
     const relA0 = pkAnchorHold(post0);
+    bkHold();
     const slow =window.__pkfxSlow || 1, D = PKFX.IN * .85 * slow, cz = 'cubic-bezier(.4, 0, .2, 1)', an = [];
     const sides = [sp0.querySelector(':scope > .pk-src'), sp0.querySelector(':scope > .pk-bank')].filter(Boolean);
     const gp = parseFloat(getComputedStyle(sp0).columnGap) || 14, kcs = getComputedStyle(kv0);
@@ -11303,9 +11387,20 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const hid = [kv0, ...heads], was = hid.map(x => x.style.display), noMid = sp0.classList.contains('no-mid');
     hid.forEach(x => { x.style.display = 'none'; }); sp0.classList.add('no-mid');
     const fin = { top: R(sp0).top, w: sides.map(x => R(x).width), card: R(post0).height, h: hasH ? pkSrcHCalc(post0) : null };
+    const stB = (() => { const v = sp0.querySelector(':scope > .pk-src .pk-src__view'), b = Object.values(pkSrcBk).find(x => x && x.view === v && x.gl && !x.scroll && x.stage);
+      return b ? { b, w: b.stage.clientWidth, h: b.stage.clientHeight } : null; })();
     hid.forEach((x, i) => { x.style.display = was[i]; }); if (!noMid) sp0.classList.remove('no-mid');
     const dH = fin.h && hCur ? fin.h - hCur : 0;
-    if (fin.h && hCur) pkSrcH[id] = fin.h;   /* (الرسمُ يكتب القامةَ الأخيرةَ نفسَها: لا انتقالَ ثانٍ بعده) */
+    if (fin.h && hCur) pkSrcH[id] = fin.h;
+    /* (ROADMAP-MID-OPEN ١) الكتابُ يكبر في الخروج: يُرسم الآن بمقاسه الأخير (المسرحُ مثبَّتٌ عليه لحظةً) ثمّ يعود المسرحُ فتُصغَّر صورتُه
+       إليه وتكبر معه — حادّةً لا مكبَّرةً من صغيرة، ولا إعادةَ للوحة في أثناء الحركة */
+    if (stB && stB.w && stB.h) {
+      const st = stB.b.stage, sw = st.style.width, sh = st.style.height;
+      st.style.width = stB.w + 'px'; st.style.height = (stB.h + dH) + 'px';
+      try { if (stB.b.gl && stB.b.gl.el) Object.assign(stB.b.gl.el.style, { left: '', top: '', right: '', bottom: '', transform: '', transformOrigin: '' }); stB.b.frzS0 = null; bkLayout(stB.b); } catch (e) {}
+      st.style.width = sw; st.style.height = sh;
+      if (stB.b.frzNow) stB.b.frzNow();
+    }   /* (الرسمُ يكتب القامةَ الأخيرةَ نفسَها: لا انتقالَ ثانٍ بعده) */
     /* ١. المحتوى يخفت (العمودُ أسرع، والشريطُ صاعدًا كما نزل) */
     [...kv0.children].forEach(c => an.push(c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px)' }], { duration: D * .45, easing: 'ease-out', fill: 'forwards' })));
     /* (طلبُ صاحب الموقع: «ظهور الأيقونة بالزاوية … ما فيه ديناميكية») أيقونةُ الملخّص لا تخفت مع ترويستها: تبقى، ثمّ تطير منها إلى فجوتها */
@@ -11359,7 +11454,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       { const fk = [...(hdIc ? ['mid'] : []), ...nchBt.map(b => b.dataset.pkic)];
         if (fk.length) { const nid = post0.dataset.ck || post0.dataset.pkicid || post0.dataset.pi || 'x'; (pkNotchSt[nid] || (pkNotchSt[nid] = {}))._fade = { k: fk, at: performance.now() }; } }
       { const mp = post0.querySelector(':scope > .pk-band path.pk-blk[data-k="mid"]'); if (mp) { mp.style.opacity = '0'; } }
-      run(); relA0();   /* (‎run‎ يُمسك التثبيتَ بنفسه قبل أن يُفكّ هذا) */
+      run(); relA0(); bkRelease();   /* (‎run‎ يُمسك التثبيتَ والتجميدَ بنفسه قبل أن يُفكّ هذان) */
     });
   }
   document.addEventListener('click', e => {
@@ -16700,7 +16795,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const roAct = big && kind === 'c' && pkLab() && (pkSplitOn(p.id) || pkBankOn(p.id)) && pkActOf(p.id) ? ' pk-act--' + pkActOf(p.id) : '';
     const pcRow = PK_ICX && kind === 'c' && pkLab() && !maxd && !framed && !open;
     const pcHead = !pcRow && PK_ICX && kind === 'c' && pkLab();   /* والمفتوحةُ تلبس الشكلَ الجديد نفسَه بلا أزرار، ويسقط القديمُ كلُّه */   /* الصفُّ المطويُّ يلبس لافتةَ الغلاف (ROADMAP-POSTCARD) */
-    const roHTML = `<div class="post pk pk--info pk--peek pk--pack${roAct}${maxd ? ' pk--max pk--maxpub' + (PK_ICX && kind === 'c' && pkLab() ? ' pk--icx' + (pkIcOne(p.id) ? ' pk--ic1' + (pkIcOpenSet(p.id).length < 3 ? ' pk--icB' : '') : ' pk--icnone') : '') : ''}${framed ? ' pk--frame pk--framepub' + (PK_ICX ? ' pk--icx' + (pkIcOne(p.id) ? ' pk--ic1' + (pkIcOpenSet(p.id).length < 3 ? ' pk--icB' : '') : '') : '') : (PK_ICX && kind === 'c' && pkLab() && !maxd && !open ? ' pk--icx pk--icrow pk--pc' : '')}${PK_ICX && kind === 'c' && pkLab() && (maxd || framed) ? ' pk--pc pk--pcopen' + (pkSplitOn(p.id) || pkBankOn(p.id) || !pkMidOff[p.id] ? '' : ' pk--pcnone') : ''}${big && cxHdUp ? ' pk--hdup' : ''}${big && cxFtDn ? ' pk--ftdn' : ''}" data-pi="${pi}" data-sub="${sub}" ${idAttr} data-dkey="${dtKey(p, `${sub}:${pi}`)}">
+    const roHTML = `<div class="post pk pk--info pk--peek pk--pack${roAct}${maxd ? ' pk--max pk--maxpub' + (PK_ICX && kind === 'c' && pkLab() ? ' pk--icx' + (pkIcOne(p.id) ? ' pk--ic1' + (pkIcOpenSet(p.id).length < 3 ? ' pk--icB' : '') : ' pk--icnone') : '') : ''}${framed ? ' pk--frame pk--framepub' + (PK_ICX ? ' pk--icx' + (pkIcOne(p.id) ? ' pk--ic1' + (pkIcOpenSet(p.id).length < 3 ? ' pk--icB' : '') : '') : '') : (PK_ICX && kind === 'c' && pkLab() && !maxd && !open ? ' pk--icx pk--icrow pk--pc' : '')}${PK_ICX && kind === 'c' && pkLab() && (maxd || framed) ? ' pk--pc pk--pcopen' + (pkSplitOn(p.id) || pkBankOn(p.id) || !pkMidOff[p.id] ? '' : ' pk--pcnone') : ''}${big && cxHdUp ? ' pk--hdup' : ''}${big && cxFtDn ? ' pk--ftdn' : ''}"${big && cxHdH[p.id] != null ? ` style="--hdh:${cxHdH[p.id]}px"` : ''} data-pi="${pi}" data-sub="${sub}" ${idAttr} data-dkey="${dtKey(p, `${sub}:${pi}`)}">
       ${maxd ? cxMaxPubBtn(p.id) : kind === 'c' && (framed || !pkLab()) ? cxMaxPubCorner(p.id) : ''}   <!-- والتكبيرُ للمتّسعة وحدَها لا للصفّ الضيّق (طلبُ صاحب الموقع) -->
       <div class="post-yt">
         <span class="post-av post-av--yt">${avatarHTML(p)}</span>
@@ -26731,7 +26826,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        الخطُّ يقف عند حدّ عموده ولا يُمدّ إلى الزاوية (اختيارُ صاحب الموقع) */
     const target = 4.5 - lr.height / 2;
     const h = lr.top - yt.getBoundingClientRect().top + pad - target;
-    card.style.setProperty('--hdh', Math.max(0, Math.round(h * 2) / 2) + 'px');
+    /* (ROADMAP-MID-OPEN ٤ — قِيس: ‎18–21ms‎ من إطار الضغطة) كتابةُ متغيّرٍ على المساهمة تُبطل أنماطَ شجرتها كلِّها، فكانت كلُّ رسمةٍ
+       تُحسب مرّتين: مرّةً بلا ‎--hdh‎ ومرّةً به. فقيمتُه تُحفظ لكلّ مساهمة وتُكتب في قالبها، ولا تُكتب هنا إلّا إن تغيّرت */
+    { const v = Math.max(0, Math.round(h * 2) / 2), key = card.dataset.ck || card.dataset.pk || card.dataset.pkicid;
+      if (key) cxHdH[key] = v;
+      if (card.style.getPropertyValue('--hdh') !== v + 'px') card.style.setProperty('--hdh', v + 'px'); }
     pkBandFit(card);
   }
   /* ===== امتدادُ الكتلة يُقاس لا يُفترض (طلبُ صاحب الموقع: «لا زال فيه خط») =====
@@ -26937,12 +27036,15 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const val = e => e.t0 == null ? e.from : e.from + (e.to - e.from) * ez(Math.min(1, (now - e.t0) / DUR));
     const want = new Set(tasks.map(t => t.sd));
     const first = !st._seen; st._seen = 1;   /* أوّلُ رسمٍ للمساهمة المتّسعة: الفجواتُ قائمةٌ بلا حركة */
-    keys().forEach(key => { const e = st[key]; if (!want.has(key) && e.to !== 0) { const ne = st[key] = { from: val(e), to: 0, t0: null, k: e.k }; requestAnimationFrame(() => { ne.t0 = performance.now(); if (card.isConnected && !card.pkBlkHold && !card.pkBandAnim) pkBandDraw(card, []); }); } });
-    tasks.forEach(t => { const key = t.sd, e = st[key];
+    /* (ROADMAP-MID-OPEN ٢) زاويةٌ ممسوكة (دخولُ الملخّص): لا فجوةَ فيها ولا حالَ يبدأ — وأيقونتُها توضع في مكانها (تخفت بحركتها) */
+    const hold = card.pkNchHold || null, held = key => !!(hold && hold.has(key));
+    keys().forEach(key => { if (held(key)) return; const e = st[key]; if (!want.has(key) && e.to !== 0) { const ne = st[key] = { from: val(e), to: 0, t0: null, k: e.k }; requestAnimationFrame(() => { ne.t0 = performance.now(); if (card.isConnected && !card.pkBlkHold && !card.pkBandAnim) pkBandDraw(card, []); }); } });
+    tasks.forEach(t => { const key = t.sd, e = st[key]; if (held(key)) return;
       if (!e) { if (first) st[key] = { from: 1, to: 1, t0: now, k: t.k }; else { const ne = st[key] = { from: 0, to: 1, t0: null, k: t.k }; requestAnimationFrame(() => { ne.t0 = performance.now(); if (card.isConnected && !card.pkBlkHold && !card.pkBandAnim) pkBandDraw(card, []); }); } }
       else { if (e.to !== 1) st[key] = { from: val(e), to: 1, t0: now, k: t.k }; else e.k = t.k; } });
     let busy = false; const nchN = [];
     keys().forEach(key => {
+      if (held(key)) return;
       const e = st[key], v = val(e), sd = key, k = e.k;
       if (v < 1 && v > 0 && e.to === e.from) {}   /* (ثابت) */
       if (e.t0 == null || (now - e.t0) < DUR) busy = true;
@@ -26994,6 +27096,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        فجواتٌ تُنحت سلفًا في كتلةٍ ستأخذ الزاويةَ بعد الرسم (‎pkNchX‎ يضعه إغلاقُ الملخّص كلَّ إطار): الفجوةُ كانت في كتلة الملخّص
        فتخفت معها، والجارُ يبلغ الزاويةَ مصمتًا ثمّ تظهر فجوتُه كاملةً مع الرسم (‎e.k = t.k‎ أعلاه). فتُنحت فيه وهو يقترب */
     (card.pkNchX || []).forEach(x => { if (x.v > .01 && alive(x.k)) cut(x.k, x.sd, Math.min(1, x.v), null); });
+    if (hold) tasks.forEach(t => { if (held(t.sd) && alive(t.k)) cut(t.k, t.sd, 0, t); });
     pkKcvNotch(card, nchN);
     card.pkNch = nchN;   /* (مقاسُ الفجوات الآن — يحمله الطيُّ إلى المساحة الطائرة فتلتئم فيها بحركة) */
     if (busy && !card.pkNotchRaf) card.pkNotchRaf = requestAnimationFrame(() => { card.pkNotchRaf = 0; if (card.isConnected && !card.pkBlkHold && !card.pkBandAnim) pkBandDraw(card, []); });
@@ -27560,6 +27663,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     Object.values(pkSrcBk).forEach(b => {
       if (!b || b.gl === undefined || !b.el || !b.el.isConnected) return;
       if (b.gl && b.gl.el) Object.assign(b.gl.el.style, { left: '', top: '', right: '', bottom: '', transform: '', transformOrigin: '' });
+      b.frzS0 = null;   /* (مقياسُ بداية التجميد: يُحسب من جديد في التجميد التالي — قد تتغيّر وضعيّةُ الكتاب بينهما) */
       if (b.stage && b.stage.clientWidth < 40) return;
       bkLayout(b);
     });
@@ -27571,6 +27675,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   let bkHoldN = 0;
   const bkHold = () => { bkHoldN++; };
   const bkRelease = () => { if (bkHoldN > 0 && --bkHoldN === 0 && !cxMorphBusy) bkRelayoutAll(); };
+  if (typeof window !== 'undefined') window.__bkHoldSt = () => ({ n: bkHoldN, morph: cxMorphBusy });   /* (للفحص) */
   function bkHoldAnims(an) {
     an = (an || []).filter(a => { try { return isFinite(a.effect.getComputedTiming().endTime); } catch (e) { return false; } });
     if (!an.length) return;
@@ -29900,11 +30005,21 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        ويُرسم الكتابُ مرّةً حين تقف. ويُسأل عن التجميد ساعةَ التنفيذ أيضًا: إطارٌ جُدول قبل أن تبدأ الحركةُ كان يرسم في وسطها */
     const freeze = () => {
       if (!(cxMorphBusy || bkHoldN > 0) || !b.gl || !b.stW || !b.stH) return false;
-      const k = Math.min(b.stage.clientWidth / b.stW, b.stage.clientHeight / b.stH);
+      const w1 = b.stage.clientWidth, h1 = b.stage.clientHeight;
+      let k = Math.min(w1 / b.stW, h1 / b.stH);
+      /* (ROADMAP-MID-OPEN ١) بإطار المحرّك نفسِه لا بأصغر النسبتين: الكتابُ على الطاولة مائلٌ فإطارُه غيرُ إطار اللوحة — فكانت
+         الصورةُ تصغر أكثرَ ممّا يرسمه المحرّكُ بعدها ثمّ تقفز إليه. فآخرُ إطارٍ من الصورة هو ما يُرسم بعدها */
+      if (b.gl.scaleAt && w1 && h1) {
+        const z = b.frzS0; if (!z || z.w !== b.stW || z.h !== b.stH || z.g !== b.gl) b.frzS0 = { w: b.stW, h: b.stH, g: b.gl, s: b.gl.scaleAt(b.stW, b.stH) };
+        const s1 = b.gl.scaleAt(w1, h1); if (b.frzS0.s > 0 && s1 > 0) k = s1 / b.frzS0.s;
+      }
+      /* ورقمُ الصفحات فوق الكتاب يتبع الصورةَ (كان يبقى في موضعه القديم ثمّ يقفز إلى الجديد حين يُرسم الكتاب) */
+      if (b.ph && h1) b.stage.style.setProperty('--bk-top', (h1 / 2 - k * b.ph * (0.5 + BK_FR.lift)).toFixed(1) + 'px');
       Object.assign(b.gl.el.style, { left: '50%', top: '50%', right: 'auto', bottom: 'auto', transformOrigin: '50% 50%', transform: `translate(-50%, -50%) scale(${k})` });
       bkTLHide(b);
       return true;
     };
+    b.frzNow = freeze;   /* (ROADMAP-MID-OPEN ١: خروجُ الملخّص يرسم الكتابَ بمقاسه الأخير ثمّ يجمّده في الحال — لا ينتظر تغيّرَ المسرح) */
     b.ro = new ResizeObserver(() => {
       if (!b.el.isConnected) { b.ro.disconnect(); return; }
       if (b.stage.clientWidth === b.stW && b.stage.clientHeight === b.stH) return;
@@ -31898,6 +32013,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (!w0 || !h0) return;
     b.stW = w0; b.stH = h0; bkFootSet(b.stage);
     const g = b.gl;
+    /* (ROADMAP-MID-OPEN ١) رسمٌ حقيقيّ: صورةُ التجميد تُرفع أوّلًا — كان الكتابُ إذا نُقل إلى وعائه الجديد بعد فكّ التجميد يُرسم بمقاسه
+       وتبقى عليه صورةُ التحجيم الأخيرة (قِيس: ‎scale(1.14)‎ ساكنًا بعد خروج الملخّص) */
+    if (g && g.el && g.el.style.transform) { Object.assign(g.el.style, { left: '', top: '', right: '', bottom: '', transform: '', transformOrigin: '' }); b.frzS0 = null; }
     if (g) {
       if (g.setZone) g.setZone(bkZone(b));
       const dk = pkDark(); if (dk !== b.dark) { b.dark = dk; g.setTheme(dk ? 'dark' : 'light'); }

@@ -1243,6 +1243,16 @@ function* book2Steps(THREE, host, cfg) {
     /* لقطةٌ للّوحة (للشبح الذي يخرج به الكتابُ في القسمة) — تُرسم الآن فتُقرأ قبل أن يُمسح المخزن */
     /* (المرحلة ٢) رسّامٌ يرثه المحرّكُ التالي — ما دام سياقُه حيًّا */
     shareRenderer: () => (dead || lost || renderer.getContext().isContextLost()) ? null : renderer,
+    /* (ROADMAP-MID-OPEN ١) بكسلٌ لكلّ وحدةٍ عند الكتاب لو كانت اللوحةُ ‎w×h‎ — بإطار الكاميرا نفسِه (القراءةُ والطاولةُ المائلة)، بلا رسم.
+       منه يُحجَّم الكتابُ صورةً وهو مجمَّد فيطابق آخرُها ما يرسمه المحرّكُ بعدها (‎min(w/w0, h/h0)‎ لا يطابق: إطارُ الطاولة غيرُ إطار الصفحة) */
+    scaleAt(w, h) {
+      if (!w || !h || !cw || !ch) return 0;
+      const sw = cw, sh = ch, sa = camera.aspect;
+      cw = w; ch = h; camera.aspect = w / h; camOpen = -1; frameCam(); camera.updateMatrixWorld();
+      const z = -v3.set(0, 0, 0).applyMatrix4(camera.matrixWorldInverse).z, s = z > 0 ? h / (2 * z * Math.tan(camera.fov * Math.PI / 360)) : 0;
+      cw = sw; ch = sh; camera.aspect = sa; camOpen = -1; frameCam(); camera.updateMatrixWorld();
+      return s;
+    },
     snapshot(cv) { renderer.render(scene, camera); const c = cv.getContext('2d'); cv.width = el.width; cv.height = el.height; c.drawImage(el, 0, 0); },
     sheets,
   };
