@@ -10574,7 +10574,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const c = e.target.closest && e.target.closest('.pg-cnt--stg');
     const td = !c && e.target.closest && e.target.closest('.x3-dot--stg');
     /* (طلبُ صاحب الموقع) فتحُ دائرةٍ لا يطوي المفتوحةَ قبلها — النقرُ خارج الدوائر وحده يطويها */
-    if (!c && !td) document.querySelectorAll('.pg-cnt--stg.is-stclk').forEach(pkStgShut);
+    /* (طلبُ صاحب الموقع: «لما تكون الكبوسلات موسعة، ثم اقرر افتح قوس الكمية والعدد الكبسولات تنسحب وتضيق، الغي هذا الشي خلها تبقى
+       على وضعها») والضغطُ على قوس الكمية والزمن ليس «خارجها» */
+    const qa = !c && !td && e.target.closest && e.target.closest('.pk-varc--qt');
+    if (!c && !td && !qa) document.querySelectorAll('.pg-cnt--stg.is-stclk').forEach(pkStgShut);
     if (td) { e.preventDefault(); e.stopImmediatePropagation(); pkStgFloat(td); return; }
     if (!c) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -11676,7 +11679,17 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     e.preventDefault(); e.stopPropagation();
     const id = b.dataset.pkid, pn = b.dataset.pkpn || 'mid', key = pn + ':' + id, t = b.dataset.pkqt === 't' ? 1 : 0; if (!id || !!pkQt[key] === !!t) return;
     if (t) pkQt[key] = 1; else delete pkQt[key];
+    /* (طلبُ صاحب الموقع: «لما تكون الكبسولات متوسعة واقرر اعدل من كمية لعدد او العكس، ينبغي ما ترجع تضيق ثم تتوسع، ينبغي يتغير اللي
+       بداخل الكبسولة مباشرة وبس») الرسمُ الجديدُ يُعيدها مطويّةً ثمّ يفتحها ‎pkQtShow‎ بحركة — فالمفتوحةُ قبل التبديل تُرسم مفتوحةً في الحال
+       بمراحلها الجديدة (كالمختار منها شريطٌ: ‎pg-cnt--now is-peek is-stclk is-stdone‎)، ويفتح ‎pkQtShow‎ ما سواها كعادته */
+    const sel = '#cm-body .pk-fstrip.pk-lg[data-pkid="' + CSS.escape(id) + '"] .pg-face[data-pkf] > .pg-cnt--stg';
+    const open = new Set(pn === 'mid' ? [...document.querySelectorAll(sel + '.is-peek')].map(c => c.parentElement.dataset.pkf) : []);
     renderCmSection();
+    if (open.size) document.querySelectorAll(sel).forEach(c => {
+      if (!c.offsetParent || !open.has(c.parentElement.dataset.pkf)) return;
+      pkCapPlace(c); c.classList.add('pg-cnt--now', 'is-peek', 'is-stclk', 'is-stdone'); void c.offsetWidth;
+      requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove('pg-cnt--now')));
+    });
     if (pn === 'mid') pkQtShow(id);
   });
   /* ===== (طلبُ صاحب الموقع) بعد التبديل بين الكمية والزمن تنفتح كبسولاتُ المجلدات كلُّها ‎10‎ ثوانٍ ثمّ تنطوي =====
