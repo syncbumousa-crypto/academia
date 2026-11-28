@@ -11058,8 +11058,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (t && pkActOf(id) === 'book') t.innerHTML = pkActTools(id, post.classList.contains('pk--maxpub') || post.classList.contains('pk--framepub'));
     }
     pkActSet(post, ctl.dataset.pkid, pane.classList.contains('pk-src') ? 'book' : pane.classList.contains('pk-bank') ? 'bank' : 'mid');
-    /* ولمسُ مساحةٍ يبسط التذييلَ المطويّ فتعود أزرارُه — وفي التحرير يُظهره كلَّه إن كان مخفيًّا */
-    if (cxFtDn && e.type === 'pointerdown') cxFtSet(false, true);
+    /* (طلبُ صاحب الموقع: «اذا كان التذييل بالوضع الضيق ومستخدم ضغط مساحة معينة يتوسع التذييل.. الغي هذا الوضع») التذييلُ المطويُّ
+       يبقى مطويًّا حتى يُبسط بخطّه — ولمسُ مساحةٍ في التحرير يُظهره وحده إن كان مخفيًّا كلُّه */
     if (e.type === 'pointerdown' && post.classList.contains('pk--ftnone')) cxFtHide(post, false);
   };
   /* ===== اللمسُ خارج المساحات الثلاث يُطفئ المنيرةَ منها (طلبُ صاحب الموقع) =====
@@ -11520,7 +11520,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const PK_FAN_C = { cx: 20, cy: 12, r: 14 - PK_VA_IN, h: PK_VA_RUN, v: PK_VA_RUN, th: 90, w: 7 };
   /* (طلبُ صاحب الموقع · اقتراح ٣+١: «يتوسّع فوق الزاوية نفسها») كانت تنبسط ربعَ حلقةٍ مركزُها تحت يسار الزاوية (‎-23,53‎) فتبتعد
      عن موضعها ويلحقها الماوس. فالآن تكبر حول مركز القوس نفسِه — وتخرج قليلًا عن حدّ المساحة، فيُرفع قصُّها ما دامت مفتوحة (CSS) */
-  const PK_FAN_E = { cx: PK_FAN_C.cx, cy: PK_FAN_C.cy, r: 36, h: 2, v: 2, th: 90, w: 26 };
+  /* (طلبُ صاحب الموقع: «عدل تموضع الاقواس الباقية بالوضع الواسع بحيث تكون زي قوس الكمية والعدد.. من ناحية التموضع») قوسا الطرق
+     والكتاب منبسطَين مركزُهما أدخلُ في الزاوية بـ‎9px‎ أفقًا و‎9px‎ نزولًا كقوس الكمية — بقدّهما نفسِه */
+  const PK_FAN_E = { cx: PK_FAN_C.cx - 9, cy: PK_FAN_C.cy + 9, r: 36, h: 2, v: 2, th: 90, w: 26 };
   const pkFan = {};   /* ‏‎fk → { k, kv, kt, g, gv, cur, hov, t, n, qt }‎ — ‎fk‎: معرّفُ المساهمة لقوس الطرق، و‎qt:‎+معرّفها لقوس الكمية والزمن */
   /* ===== قوسُ الكمية والزمن (طلبُ صاحب الموقع): القوسُ نفسُه معكوسًا على الزاوية اليسرى فوق لمساحتَي الملخّص والبنك =====
      شرطتان: الكميةُ (وعاءٌ نصفُه ملآن) والزمنُ (ساعةٌ رمليّة: وعاءان متقابلان) — تُبدّلان ما تقوله الكبسولات.
@@ -11550,7 +11552,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* (طلبُ صاحب الموقع: «القوس اللي عاليسار حاليا يروح منطقة مقدر المسه.. ابي نصغر حجمه ونقربه اكثر لليمين عشان ما يتداخل مع الbar عاليسار»)
      قوسُ الكمية والزمن معكوسٌ على الزاوية اليسرى، فكان ينبسط بقدر قوس الطرق نفسِه حتى حافّةِ الشاشة (‎x ≈ −1‎) فوق شريط التمرير الأيسر
      (‎#xscroll‎ ‎3–11‎). فمنبسطُه أصغر (‎r 36 → 28‎ وعرضُه ‎26 → 22‎) ومركزُه أقربُ إلى داخل المساحة بـ‎9px‎ */
-  const PK_FAN_EQ = { cx: PK_FAN_C.cx - 9, cy: PK_FAN_C.cy, r: 28, h: 2, v: 2, th: 90, w: 22 };
+  /* (ثمّ بطلبه: «ينبغي كذلك ازاحة لتحت شوي بنفس المقدار بحيث يكون عالزاوية» — فينزل مركزُه ‎9px‎ أيضًا) */
+  const PK_FAN_EQ = { cx: PK_FAN_C.cx - 9, cy: PK_FAN_C.cy + 9, r: 28, h: 2, v: 2, th: 90, w: 22 };
   const pkFanQ = (k, qt) => { const E = qt ? PK_FAN_EQ : PK_FAN_E, q = {}; for (const n in PK_FAN_C) q[n] = PK_FAN_C[n] + (E[n] - PK_FAN_C[n]) * k; return q; };
   const pkFanCl = x => Math.max(0, Math.min(1, x));
   /* حالُ المروحة عند قيمةٍ ‎k‎ — يُستعمل في البناء (فلا تومض مطويّةً بعد إعادة الرسم) وفي كلّ إطار */
@@ -11782,7 +11785,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (!el || !el.isConnected || !el.classList.contains('is-fanon')) { if (el && el.pkSnap === 'wait') el.pkSnap = null; return; }
     const src = [el, ...el.querySelectorAll('*')];
     const css = src.map(e => { const cs = getComputedStyle(e), o = {}; PK_FAN_SNAP.forEach(p => { const v = cs.getPropertyValue(p); if (v) o[p] = v; }); return o; });
-    const r = el.getBoundingClientRect(), ic = el.parentElement && el.parentElement.querySelector(':scope > .pk-blkh__ic'), i = ic && ic.getBoundingClientRect();
+    /* (وقوسُ الكمية لا أيقونةَ له: أيقونةُ الملخّص في ترويسته على الزاوية الأخرى — كان ينطوي نحوها فيغادر يمينًا ‎~1240px‎) */
+    const r = el.getBoundingClientRect(), ic = !el.classList.contains('pk-varc--qt') && el.parentElement && el.parentElement.querySelector(':scope > .pk-blkh__ic'), i = ic && ic.getBoundingClientRect();
     el.pkSnap = { n: src.length, css, vi: src.map((e, k) => e.classList && e.classList.contains('pk-varc__vi') ? k : -1).filter(k => k >= 0),
       o: i && i.width ? [i.left + i.width / 2 - r.left, i.top + i.height / 2 - r.top] : [r.width / 2, r.height / 2] };
   }
@@ -11808,11 +11812,16 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         /* المختارةُ بلون الحاليّة، والحاليّةُ بلون غيرها */
         const vs = [...f.querySelectorAll('.pk-varc__vi')], cv = [...cl.querySelectorAll('.pk-varc__vi')], on = vs.findIndex(x => x.classList.contains('on')), off = vs.findIndex((x, i) => i !== on);
         if (on >= 0 && off >= 0 && cv[pick] && pick !== on) { const cOn = getComputedStyle(vs[on]).color, cOff = getComputedStyle(vs[off]).color; cv[pick].style.color = cOn; cv[on].style.color = cOff; }
-        const ic = f.parentElement && f.parentElement.querySelector(':scope > .pk-blkh__ic'), icR = ic && ic.getBoundingClientRect();
+        const ic = !f.classList.contains('pk-varc--qt') && f.parentElement && f.parentElement.querySelector(':scope > .pk-blkh__ic'), icR = ic && ic.getBoundingClientRect();
         ox = icR && icR.width ? icR.left + icR.width / 2 - r.left : r.width / 2; oy = icR && icR.height ? icR.top + icR.height / 2 - r.top : r.height / 2;
       }
     }
     cl.removeAttribute('data-fk'); cl.removeAttribute('data-pkfan'); cl.removeAttribute('tabindex'); cl.setAttribute('aria-hidden', 'true');
+    /* (طلبُ صاحب الموقع: «قوس الكمية والعدد، لما اختار طريقة معينة، القوس يغادر بطريقة غريبة لليمين») اللقطةُ في ‎body‎ خارجَ ‎#cm-body‎
+       فلا يبلغها عكسُ قوس الكمية (‎scaleX(-1)‎ و‎--pk-fl‎ من قاعدته)، وكانت حركتُها تكتب ‎transform‎ كلَّه — فتُرسم غيرَ معكوسةٍ ممتدّةً
+       يمينًا. فيُنقل عكسُ الأصل إليها وتُركَّب حركتُها فوقه */
+    const fcs = getComputedStyle(f), base = fcs.transform && fcs.transform !== 'none' ? fcs.transform + ' ' : '', fl = fcs.getPropertyValue('--pk-fl').trim();
+    if (fl) cl.style.setProperty('--pk-fl', fl);
     Object.assign(cl.style, { position: 'fixed', left: x0 + 'px', top: y0 + 'px', right: 'auto', bottom: 'auto', margin: '0', zIndex: '70', pointerEvents: 'none', transformOrigin: ox + 'px ' + oy + 'px' });
     document.body.appendChild(cl);
     /* المروحةُ الحقيقيّةُ تنطوي في الحال تحت اللقطة (بلا نابضٍ يُرسم) */
@@ -11820,7 +11829,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     pkFanPaint(f, st);
     if (typeof id === 'string' && id.startsWith('bk:')) bkPre2Fan(id.slice(3), false);
     const D = 220 * (window.__pkfxSlow || 1);
-    const a = cl.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.55)', opacity: 0 }], { duration: D, easing: 'cubic-bezier(.4, 0, .7, 1)', fill: 'forwards' });
+    const a = cl.animate([{ transform: base + 'scale(1)', opacity: 1 }, { transform: base + 'scale(.55)', opacity: 0 }], { duration: D, easing: 'cubic-bezier(.4, 0, .7, 1)', fill: 'forwards' });
     const icNow = () => { const el = pkFanEl(id), i2 = el && el.parentElement && el.parentElement.querySelector(':scope > .pk-blkh__ic'); return i2; };
     { const i2 = icNow(); if (i2) i2.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: D, easing: 'ease-out' }); }
     a.finished.then(() => cl.remove(), () => cl.remove());
