@@ -30453,7 +30453,25 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       e.preventDefault();
       const r = sc.getBoundingClientRect(), at = { x: e.clientX - r.left, y: e.clientY - r.top };
       const notch = e.deltaMode === 1 || (Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
-      if (notch) { if (performance.now() - (b.zStepAt || 0) > 90) { b.zStepAt = performance.now(); bkScrStep(b, e.deltaY < 0 ? 1 : -1, at); } return; }
+      /* (طلبُ صاحب الموقع بعد القياس على جهازه: لوحةُ اللمس عنده ترسل القرصَ قفزاتٍ صحيحةً ‎±100‎ — كدرجة العجلة — دفقاتٍ من ‎6–9‎ أحداثٍ
+         بينها ‎~17ms‎. فكانت تُعدّ عجلةً: مستوًى واحدٌ كلَّ ‎90ms‎ ويُترك باقي الدفقة، فيلزم قرصٌ كبيرٌ لتكبيرٍ يسير.) فالدفقةُ (حدثان فأكثر في
+         ‎45ms‎) قرصٌ سلس: كلُّ قفزةٍ ‎~6%‎؛ والحدثُ المنفرد درجةُ عجلةٍ إلى المستوى التالي كما كان */
+      const pinchNow = () => { if (!zReq) zReq = requestAnimationFrame(() => { zReq = 0; const d = zAcc; zAcc = 0; bkScrPinch(b, Math.exp(-d / 100), zAt); }); };
+      if (notch) {
+        const now = performance.now(), NK = .0588;   /* (قفزةُ ‎100‎ ⇐ ‎e^(5.88/100)‎ ≈ ‎×1.06‎) */
+        if (now < (b.zBurst || 0)) { b.zBurst = now + 250; zAt = at; zAcc += e.deltaY * NK; pinchNow(); return; }
+        (b.nBuf || (b.nBuf = [])).push({ dy: e.deltaY, at });
+        if (b.nBuf.length >= 2) {
+          const buf = b.nBuf; b.nBuf = null; clearTimeout(b.nT); b.zBurst = now + 250; zAt = at;
+          buf.forEach(x => { zAcc += x.dy * NK; }); pinchNow(); return;
+        }
+        clearTimeout(b.nT);
+        b.nT = setTimeout(() => {
+          const buf = b.nBuf; b.nBuf = null;
+          if (buf && buf.length === 1 && performance.now() - (b.zStepAt || 0) > 90) { b.zStepAt = performance.now(); bkScrStep(b, buf[0].dy < 0 ? 1 : -1, buf[0].at); }
+        }, 45);
+        return;
+      }
       zAt = at; zAcc += e.deltaY;
       if (zReq) return;
       /* (طلبُ صاحب الموقع: «لازم اكبر كثير عشان قيمة قليلة تكبيرية») كرومُ يرسل القرصَ بفرقٍ مقدارُه ‎−100·ln(النسبة)‎ — فبالقسمة على ‎100‎
