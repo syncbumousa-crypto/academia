@@ -11547,7 +11547,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const r = f(hw);
     return `M${A.map(p => f(p[0]) + ' ' + f(p[1])).join('L')}A${r} ${r} 0 0 0 ${f(B[N][0])} ${f(B[N][1])}L${B.reverse().map(p => f(p[0]) + ' ' + f(p[1])).join('L')}A${r} ${r} 0 0 0 ${f(A[0][0])} ${f(A[0][1])}Z`;
   };
-  const pkFanQ = k => { const q = {}; for (const n in PK_FAN_C) q[n] = PK_FAN_C[n] + (PK_FAN_E[n] - PK_FAN_C[n]) * k; return q; };
+  /* (طلبُ صاحب الموقع: «القوس اللي عاليسار حاليا يروح منطقة مقدر المسه.. ابي نصغر حجمه ونقربه اكثر لليمين عشان ما يتداخل مع الbar عاليسار»)
+     قوسُ الكمية والزمن معكوسٌ على الزاوية اليسرى، فكان ينبسط بقدر قوس الطرق نفسِه حتى حافّةِ الشاشة (‎x ≈ −1‎) فوق شريط التمرير الأيسر
+     (‎#xscroll‎ ‎3–11‎). فمنبسطُه أصغر (‎r 36 → 28‎ وعرضُه ‎26 → 22‎) ومركزُه أقربُ إلى داخل المساحة بـ‎9px‎ */
+  const PK_FAN_EQ = { cx: PK_FAN_C.cx - 9, cy: PK_FAN_C.cy, r: 28, h: 2, v: 2, th: 90, w: 22 };
+  const pkFanQ = (k, qt) => { const E = qt ? PK_FAN_EQ : PK_FAN_E, q = {}; for (const n in PK_FAN_C) q[n] = PK_FAN_C[n] + (E[n] - PK_FAN_C[n]) * k; return q; };
   const pkFanCl = x => Math.max(0, Math.min(1, x));
   /* حالُ المروحة عند قيمةٍ ‎k‎ — يُستعمل في البناء (فلا تومض مطويّةً بعد إعادة الرسم) وفي كلّ إطار */
   /* ===== (ROADMAP-FAN-CLIP · المرحلة ١) المروحةُ المفتوحةُ طبقةٌ ثابتة: تخرج وحدَها من قصّ المساحة والمربّع =====
@@ -11582,7 +11586,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     }
   }
   const pkFanPaint = (el, st) => {
-    const k = st.k, kc = pkFanCl(k), q = pkFanQ(k), G = pkFanGeo(q), hit = pkFanGeo(Object.assign({}, PK_FAN_C, { r: PK_FAN_C.r + 2.2 }));   /* الطرفُ ثابتٌ في موضعه: المؤشّرُ الذي فتحها لا يخرج منها وهي تكبر */
+    const k = st.k, kc = pkFanCl(k), q = pkFanQ(k, st.qt), G = pkFanGeo(q), hit = pkFanGeo(Object.assign({}, PK_FAN_C, { r: PK_FAN_C.r + 2.2 }));   /* الطرفُ ثابتٌ في موضعه: المؤشّرُ الذي فتحها لا يخرج منها وهي تكبر */
     const Q = c => el.querySelector('.pk-varc__' + c), P = [Q('hit'), Q('bg')], ic = !st.qt && el.parentElement && el.parentElement.querySelector(':scope > .pk-blkh__ic > svg');
     const N = st.n || 3, SG = 300 / N, DL = SG * (100 - PK_VA_GAP) / 100;   /* شرائحُ متساويةٌ في ‎300‎ والفجوةُ بنسبة الموقع */
     if (kc > .02 && !el.classList.contains('is-fan')) pkFanFloat(el, true);   /* (طبقةً ثابتةً قبل أن تكبر) */
@@ -11608,7 +11612,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const [x, y] = G.at((i * SG + SG / 2) / 300), isC = i === st.cur, dist = Math.abs(i - st.cur);
       /* وقوسُ الكمية لا أيقونةَ له في الزاوية: الحاليّةُ تخرج من شرطتها كالأخرى، أوّلَهما */
       const fly = isC && !st.qt, a = fly ? 1 : pkFanCl((k - .12 * dist) / (1 - .12 * dist));
-      const px = fly ? 15 + (x - 15) * kc : x, py = fly ? 15 + (y - 15) * kc : y, sc = (fly ? 1 : .2 + .8 * a) * (st.hov === i && k > .9 ? 1.14 : 1);
+      const px = fly ? 15 + (x - 15) * kc : x, py = fly ? 15 + (y - 15) * kc : y, sc = (fly ? 1 : .2 + .8 * a) * (st.hov === i && k > .9 ? 1.14 : 1) * (st.qt ? 1 - .12 * kc : 1);
       b.style.transform = `translate(${px - 12}px,${py - 12}px) scale(calc(var(--pk-fl, 1) * ${sc}), ${sc})`; b.style.opacity = fly ? (k > .04 ? 1 : 0) : a;
       b.classList.toggle('on', isC);
     });
@@ -13253,7 +13257,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const top = bb ? bb.y + 1 : rr.top - oy - 7;
       let l = Math.max(rr.left - ox, bb ? bb.x + 18 : -1e9), r = Math.min(rr.right - ox, bb ? bb.x + bb.width - 18 : 1e9);
       /* ويقف قبل أيقونةٍ على سطره (أيقونةُ الملخّص في زاوية المساحة وزرُّ تبديل عرضه) بفسحةٍ: لا يتداخل معها (طلبُ صاحب الموقع) */
-      card.querySelectorAll('.pk-blkh__ic, .pk-icrow .pk-ic').forEach(ic => {
+      /* (وطلبُه: «الbar العلوي حق المجلدات … يتداخل مع القوس اللي عاليسار» — وقوسا الزاويتين (‎.pk-varc‎) عقبتان كالأيقونة) */
+      card.querySelectorAll('.pk-blkh__ic, .pk-icrow .pk-ic, .post-ytmain > .pk-blkh--mid > .pk-varc').forEach(ic => {
         const q = ic.getBoundingClientRect(); if (!q.width) return;
         const qt = q.top - oy, qb = q.bottom - oy, qx = (q.left + q.right) / 2 - ox;
         if (qb < top - 6 || qt > top + 30) return;
