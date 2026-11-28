@@ -20323,6 +20323,11 @@ html[data-theme="dark"] .cbk-scr::-webkit-scrollbar-thumb { background: rgba(255
    ‎~2px‎ فراغٌ فوقها و‎~3px‎ يمينَها. للمساحة المفتوحة وحدها — الملخّصُ والبنكُ والسطرُ كما هي */
 #cm-body .post-ytmain > .pk-split > .pk-src:not(.pk-src--none) > .pk-blkh--book > .pk-blkh__ic { transform: translateY(1px); }
 #cm-body .pk--icx.pk--ic1 .post-ytmain > .pk-split > .pk-src:not(.pk-src--none) > .pk-blkh--book > .pk-blkh__ic:hover { box-shadow: 0 0 0 2px var(--u-hov, rgba(20, 35, 63, .07)); }
+/* وأيقونةُ زاوية الملخّص كذلك (طلبُ صاحب الموقع: «لم يتم حله لمساحة الملخص») — كانت على ‎(8, 4)‎ من صندوق قوسها فتلامس
+   مجراه حتى بلا حوم. وزاويتُها أضيقُ من زاوية المصادر: أوّلُ مجلّدٍ في شريط المجلّدات تحتها مباشرةً، فلا تنزل كثيرًا:
+   ‎3px‎ إلى تحت و‎2px‎ إلى الداخل، وحومُها داخل صندوقها (لا يمتدّ) — ‎~1.9px‎ فوقها و‎~2.9px‎ يمينَها */
+#cm-body .post-ytmain > .pk-blkh--mid:has(> .pk-varc--fan:not(.pk-varc--qt)) > .pk-blkh__ic { position: relative; inset-inline-start: 2px; transform: translateY(1px); }
+#cm-body .pk--icx.pk--ic1 .post-ytmain > .pk-blkh--mid:has(> .pk-varc--fan:not(.pk-varc--qt)) > .pk-blkh__ic:hover { box-shadow: none; }
 
 /* ===== شريطا الصفحات المتتالية عائمان فوق الورق (‎bkScrBars‎) — لا مجرى ولا حاشيةَ بلون المساحة يسارًا وتحت =====
    شريطُ المتصفّح يُخفى، والمقبضان كمقبضَي البنك: رفيعان ‎4px‎، يقفان ‎18px‎ عن طرفي المساحة، ويغمقان قليلًا عند المرور */
@@ -20688,3 +20693,8 @@ a.exp-fl:hover { text-decoration: underline; }
 #cm-body .pk-split > :is(.pk-src, .kt-view, .pk-bank):has(.pk-varc--fan.is-fan) { overflow: visible !important; position: relative; z-index: 30; }
 /* والمساهمةُ نفسُها تقصّ ما خرج عن حدّها (الزاويةُ على ‎~13px‎ منه): يُرفع قصُّها كذلك ما دامت مروحةٌ فيها مفتوحة */
 #cm-body .post.pk:has(.pk-varc--fan.is-fan) { overflow: visible !important; }
+/* وخطّا الرأس والقاع (وأرضيّتاهما) ممدودان ‎100vmax‎ ويقصّهما المربّع: ما دام قصُّه مرفوعًا يقفان عند حدّه المقيس (‎pkFanClip‎)
+   بزاويته المدوَّرة — كان خطُّ الرأس يمتدّ إلى حافّة اللوحة كلّما لُمس القوس (طلبُ صاحب الموقع) */
+#cm-body .post.pk:has(.pk-varc--fan.is-fan) .pk-hdline::before { left: calc(-1 * var(--hl-l, 100vmax)); right: calc(-1 * var(--hl-r, 100vmax)); }
+#cm-body .post.pk:has(.pk-varc--fan.is-fan) .pk-hdline:not(.pk-ftline)::before { height: var(--hl-t, 100vmax); border-start-start-radius: var(--hl-rad, 0); border-start-end-radius: var(--hl-rad, 0); }
+#cm-body .post.pk:has(.pk-varc--fan.is-fan) .pk-ftline::before { height: var(--hl-b, 100vmax); border-end-start-radius: var(--hl-rad, 0); border-end-end-radius: var(--hl-rad, 0); }

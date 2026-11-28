@@ -11369,10 +11369,30 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const pkFanQ = k => { const q = {}; for (const n in PK_FAN_C) q[n] = PK_FAN_C[n] + (PK_FAN_E[n] - PK_FAN_C[n]) * k; return q; };
   const pkFanCl = x => Math.max(0, Math.min(1, x));
   /* حالُ المروحة عند قيمةٍ ‎k‎ — يُستعمل في البناء (فلا تومض مطويّةً بعد إعادة الرسم) وفي كلّ إطار */
+  /* ===== خطّا الرأس والقاع لا يفيضان والمروحةُ مفتوحة (طلبُ صاحب الموقع: «خط افقي حق الترويسة.. يزيد طوله لما المس قوس المساحة») =====
+     ‏‎.pk-hdline::before‎ (الخطُّ وأرضيّتُه) ممدودٌ ‎100vmax‎ على جانبيه ويقصّه المربّع. والمروحةُ المفتوحة ترفع قصَّ المربّع لتخرج عن
+     حدّه، فكان الخطُّ يمتدّ إلى حافّة اللوحة. فيُقاس حدُّ المربّع الداخليُّ لحظةَ انفتاحها ويُعطاه كلُّ خطٍّ (‎--hl-*‎)، فيقف عنده
+     بزاويته المدوَّرة — والمروحةُ وحدها تخرج */
+  function pkFanClip(el) {
+    const card = el.closest('.post.pk'); if (!card) return;
+    const cr = card.getBoundingClientRect(), cs = getComputedStyle(card), px = v => parseFloat(v) || 0;
+    const bl = px(cs.borderLeftWidth), br = px(cs.borderRightWidth), bt = px(cs.borderTopWidth), bb = px(cs.borderBottomWidth);
+    const rad = Math.max(0, px(cs.borderTopLeftRadius) - bt);
+    card.querySelectorAll('.pk-hdline').forEach(ln => {
+      const r = ln.getBoundingClientRect(); if (!r.width) return;
+      const my = r.top + r.height / 2;
+      ln.style.setProperty('--hl-l', Math.max(0, r.left - cr.left - bl) + 'px');
+      ln.style.setProperty('--hl-r', Math.max(0, cr.right - br - r.right) + 'px');
+      ln.style.setProperty('--hl-t', Math.max(0, my - cr.top - bt) + 'px');
+      ln.style.setProperty('--hl-b', Math.max(0, cr.bottom - bb - my) + 'px');
+      ln.style.setProperty('--hl-rad', rad + 'px');
+    });
+  }
   const pkFanPaint = (el, st) => {
     const k = st.k, kc = pkFanCl(k), q = pkFanQ(k), G = pkFanGeo(q), hit = pkFanGeo(Object.assign({}, PK_FAN_C, { r: PK_FAN_C.r + 2.2 }));   /* الطرفُ ثابتٌ في موضعه: المؤشّرُ الذي فتحها لا يخرج منها وهي تكبر */
     const Q = c => el.querySelector('.pk-varc__' + c), P = [Q('hit'), Q('bg')], ic = !st.qt && el.parentElement && el.parentElement.querySelector(':scope > .pk-blkh__ic > svg');
     const N = st.n || 3, SG = 300 / N, DL = SG * (100 - PK_VA_GAP) / 100;   /* شرائحُ متساويةٌ في ‎300‎ والفجوةُ بنسبة الموقع */
+    if (kc > .02 && !el.classList.contains('is-fan')) pkFanClip(el);   /* (قبل أن يُرفع القصّ) */
     el.classList.toggle('is-fan', kc > .02); el.classList.toggle('is-fanon', k > .5);
     P[0].setAttribute('d', hit.d);
     P[1].setAttribute('d', G.d); P[1].style.strokeWidth = q.w;
@@ -11514,7 +11534,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   document.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     for (const id in pkFan) {
-      const st = pkFan[id]; if (!st.kt) continue;
+      const st = pkFan[id];
+      if (st.sup && !pkFanNear(id, e.clientX, e.clientY)) st.sup = 0;   /* (ابتعد عن الزاوية بعد الاختيار: تعود تنفتح كعادتها) */
+      if (!st.kt) continue;
       if (pkFanNear(id, e.clientX, e.clientY)) { if (st.out) { st.out = 0; clearTimeout(st.t); } }
       else if (!st.out) { st.out = 1; pkFanSet(id, false, 260); }
     }
@@ -11527,7 +11549,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const f = e.target.closest && e.target.closest('#cm-body .pk-varc--fan');
     for (const id in pkFan) {
       const st = pkFan[id], mine = f && f.dataset.fk === id;
-      if (mine) { const on = e.target.closest('.pk-varc__hit, .pk-varc__bg, .pk-varc__vi'); if (on) { st.out = 0; if (!st.kt && e.target.closest('.pk-varc__hit') && !bkReduce()) pkFanSet(id, true, PK_FAN_DWELL); else pkFanSet(id, true); const b = e.target.closest('.pk-varc__vi'); st.hov = b ? [...b.parentNode.querySelectorAll('.pk-varc__vi')].indexOf(b) : -1; pkFanWake(); } }
+      if (mine) { const on = !st.sup && e.target.closest('.pk-varc__hit, .pk-varc__bg, .pk-varc__vi'); if (on) { st.out = 0; if (!st.kt && e.target.closest('.pk-varc__hit') && !bkReduce()) pkFanSet(id, true, PK_FAN_DWELL); else pkFanSet(id, true); const b = e.target.closest('.pk-varc__vi'); st.hov = b ? [...b.parentNode.querySelectorAll('.pk-varc__vi')].indexOf(b) : -1; pkFanWake(); } }
       /* (مروحةٌ أخرى مفتوحة: يطويها الابتعادُ عن محيطها — ‎pointermove‎ — لا دخولُ عنصرٍ غيرها) */
     }
   }, true);
@@ -11536,7 +11558,19 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     for (const id in pkFan) if (pkFan[id].kt && (!f || f.dataset.fk !== id)) pkFanSet(id, false);
     if (f && e.target.closest('.pk-varc__hit')) { const st = pkFan[f.dataset.fk]; st.down = performance.now(); st.fast = false;
       if (e.pointerType !== 'mouse' && !st.kt) { e.preventDefault(); pkFanSet(f.dataset.fk, true); } }
-    if (f && e.pointerType !== 'mouse' && e.target.closest('.pk-varc__vi') && pkFan[f.dataset.fk].k > .5) pkFanSet(f.dataset.fk, false, 650);   /* باللمس: تنطوي بعد أن يُرى الذهبيُّ ينزلق */
+    if (f && e.pointerType !== 'mouse' && e.target.closest('.pk-varc__vi') && pkFan[f.dataset.fk].k > .5) pkFanSet(f.dataset.fk, false, 650);
+    if (f && e.pointerType === 'mouse' && e.target.closest('.pk-varc__vi')) pkFan[f.dataset.fk].downCur = pkFan[f.dataset.fk].cur;   /* (الحاليّةُ لحظةَ الضغط — قبل أن يبدّلها الاختيار) */   /* باللمس: تنطوي بعد أن يُرى الذهبيُّ ينزلق */
+  }, true);
+  /* ===== بالماوس: اختيارُ غيرِ الحاليّة يطوي المروحة (طلبُ صاحب الموقع: «بعد ما اختار ايقونة غير الحالية.. خله يقفل نفسه») =====
+     كاللمس: تنطوي بعد ‎650ms‎ (يُرى الذهبيُّ ينزلق إلى المختارة). ولا تعود تنفتح والمؤشّرُ مكانه (‎st.sup‎) — كان أوّلُ تحريكٍ
+     فوق خطّها يفتحها ثانيةً — حتى يبتعد عن الزاوية (‎pkFanNear‎). وضغطُ الحاليّة نفسِها لا يطويها. للمراوح الثلاث */
+  document.addEventListener('click', e => {
+    if (e.pointerType !== 'mouse') return;
+    const b = e.target.closest && e.target.closest('#cm-body .pk-varc--fan .pk-varc__vi'); if (!b) return;
+    const f = b.closest('.pk-varc--fan'), id = f.dataset.fk, st = pkFan[id]; if (!st || st.fast) return;
+    const i = [...f.querySelectorAll('.pk-varc__vi')].indexOf(b), was = st.downCur != null ? st.downCur : st.cur; st.downCur = null;
+    if (i < 0 || i === was) return;
+    st.sup = 1; pkFanSet(id, false, 650);
   }, true);
   /* ===== النقرةُ السريعة على الطرف (طلبُ صاحب الموقع) =====
      ضغطةٌ قصيرة (بالماوس أو لمسةٌ تُرفع قبل ٣٠٠ مللي) تفتح المروحةَ وتنضغط فيها الطريقةُ التالية ثمّ تنطوي — حركةٌ واحدةٌ متّصلة.
