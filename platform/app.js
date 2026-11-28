@@ -11458,6 +11458,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     pkFanRaf = busy ? requestAnimationFrame(pkFanTick) : 0;
   };
   const pkFanWake = () => { if (!pkFanRaf) { pkFanLast = performance.now(); pkFanRaf = requestAnimationFrame(pkFanTick); } };
+  /* متى طُويت مروحةٌ بضغطةٍ خارجها — فلا تُعدّ الضغطةُ نفسُها ضغطًا على خطّ طيّ الترويسة أو التذييل تحتها */
+  let pkFanShut = 0;
   const pkFanSet = (id, on, ms) => {
     const st = pkFan[id]; if (!st) return;
     clearTimeout(st.t);
@@ -11581,7 +11583,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }, true);
   document.addEventListener('pointerdown', e => {
     const f = e.target.closest && e.target.closest('#cm-body .pk-varc--fan');
-    for (const id in pkFan) if (pkFan[id].kt && (!f || f.dataset.fk !== id)) pkFanSet(id, false);
+    for (const id in pkFan) if (pkFan[id].kt && (!f || f.dataset.fk !== id)) { pkFanSet(id, false); pkFanShut = performance.now(); }   /* (ضغطةٌ تطوي مروحةً مفتوحة) */
     if (f && e.target.closest('.pk-varc__hit') && e.pointerType !== 'mouse') e.preventDefault();
     if (f && e.target.closest('.pk-varc__vi')) pkFan[f.dataset.fk].downCur = pkFan[f.dataset.fk].cur;   /* (الحاليّةُ لحظةَ الضغط — قبل أن يبدّلها الاختيار) */   /* (الحاليّةُ لحظةَ الضغط — قبل أن يبدّلها الاختيار) */   /* باللمس: تنطوي بعد أن يُرى الذهبيُّ ينزلق */
   }, true);
@@ -14561,7 +14563,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (!sp || sp.classList.contains('pk-split--none')) return null;
     const src = sp.querySelector(':scope > .pk-src'), ctl = card.querySelector('[data-pkview][data-pkid]');
     if (!src || !ctl) return null;
-    const W = src.clientWidth; if (!W) return null;
+    /* (طلبُ صاحب الموقع: «لما افتح مساحة الملخص، الطول العمودي للمساحات … يكون اقل … ينبغي يبقون بنفس الطول») — كانت من عرض
+       مساحة المصادر نفسِها، فإذا ضاقت عمودًا بجانب الملخّص أو البنك قصُرت القامة (قِيس ‎510 → 472‎). فمن عرض القسمة كلِّها: هو عرضُ
+       المصادر وحدَها، فلا يتغيّر شيءٌ وهي وحدَها، وتبقى القامةُ كما هي حين تنفتح جاراتُها أو تنغلق */
+    const W = sp.clientWidth || src.clientWidth; if (!W) return null;
     const sid = pkSrcCurOf(ctl.dataset.pkid), b = pkSrcBk[sid], meta = pkSrcMeta(sid);
     if (b && b.hHold) return null;   /* (قامةٌ مثبَّتةٌ في أثناء تحوّل: تبقى كما هي) */
     const ar = (b && b.ar) || (meta && meta.ar) || 1 / Math.SQRT2, one = b ? !!(b.mxTo != null ? b.mxTo : b.one) : bk2OneGet();
@@ -32867,6 +32872,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       return;
     }
     const hl = e.target.closest('#cm-body [data-hdfold]');
+    if ((hl || e.target.closest('#cm-body [data-ftfold]')) && performance.now() - pkFanShut < 700) { e.preventDefault(); e.stopPropagation(); return; }   /* (طوت مروحةً: تكفيها) */
     if (hl) { e.preventDefault(); e.stopPropagation(); cxHdSet(!cxHdUp); return; }
     const sp = e.target.closest('#cm-body [data-pksrcpick]');
     const sx = e.target.closest('#cm-body [data-pksrcdel], #cm-body [data-pksrccovdel]');

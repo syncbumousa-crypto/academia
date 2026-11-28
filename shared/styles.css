@@ -20539,6 +20539,11 @@ html[data-theme="dark"] .pk-prot__go { color: #7fc0c7; border-color: #7fc0c7; }
 #cm-body .pk-varc--fan:hover .pk-varc__m { stroke-width: unset; }
 #cm-body .pk-varc__vi { -webkit-tap-highlight-color: transparent; position: absolute; left: 0; top: 0; width: 24px; height: 24px; padding: 0; margin: 0; border: 0; border-radius: 99px; background: none; display: grid; place-items: center; color: rgba(20, 40, 46, .62); cursor: pointer; opacity: 0; pointer-events: none; transform-origin: 50% 50%; transition: color .15s; }
 #cm-body .pk-varc--fan.is-fanon .pk-varc__vi { pointer-events: auto; }
+/* (طلبُ صاحب الموقع: «اذا ضغطت بالقوس زر طريقة عرض الصفحتين، الموقع يجد تحتها كذلك خط تضييق الترويسة ويعتبرني ضغطته») —
+   المروحةُ المفتوحةُ تُرى شريطًا كاملًا لكنّها لا تلتقط إلّا خطوطَها وأزرارَها، فكانت بين ذلك فجواتٌ تمرّ منها الضغطةُ إلى خطّ الترويسة
+   تحتها (قِيس عند طرف زرّ الصفحتين). فزجاجُها (المقصوصُ على شكل الشريط) يلتقط ما دامت مفتوحة، ولكلّ زرٍّ هامشٌ ‎6px‎ حوله */
+#cm-body .pk-varc--fan.is-fanon .pk-varc__gl { pointer-events: auto; }
+#cm-body .pk-varc--fan.is-fanon .pk-varc__vi::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
 #cm-body .pk-varc__vi svg { width: 15px !important; height: 15px !important; opacity: 1; }
 #cm-body .pk-varc__vi:hover { color: rgba(20, 40, 46, .9); }
 #cm-body .pk-varc__vi.on { color: #a9852f; }
