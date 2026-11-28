@@ -7553,7 +7553,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
 
   /* نقطة إعادة الرسم الوحيدة: القسم النشط في نافذة واحدة أسفل الشريط الواحد */
   function renderCmSection() {
-    try { return renderCmSection0(); } finally { try { cmFarWatch(); } catch (e) {} try { pkSplFitAll(); } catch (e) {} try { pkSrcHFit(); } catch (e) {} try { hlAfterRender(); } catch (e) {} try { bk2Prefetch(); } catch (e) {} try { pkLightNew(); } catch (e) {} }
+    let stPre = null; try { stPre = pkStripPre(); } catch (e) {}
+    try { return renderCmSection0(); } finally { try { cmFarWatch(); } catch (e) {} try { pkSplFitAll(); } catch (e) {} try { pkSrcHFit(); } catch (e) {} try { hlAfterRender(); } catch (e) {} try { bk2Prefetch(); } catch (e) {} try { pkLightNew(); } catch (e) {} try { pkStripAnim(stPre); } catch (e) {} }
   }
   /* الدعوة (الاقتراحُ ٤ من صاحب الموقع): مساهماتٌ مغبّشةٌ تُوحي بما ينتظر، وفوقها بطاقةٌ تقول اختر قسمًا من فوق */
   function cmPickHTML() {
@@ -14761,6 +14762,38 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* ما زادته ترويسةُ الملخّص وشريطُه فوق القسمة: من قاع آخر ما قبلها إلى قاع ما قبل الترويسة، وفرقُ الهامشين المندمجين */
   const PK_MID_HDS = '.pk-blkh--mid, .pk-fstrip, .pk-fstrip-ph', PK_SRC_HMIN = 320;
   const pkInFlow = e => { if (!e || e.offsetParent === null) return false; const p = getComputedStyle(e).position; return p !== 'absolute' && p !== 'fixed'; };
+  /* ===== (ROADMAP-FOLDER-OPEN-HEIGHT ٢) فتحُ مجلدٍ أو طيُّه: الشريطُ يطول أو يقصر بحركة، وما تحته (المساحاتُ بقامتها) ينزل أو يصعد معه =====
+     كانت قامتُه الجديدةُ تُرسم دفعةً فينزل أعلى المساحات ‎47px‎ في إطار. فتُحفظ قامةُ كلّ شريطٍ قبل الرسم، وإن تغيّرت بعده (والشريطُ قائمٌ في
+     الحالين — لا دخولُ الملخّص ولا خروجُه) تتحرّك من القديمة إلى الجديدة، والكتلُ تُرسم كلَّ إطارٍ معها */
+  const pkStripKey = p => p.dataset.ck || p.dataset.pk || p.dataset.pkicid || '';
+  function pkStripPre() {
+    const m = new Map();
+    document.querySelectorAll('#cm-body :is(.pk--max, .pk--frame) .post-ytmain > .pk-fstrip').forEach(st => {
+      const p = st.closest('.post'), k = p && pkStripKey(p); if (k && st.offsetParent) m.set(k, st.getBoundingClientRect().height);
+    });
+    return m;
+  }
+  function pkStripAnim(pre) {
+    if (!pre || !pre.size || bkReduce()) return;
+    document.querySelectorAll('#cm-body :is(.pk--max, .pk--frame) .post-ytmain > .pk-fstrip').forEach(st => {
+      const p = st.closest('.post'), k = p && pkStripKey(p), h0 = k ? pre.get(k) : null;
+      if (h0 == null || p.pkMidRun || !st.offsetParent) return;
+      const h1a = st.getBoundingClientRect().height; if (Math.abs(h1a - h0) < 1) return;
+      /* (قامتُه الأخيرةُ تُعرف في الإطار التالي: صفُّ المجلد المفتوح يُقاس بعد الرسم (‎pkFitSoon‎) — كانت الحركةُ تبلغ ‎118‎ ثمّ يقفز إلى ‎109‎.
+         فيُمسَك على قامته القديمة إطارَ الرسم، ثمّ تُقاس الأخيرةُ وتبدأ الحركة) */
+      Object.assign(st.style, { boxSizing: 'border-box', overflow: 'clip', overflowClipMargin: '8px', height: h0 + 'px' });
+      requestAnimationFrame(() => { if (!st.isConnected) return; st.style.height = ''; const h1 = st.getBoundingClientRect().height; st.style.height = h0 + 'px';
+      if (Math.abs(h1 - h0) < 1) { st.style.height = st.style.boxSizing = st.style.overflow = st.style.overflowClipMargin = ''; return; }
+      const a = st.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 300 * (window.__pkfxSlow || 1), easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      st.style.height = '';
+      let live = true;
+      const loop = () => { if (!live || !p.isConnected) return; if (!p.pkBlkHold && !p.pkBandAnim) pkBandDraw(p, []); requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+      const done = () => { live = false; st.style.boxSizing = st.style.overflow = st.style.overflowClipMargin = ''; if (p.isConnected && !p.pkBlkHold) pkBandFit(p); };
+      a.finished.then(done, done);
+      });
+    });
+  }
   function pkMidHeadS(card, sp) {
     if (sp.classList.contains('no-mid')) return 0;
     let last = sp.previousElementSibling; while (last && !pkInFlow(last)) last = last.previousElementSibling;
@@ -14770,8 +14803,23 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* هامشُ القسمة: محفوظًا إن كانت تتحرّك (حركةُ الدخول تحرّكه) */
     let mt = sp.pkMt; if (mt == null || !sp.getAnimations().length) mt = sp.pkMt = parseFloat(getComputedStyle(sp).marginTop) || 0;
     const mb = e => Math.max(0, parseFloat(e.style.marginBottom === '0px' && e.pkMb != null ? e.pkMb : getComputedStyle(e).marginBottom) || 0);
-    const S = (last.offsetTop + last.offsetHeight) - (ref.offsetTop + ref.offsetHeight) + Math.max(mb(last), mt) - Math.max(mb(ref), mt);
+    let S = (last.offsetTop + last.offsetHeight) - (ref.offsetTop + ref.offsetHeight) + Math.max(mb(last), mt) - Math.max(mb(ref), mt);
+    /* (ROADMAP-FOLDER-OPEN-HEIGHT ١ — «لما افتح مجلد … تتقلص مساحة المصادر.. ابي الطول حق المنطقة حقت المجلدات فوق يزيد، ومساحة المصادر
+       والبنوك تنزل») يُطرح الشريطُ بسطرٍ واحد: ما زاده مجلدٌ مفتوحٌ فيه (سطرُ ما في داخله) لا يُطرح — يُطيل المساهمةَ ويُنزل المساحات */
+    S -= pkStripExtra(card);
     return S > .5 ? S : 0;
+  }
+  const pkStripBase = {};   /* (قامةُ الشريط بلا مجلدٍ مفتوح — لكلّ مساهمة، حين لا يكون في صفّه مجلدٌ مغلقٌ يُقاس به) */
+  function pkStripExtra(card) {
+    const st = card.querySelector('.post-ytmain > .pk-fstrip'), key = card.dataset.ck || card.dataset.pk || card.dataset.pkicid || '';
+    if (!st || !st.offsetParent) return 0;
+    const top = [...st.querySelectorAll(':scope > .pg-row > .pg-box, :scope > .pg-in > .pg-row > .pg-box')];
+    const wide = top.find(b => b.classList.contains('is-wide'));
+    if (!wide) { if (key && !st.getAnimations().length) pkStripBase[key] = st.offsetHeight; return 0; }
+    /* (المغلقةُ في الصفّ تمتدّ بقامة المفتوح — فلا يُقاس بها: زيادتُه ما تحت وجهه) */
+    const face = wide.querySelector(':scope > .pg-face');
+    if (face && face.offsetHeight) return Math.max(0, wide.offsetHeight - face.offsetHeight);
+    return key && pkStripBase[key] ? Math.max(0, st.offsetHeight - pkStripBase[key]) : 0;
   }
   /* القامةُ المكتوبة: المحفوظةُ أُخذت بملخّصٍ أو بدونه — فتُردّ إلى أساسها ثمّ يُطرح ما فوق القسمة إن كان الملخّصُ مفتوحًا */
   const pkSrcHOut = (id, mid) => pkSrcH[id] ? Math.round(Math.max(PK_SRC_HMIN, pkSrcH[id] + (pkSrcHS[id] || 0) - (mid ? (pkMidS[id] || 61) : 0))) : 0;
@@ -31094,6 +31142,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       /* تُبدَّل الصورةُ وحدها: طبقةُ النصّ فوقها تبقى (والتحديدُ الجاري عليها) إلّا إن تبدّل عرضُ الصفحة */
       const oc = el.querySelector(':scope > canvas'); if (oc) oc.replaceWith(c); else el.prepend(c);
       bkScrTLSoon(b, el);
+      b.toneGen = (b.toneGen || 0) + 1;   /* (ما رُسم تغيّر: القراءةُ المحفوظةُ لا تصحّ) */
       bkScrTone(b);   /* صفحةٌ رُسمت للتوّ قد تكون هي التي خلف الزاوية */
     }).catch(() => { if (el.dataset.w == w) el.dataset.w = ''; });
   }
@@ -31406,10 +31455,16 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   function bkScrFrz(root) {
     if (!root || bkReduce()) return;
     root.querySelectorAll('.pk-src__view.is-scr').forEach(v => {
-      const b = v.pkBk; if (!b || !b.scroll || !b.scr || !b.scrOv || b.frz || b.zg || (b.scrZ || 1) !== 1) return;
+      /* (ROADMAP · ج — «لما نكون مكبرين على الصفحات») والمكبَّرةُ تُجمَّد أيضًا: كانت تُستثنى فتُعاد القائمةُ الحقيقيّةُ وترتيبُ صفحاتها في كلّ
+         إطار. فالصفحةُ بعرضها المكبَّر (‎fit × z‎)، وتبقى في وسطها إن وسعتها المساحة، وإلّا فعلى بُعدها نفسِه من حافّة البدء (التمريرُ الأفقيُّ
+         يبقى بالبكسل كما يُبقيه المتصفّحُ للقائمة بعد الحركة) */
+      const b = v.pkBk; if (!b || !b.scroll || !b.scr || !b.scrOv || b.frz || b.zg) return;
       const sc = b.scr, R = sc.getBoundingClientRect(), f0 = sc.bkFW || b.scrFW; if (!R.width || !R.height || !f0) return;
       const all = [...sc.querySelectorAll('.cbk-scr__pg')]; if (!all.length) return;
       const P = all[0].offsetTop, h0 = all[0].offsetHeight, g = all.length > 1 ? all[1].offsetTop - P - h0 : 14, s0 = sc.scrollTop;
+      const zz = b.scrZ || 1, pw0 = zz !== 1 ? (all[0].offsetWidth || f0 * zz) : f0;
+      const srcR = (v.closest('.pk-src') || v).getBoundingClientRect(), rtl = getComputedStyle(sc).direction === 'rtl';
+      const zx = zz !== 1 ? { pw0, inL: R.left + sc.clientLeft - srcR.left, inR: srcR.right - (R.left + sc.clientLeft + sc.clientWidth), o0: Math.abs(sc.scrollLeft), rtl } : null;
       if (!h0) return;
       const H = R.height * 2;   /* (وما تحت المرئيّ بقدره: المساحةُ إن قصرت صفحاتُها ظهر ما تحتها) */
       const wrap = document.createElement('div'); wrap.className = 'cbk-frz'; wrap.setAttribute('aria-hidden', 'true');
@@ -31417,14 +31472,14 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       all.forEach((el, i) => {
         const y = P + i * (h0 + g); if (y + h0 < s0 || y > s0 + H) return;
         const box = document.createElement('div'); box.className = 'cbk-frz__pg';
-        Object.assign(box.style, { width: f0 + 'px', height: h0 + 'px' });
+        Object.assign(box.style, { width: pw0 + 'px', height: h0 + 'px' });
         const c = el.querySelector(':scope > canvas:not(.cbk-thumb)') || el.querySelector(':scope > canvas');
         if (c && c.width) { const nc = document.createElement('canvas'); nc.width = c.width; nc.height = c.height; try { nc.getContext('2d').drawImage(c, 0, 0); } catch (e) {} box.appendChild(nc); }
         wrap.appendChild(box); pgs.push({ i, box });
       });
       v.appendChild(wrap);
       let T = 0; while (T < all.length - 1 && P + T * (h0 + g) + h0 <= s0 + 1) T++;
-      b.frz = { wrap, pgs, f0, h0, g, P, T, off: (s0 - (P + T * (h0 + g))) / h0 };
+      b.frz = { wrap, pgs, f0, h0, g, P, T, off: (s0 - (P + T * (h0 + g))) / h0, zx };
       sc.style.visibility = 'hidden';
       /* وطبقتُها (حبّةُ العدد وشريطا التمرير) تخفت لا تختفي */
       const ov = b.scrOv; if (b.ovFx) b.ovFx.cancel();
@@ -31448,15 +31503,36 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const left = r.left - pr.left - par.clientLeft, top = r.top - pr.top - par.clientTop, bb = { width: r.width, height: r.height };
     const fw = Math.max(120, Math.floor(Math.min(r.width - 48, (r.height - 42 - 24) * (b.ar || 1 / Math.SQRT2)))), k = fw / z.f0, h = z.h0 * k;   /* (‎bkScrFitCalc‎ على المربّع الحيّ) */
     Object.assign(z.wrap.style, { left: left + 'px', top: top + 'px', width: bb.width + 'px', height: bb.height + 'px' });
-    const S = Math.max(0, z.P + z.T * (h + z.g) + z.off * h), x = (bb.width - fw) / 2;
+    const S = Math.max(0, z.P + z.T * (h + z.g) + z.off * h);
+    let x = (bb.width - fw) / 2;
+    if (z.zx) {   /* (المكبَّرة: عرضُها وموضعُها الأفقيّ كما ستضعها القائمة) */
+      const q = z.zx, pw = q.pw0 * k, scW = bb.width - q.inL - q.inR;
+      if (pw <= scW + .5) x = q.inL + (scW - pw) / 2;
+      else { const o = Math.min(q.o0, pw - scW); x = q.rtl ? q.inL + scW - pw + o : q.inL - o; }
+    }
     z.pgs.forEach(q => { q.box.style.transform = `translate(${x}px, ${z.P + q.i * (h + z.g) - S}px) scale(${k})`; });
   }
   function bkScrThaw(b) {
     const z = b && b.frz; if (!z) return;
     clearTimeout(b.frzT); b.frz = null; bkFrzSet.delete(b);
-    if (b.scr) b.scr.style.visibility = '';
-    if (b.scroll && b.scr && b.scr.isConnected) { b.scrFitK = ''; bkScrFit(b); bkScrFitW(b); b.scrSync && b.scrSync(); bkScrTone(b); }
-    z.wrap.remove();
+    /* (قِيس: لحظةَ الفكّ كانت القائمةُ تُرى إطارًا واحدًا بمقاسها القديم — صندوقُها من رسمة الكتلة السابقة (‎416‎ لا ‎1262‎) وصفحاتُها
+       ‎270‎ لا ‎313‎ — ثمّ تقفز في الإطار التالي حين تُرسم الكتلة.) فتبقى اللقطةُ إطارًا آخر، وتُقاس القائمةُ فيه ثانيةً، ثمّ تُرى */
+    const fit = () => { if (b.scroll && b.scr && b.scr.isConnected) { b.scrFitK = ''; bkScrFit(b); bkScrFitW(b); b.scrSync && b.scrSync(); } };
+    fit();
+    /* (إطاران لا إطار: نقلُ الكتاب إلى وعائه الجديد بعد الرسم يردّ تمريرَه القديمَ في إطارٍ لاحق — فيُضبط هذا بعده) */
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (b.frz) { z.wrap.remove(); return; }   /* (تجميدٌ جديدٌ بدأ في أثناء ذلك: هو يتولّى) */
+      fit();
+      /* (ومكانُ القراءة كما أظهرته اللقطةُ نفسُها: الصفحةُ التي في أعلاها وموضعُه منها — كانت القائمةُ المخفيّةُ لا تحفظه حين تكبر صفحاتُها
+         فتقفز ‎~50px‎ بعد خروج الملخّص) */
+      if (b.scr && b.scr.isConnected) { const sc = b.scr, all = sc.querySelectorAll('.cbk-scr__pg'); if (all.length > z.T) { const h1 = all[0].offsetHeight, g1 = all.length > 1 ? all[1].offsetTop - all[0].offsetTop - h1 : z.g; if (h1) sc.scrollTop = Math.max(0, all[0].offsetTop + z.T * (h1 + g1) + z.off * h1); } }
+      if (b.scr) b.scr.style.visibility = '';
+      bkScrTone(b);
+      z.wrap.remove();
+      bkScrThawOv(b);
+    }));
+  }
+  function bkScrThawOv(b) {
     /* (طلبُ صاحب الموقع: «ظهور الbar الجانبي بديناميكية وسلاسة») شريطا التمرير وحبّةُ العدد يظهران بعد أن تستقرّ القائمة — بتلاشٍ لا دفعةً */
     const ov = b.scrOv; if (!ov) return;
     if (b.ovFx) b.ovFx.cancel();
@@ -31507,7 +31583,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (bkFx(b)) return bkFxLater(b, 'toneT', () => bkScrTone(b));
     if (!b || !b.scroll || !b.scr) return;
     /* والمساحاتُ تتحرّك: قراءةُ ألوان اللوحات (‎getImageData‎) ثقيلةٌ في كلّ إطار — تُقرأ مرّةً بعد أن تقف */
-    { const cd = b.view && b.view.closest('.post'); if (cd && (cd.pkBandAnim || cd.classList.contains('pk--fxrun'))) { clearTimeout(b.toneMv); b.toneMv = setTimeout(() => bkScrTone(b), 140); return; } }
+    /* (طلبُ صاحب الموقع: «laging … لما افتح واقفل مساحة الملخص … له ارتباط بالقوس حق زاوية المصادر وانه يتغير لونه لما نكون مكبرين على
+       الصفحات») وحركةُ الملخّص حركةٌ أيضًا (‎pkMidRun / pkBlkHold‎) — كانت لا تُعرف فتُقرأ الألوانُ في أثنائها (قِيس: ‎18–26‎ قراءةً) */
+    { const cd = b.view && b.view.closest('.post'); if (cd && (cd.pkBandAnim || cd.pkMidRun || cd.pkBlkHold || cd.classList.contains('pk--fxrun'))) { clearTimeout(b.toneMv); b.toneMv = setTimeout(() => bkScrTone(b), 140); return; } }
     bkScrPillTone(b);
     const src = b.view.closest('.pk-src'), hd = src && src.querySelector(':scope > .pk-blkh');
     if (!src || !hd) return;
@@ -31531,6 +31609,18 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }
   /* إضاءةُ الورق تحت صندوقٍ من الشاشة (‎0..1‎): من لوحات الصفحات المرسومة، وما لا ورقَ تحته بلون المساحة */
   function bkScrLum(b, box) {
+    /* (ROADMAP · ب) قراءةُ ألوان اللوحات تُوقف الرسمَ حتى تُنقل الصورةُ من كرت الشاشة — فلا تُعاد والحالُ هي هي: صندوقُ الزاوية
+       وتمريرُ القائمة وتكبيرُها والثيمُ وعددُ ما رُسم من صفحاتها (‎toneGen‎ يزيد مع كلّ صفحةٍ تُرسم) */
+    const sc0 = b.scr, f1 = v => Math.round(v);
+    const key = [f1(box.l), f1(box.t), f1(box.r), f1(box.b), sc0 ? f1(sc0.scrollTop) : 0, sc0 ? f1(sc0.scrollLeft) : 0, b.scrZ || 1, b.toneGen || 0, pkDark() ? 1 : 0].join(',');
+    const C = b.lumC || (b.lumC = new Map());
+    if (C.has(key)) return C.get(key);
+    const v = bkScrLum0(b, box);
+    if (C.size > 12) C.clear();
+    C.set(key, v);
+    return v;
+  }
+  function bkScrLum0(b, box) {
     const area = Math.max(1, (box.r - box.l) * (box.b - box.t));
     let sum = 0, cov = 0;
     for (const cv of b.scr.querySelectorAll('.cbk-scr__pg > canvas')) {
