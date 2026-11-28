@@ -7554,7 +7554,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* نقطة إعادة الرسم الوحيدة: القسم النشط في نافذة واحدة أسفل الشريط الواحد */
   function renderCmSection() {
     let stPre = null; try { stPre = pkStripPre(); } catch (e) {}
-    try { return renderCmSection0(); } finally { try { cmFarWatch(); } catch (e) {} try { pkSplFitAll(); } catch (e) {} try { pkSrcHFit(); } catch (e) {} try { hlAfterRender(); } catch (e) {} try { bk2Prefetch(); } catch (e) {} try { pkLightNew(); } catch (e) {} try { pkStripAnim(stPre); } catch (e) {} }
+    let capPre = null; try { capPre = pkCapPre(); } catch (e) {}   /* (الكبسولاتُ المفتوحةُ تبقى مفتوحةً بعد أيّ رسم — طلبُ صاحب الموقع) */
+    try { return renderCmSection0(); } finally { try { cmFarWatch(); } catch (e) {} try { pkSplFitAll(); } catch (e) {} try { pkSrcHFit(); } catch (e) {} try { hlAfterRender(); } catch (e) {} try { bk2Prefetch(); } catch (e) {} try { pkLightNew(); } catch (e) {} try { pkStripAnim(stPre); } catch (e) {} try { pkCapPost(capPre); } catch (e) {} try { pkCapKeepNow(); } catch (e) {} }
   }
   /* الدعوة (الاقتراحُ ٤ من صاحب الموقع): مساهماتٌ مغبّشةٌ تُوحي بما ينتظر، وفوقها بطاقةٌ تقول اختر قسمًا من فوق */
   function cmPickHTML() {
@@ -10444,17 +10445,56 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      تسري فيها. ويُفتح فقط ما انفتح أو اختير — لا عند طيّ مجلد */
   let pkCapPeekT = null, pkCapPeekOn = [];
   const pkCapPeekOff = () => { clearTimeout(pkCapPeekT); pkCapPeekOn.forEach(c => { c.classList.remove('is-peek'); pkStgWake(c); }); pkCapPeekOn = []; };
+  /* (والإعادةُ في الرسم نفسِه لا بعد ‎40ms‎: كان يُرسم إطارٌ والكبسولةُ مطويّةٌ ثمّ تنفتح — فالنقرُ يترك ما كان مفتوحًا، ويُعاد بعد الرسم مباشرةً) */
+  function pkCapPre() {
+    const L = [], R = [];
+    document.querySelectorAll('#cm-body .pk-fstrip.pk-lg[data-pkid]').forEach(st => {
+      const sid = st.dataset.pkid;
+      st.querySelectorAll('.pg-face[data-pkf] > .pg-cnt.is-peek').forEach(c => L.push({ sid, f: c.parentElement.dataset.pkf, peek: pkCapPeekOn.includes(c), clk: c.classList.contains('is-stclk'), done: c.classList.contains('is-stdone') }));
+      st.querySelectorAll('.pg-face.is-qtroom[data-pkf]').forEach(f => R.push({ sid, f: f.dataset.pkf, pb: f.style.paddingBottom }));
+    });
+    return L.length || R.length ? { L, R } : null;
+  }
+  function pkCapPost(pre) {
+    if (!pre) return;
+    const face = (sid, f) => document.querySelector('#cm-body .pk-fstrip.pk-lg[data-pkid="' + CSS.escape(sid) + '"] .pg-face[data-pkf="' + CSS.escape(f) + '"]');
+    pre.R.forEach(r => { const f = face(r.sid, r.f); if (!f || f.classList.contains('is-qtroom')) return;
+      f.style.transition = 'none'; f.classList.add('is-qtroom'); f.style.paddingBottom = r.pb; void f.offsetHeight; f.style.transition = ''; });
+    pre.L.forEach(o => {
+      const f = face(o.sid, o.f), c = f && f.querySelector(':scope > .pg-cnt'); if (!c || !c.offsetParent || c.classList.contains('is-peek')) return;
+      pkCapPlace(c); c.classList.add('pg-cnt--now', 'is-peek'); if (o.clk) c.classList.add('is-stclk'); if (o.done || c.classList.contains('pg-cnt--stg')) c.classList.add('is-stdone'); void c.offsetWidth;
+      requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove('pg-cnt--now')));
+      if (o.peek) pkCapPeekOn.push(c);   /* (مؤقّتُ اللمحة يطوي العقدةَ الجديدة) */
+      if (o.clk) pkStgAuto(c);          /* (والمفتوحةُ بالنقر تأخذ موعدها) */
+    });
+  }
+  let pkCapKeep = null;
+  function pkCapKeepNow() {
+    const k = pkCapKeep; pkCapKeep = null; if (!k || !k.was.size) return;
+    const strip = document.querySelector('#cm-body .pk-fstrip.pk-lg[data-pkid="' + CSS.escape(k.sid) + '"]'); if (!strip) return;
+    strip.querySelectorAll('.pg-face[data-pkf] > .pg-cnt').forEach(c => {
+      if (!c.offsetParent || c.classList.contains('is-peek') || !k.was.has(c.parentElement.dataset.pkf)) return;
+      pkCapPlace(c); c.classList.add('pg-cnt--now', 'is-peek'); if (c.classList.contains('pg-cnt--stg')) c.classList.add('is-stdone'); void c.offsetWidth;
+      requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove('pg-cnt--now')));
+    });
+  }
   function pkCapPeek(sid, fid, was) {
+    pkCapKeep = null;
     const strip = document.querySelector('#cm-body .pk-fstrip.pk-lg[data-pkid="' + CSS.escape(sid) + '"]');
     const face = strip && strip.querySelector('.pg-face[data-pkf="' + CSS.escape(fid) + '"]');
     const box = face && face.closest('.pg-box');
-    if (!box || !(box.classList.contains('is-wide') || box.classList.contains('is-sel'))) return;
+    /* (طلبُ صاحب الموقع: «لما يكون فيه كبسولة موسعة.. واضغط على المجلد الاب.. الكبسولة تنغلق بjump.. ينبغي تبقى موسعة وتنغلق حين يحين
+       وقتها بدون jump») الرسمُ الجديدُ يُعيد كلَّ كبسولةٍ مطويّةً، وكان لا يُعاد فتحُ إلّا كبسولةِ المنقور وأبنائه — والأبُ «وحدَه» بلا أبنائه —
+       فتنطوي المفتوحةُ في الإطار نفسِه. فكلُّ ما كان مفتوحًا قبل النقر ولا يزال في الشريط يُعاد مفتوحًا بلا حركة، وينطوي مع البقيّة بموعدها */
+    const keep = strip && was ? [...strip.querySelectorAll('.pg-face[data-pkf] > .pg-cnt')].filter(c => c.offsetParent && was.has(c.parentElement.dataset.pkf)) : [];
+    const on = box && (box.classList.contains('is-wide') || box.classList.contains('is-sel'));
+    if (!on && !keep.length) return;
     pkCapPeekOff();
     /* (طلبُ صاحب الموقع) والمجلدُ «وحدَه» تنفتح كبسولتُه هو وحدها — لا كبسولاتُ مجلداته */
-    const cs = [face.querySelector(':scope > .pg-cnt'), ...(box.classList.contains('is-solo') ? [] : box.querySelectorAll(':scope > .pg-in > .pg-row > .pg-box > .pg-face > .pg-cnt'))].filter(Boolean);
+    const cs = [...new Set([...(on ? [face.querySelector(':scope > .pg-cnt'), ...(box.classList.contains('is-solo') ? [] : box.querySelectorAll(':scope > .pg-in > .pg-row > .pg-box > .pg-face > .pg-cnt'))] : []), ...keep])].filter(Boolean);
     /* (طلبُ صاحب الموقع) وما كانت كبسولتُه مفتوحةً قبل النقر تبقى مفتوحةً بلا حركةٍ جديدة — الرسمُ الجديدُ لا يعيد انفتاحها */
     const kept = c => was && was.has(c.closest('.pg-face').dataset.pkf);
-    cs.filter(kept).forEach(c => { pkCapPlace(c); c.classList.add('pg-cnt--now', 'is-peek'); void c.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove('pg-cnt--now'))); pkStgWake(c); });
+    cs.filter(kept).forEach(c => { pkCapPlace(c); c.classList.add('pg-cnt--now', 'is-peek'); if (c.classList.contains('pg-cnt--stg')) c.classList.add('is-stdone'); void c.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove('pg-cnt--now'))); pkStgWake(c); });
     cs.filter(c => !kept(c)).forEach((c, i) => setTimeout(() => { if (!c.isConnected) return; pkCapPlace(c); c.classList.add('is-peek'); pkCapWaves(c); pkStgWake(c); }, i * 70));
     pkCapPeekOn = cs;
     pkCapPeekT = setTimeout(pkCapPeekOff, 5000);
@@ -10465,6 +10505,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const sid = f.closest('.pk-fstrip').dataset.pkid, fid = f.dataset.pkf;
     const was = new Set([...f.closest('.pk-fstrip').querySelectorAll('.pg-cnt.is-peek')].map(c => c.closest('.pg-face').dataset.pkf));
     pkCapPeekOn = []; clearTimeout(pkCapPeekT);   /* (المفتوحةُ تُنقل إلى الرسم الجديد، فلا يطويها مؤقّتُها القديم) */
+    pkCapKeep = { sid, was };
     setTimeout(() => pkCapPeek(sid, fid, was), 40);
   }, true);   /* بالالتقاط: معالجُ الشريط يوقف انتشارَ النقرة */
   /* ===== الإمالة (‎pkStgTick‎): تُرسم في لوحٍ داخل الكبسولة ما دام عرضُها يتغيّر، ثمّ تُسلَّم للشرائط =====
@@ -10577,7 +10618,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* (طلبُ صاحب الموقع: «لما تكون الكبوسلات موسعة، ثم اقرر افتح قوس الكمية والعدد الكبسولات تنسحب وتضيق، الغي هذا الشي خلها تبقى
        على وضعها») والضغطُ على قوس الكمية والزمن ليس «خارجها» */
     const qa = !c && !td && e.target.closest && e.target.closest('.pk-varc--qt');
-    if (!c && !td && !qa) document.querySelectorAll('.pg-cnt--stg.is-stclk').forEach(pkStgShut);
+    /* (طلبُ صاحب الموقع: «لما تكون الكبسولات موسعة، لما اضغط اي شي غيرهم ينغلون ويضيقيون. ينبغي يبقون موسعين حين يحين موعد انغلاقهم
+       ينغلقون») كبسولاتُ الشريط تنطوي بمواعيدها وحدها (‎5‎ ثوانٍ بعد المجلد، ‎10‎ بعد التبديل، ‎13‎ بعد نقرها) — والطافيةُ فوق الشجرة يطويها النقرُ خارجها كما كانت */
+    if (!c && !td && !qa) document.querySelectorAll('.pg-cnt--stg.pk-stfloat.is-stclk').forEach(pkStgShut);
     if (td) { e.preventDefault(); e.stopImmediatePropagation(); pkStgFloat(td); return; }
     if (!c) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -11709,9 +11752,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const st = document.querySelector(`#cm-body .pk-fstrip.pk-lg[data-pkid="${CSS.escape(id)}"]`); if (!st) return;
     clearTimeout(pkQtT); st.querySelectorAll('.pg-face.is-qtroom').forEach(f => { if (kept && kept.has(f.dataset.pkf)) return; f.classList.remove('is-qtroom'); f.style.paddingBottom = ''; });
     /* (والانطواءُ بعد ‎10‎ ثوانٍ لكلّ مفتوحٍ منها — المبقاةُ من التبديل السابق معها — ثمّ يُرفع الطول) */
+    const cur = () => document.querySelector(`#cm-body .pk-fstrip.pk-lg[data-pkid="${CSS.escape(id)}"]`) || st;   /* (رسمٌ بينهما يستبدل الشريط) */
     const later = () => { pkQtT = setTimeout(() => {
-        st.querySelectorAll('.pg-face > .pg-cnt--stg.is-stclk').forEach(c => { if (c.isConnected && !c.matches(':hover')) pkStgShut(c); });
-        pkQtT = setTimeout(() => st.querySelectorAll('.pg-face.is-qtroom').forEach(f => { f.classList.remove('is-qtroom'); f.style.paddingBottom = ''; }), 900);
+        cur().querySelectorAll('.pg-face > .pg-cnt--stg.is-stclk').forEach(c => { if (c.isConnected && !c.matches(':hover')) pkStgShut(c); });
+        pkQtT = setTimeout(() => cur().querySelectorAll('.pg-face.is-qtroom').forEach(f => { f.classList.remove('is-qtroom'); f.style.paddingBottom = ''; }), 900);
       }, 10000); };
     const cs = [...st.querySelectorAll('.pg-face > .pg-cnt--stg')].filter(c => c.offsetParent && !c.classList.contains('is-peek'));
     if (!cs.length) { if (kept && kept.size || st.querySelector('.pg-face > .pg-cnt--stg.is-stclk')) later(); return; }
