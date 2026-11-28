@@ -30456,7 +30456,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (notch) { if (performance.now() - (b.zStepAt || 0) > 90) { b.zStepAt = performance.now(); bkScrStep(b, e.deltaY < 0 ? 1 : -1, at); } return; }
       zAt = at; zAcc += e.deltaY;
       if (zReq) return;
-      zReq = requestAnimationFrame(() => { zReq = 0; const d = zAcc; zAcc = 0; bkScrPinch(b, Math.exp(-d / 110), zAt); });
+      /* (طلبُ صاحب الموقع: «لازم اكبر كثير عشان قيمة قليلة تكبيرية») كرومُ يرسل القرصَ بفرقٍ مقدارُه ‎−100·ln(النسبة)‎ — فبالقسمة على ‎100‎
+         يكبر الكتابُ بقدر ما تباعدت الإصبعان تمامًا (كانت ‎110‎: أقلَّ منه بعُشر) */
+      zReq = requestAnimationFrame(() => { zReq = 0; const d = zAcc; zAcc = 0; bkScrPinch(b, Math.exp(-d / 100), zAt); });
     }, { passive: false });
     let gs = 1;
     sc.addEventListener('gesturestart', e => { e.preventDefault(); gs = 1; }, { passive: false });
@@ -31252,7 +31254,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     { const v = b.scrTop && b.scrTop.querySelector('.cbk-scr__zv'); if (v) v.textContent = Math.round(g.z * 100) + '%'; }
     bkScrSharp(b, g, w);
     bkScrPing(b, true);
-    clearTimeout(g.t); g.t = setTimeout(() => bkScrPinchEnd(b), 160);
+    /* (القرصُ البطيءُ يتوقّف لحظاتٍ بين حركتين: كان يُثبَّت ويُعاد ترتيبُ الصفحات في منتصفه بعد ‎160ms‎ فيتقطّع) */
+    clearTimeout(g.t); g.t = setTimeout(() => bkScrPinchEnd(b), 280);
     if (s < .6 || s > 1.7) bkScrPinchEnd(b);   /* (حدُّ ما تُغطّيه الصفحاتُ المأخوذة: يُثبَّت ويبدأ من جديد) */
   }
   /* ===== خطّةُ التكبير · المرحلة ٤: مستوياتٌ ثابتة (كعارض كروم) للأزرار والمفاتيح ودرجات العجلة =====
@@ -31318,7 +31321,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const sc = b.scr; if (!sc) return;
     b.scrPW = 0;
     z = Math.min(BK_ZMAX, Math.max(BK_ZMIN, z));
-    if (Math.abs(z - 1) < .04) z = 1;   /* (يلتصق بـ ‎100%‎ — لا يقف على ‎101%‎ والصفحةُ مزاحةٌ شعرة) */
+    /* (يلتصق بـ ‎100%‎ — لا يقف على ‎101%‎ والصفحةُ مزاحةٌ شعرة. وكان المدى ‎±4%‎ فيُلغي كلَّ قرصٍ صغيرٍ حوله: يُرى ‎103%‎ ثمّ يرجع ‎100%‎
+       حين ترتفع الإصبعان — فلا يثبت تكبيرٌ إلّا بقرصٍ كبير) */
+    if (Math.abs(z - 1) < .012) z = 1;
     const z0 = b.scrZ || 1; if (Math.abs(z - z0) < .001) return;
     /* التقريبُ حول ما تحت المؤشّر: تُؤخذ الصفحةُ التي تحته (أو أقربُها) وموضعُه منها نسبةً، وبعد التكبير تُردّ تلك النقطةُ تحته */
     const r = sc.getBoundingClientRect();
