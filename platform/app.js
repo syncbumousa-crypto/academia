@@ -11378,30 +11378,43 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const pkFanQ = k => { const q = {}; for (const n in PK_FAN_C) q[n] = PK_FAN_C[n] + (PK_FAN_E[n] - PK_FAN_C[n]) * k; return q; };
   const pkFanCl = x => Math.max(0, Math.min(1, x));
   /* حالُ المروحة عند قيمةٍ ‎k‎ — يُستعمل في البناء (فلا تومض مطويّةً بعد إعادة الرسم) وفي كلّ إطار */
-  /* ===== خطّا الرأس والقاع لا يفيضان والمروحةُ مفتوحة (طلبُ صاحب الموقع: «خط افقي حق الترويسة.. يزيد طوله لما المس قوس المساحة») =====
-     ‏‎.pk-hdline::before‎ (الخطُّ وأرضيّتُه) ممدودٌ ‎100vmax‎ على جانبيه ويقصّه المربّع. والمروحةُ المفتوحة ترفع قصَّ المربّع لتخرج عن
-     حدّه، فكان الخطُّ يمتدّ إلى حافّة اللوحة. فيُقاس حدُّ المربّع الداخليُّ لحظةَ انفتاحها ويُعطاه كلُّ خطٍّ (‎--hl-*‎)، فيقف عنده
-     بزاويته المدوَّرة — والمروحةُ وحدها تخرج */
-  function pkFanClip(el) {
-    const card = el.closest('.post.pk'); if (!card) return;
-    const cr = card.getBoundingClientRect(), cs = getComputedStyle(card), px = v => parseFloat(v) || 0;
-    const bl = px(cs.borderLeftWidth), br = px(cs.borderRightWidth), bt = px(cs.borderTopWidth), bb = px(cs.borderBottomWidth);
-    const rad = Math.max(0, px(cs.borderTopLeftRadius) - bt);
-    card.querySelectorAll('.pk-hdline').forEach(ln => {
-      const r = ln.getBoundingClientRect(); if (!r.width) return;
-      const my = r.top + r.height / 2;
-      ln.style.setProperty('--hl-l', Math.max(0, r.left - cr.left - bl) + 'px');
-      ln.style.setProperty('--hl-r', Math.max(0, cr.right - br - r.right) + 'px');
-      ln.style.setProperty('--hl-t', Math.max(0, my - cr.top - bt) + 'px');
-      ln.style.setProperty('--hl-b', Math.max(0, cr.bottom - bb - my) + 'px');
-      ln.style.setProperty('--hl-rad', rad + 'px');
-    });
+  /* ===== (ROADMAP-FAN-CLIP · المرحلة ١) المروحةُ المفتوحةُ طبقةٌ ثابتة: تخرج وحدَها من قصّ المساحة والمربّع =====
+     كانت تُرفع القصوصُ عن الحاويتين ما دامت مفتوحة، ففاض كلُّ ما يعتمد عليها: خطُّ الترويسة، والترويسةُ المرفوعةُ فوق المربّع (طلبُ
+     صاحب الموقع: «التداخل الغريب»)، وشريطُ المجلدات (‎55px‎) وزخارفُ الترويسة (‎33px‎). فالآن حين تنفتح تصير ‎position: fixed‎ في
+     موضعها نفسِه — والثابتُ لا يقصّه آباؤه (لا ‎transform‎ ولا ‎filter‎ ولا ‎contain‎ في سلسلتها: قِيس) — وتبقى مكانها علامةٌ فارغةٌ
+     بمقاسها تتبعها كلَّ إطار (تمريرٌ أو تغيّرُ قامة)، ثمّ تعود إليها حين تنطوي. العنصرُ نفسُه: أنماطُه وأحداثُه كما هي */
+  function pkFanFloat(el, on) {
+    if (on) {
+      if (el.pkFloat || !el.isConnected) return;
+      const r = el.getBoundingClientRect(), an = document.createElement('span');
+      an.className = 'pk-varc-anchor'; an.setAttribute('aria-hidden', 'true');
+      Object.assign(an.style, { position: 'absolute', left: el.offsetLeft + 'px', top: el.offsetTop + 'px', width: el.offsetWidth + 'px', height: el.offsetHeight + 'px', pointerEvents: 'none', visibility: 'hidden', margin: '0' });
+      el.before(an);
+      Object.assign(el.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', right: 'auto', bottom: 'auto', margin: '0' });
+      const fl = el.pkFloat = { an, x: r.left, y: r.top };
+      /* (الموضعُ المحسوبُ من العلامة قد يختلف كسرًا عن موضعها الأوّل: يُصحَّح الفرقُ الثابتُ مرّةً، فلا تنزاح المروحةُ عند انفتاحها) */
+      const a0 = an.getBoundingClientRect(); fl.dx = r.left - a0.left; fl.dy = r.top - a0.top;
+      const follow = () => {
+        if (el.pkFloat !== fl) return;
+        if (!el.isConnected || !an.isConnected) { pkFanFloat(el, false); return; }
+        const a = an.getBoundingClientRect(), x = a.left + fl.dx, y = a.top + fl.dy;
+        if (Math.abs(x - fl.x) > .25 || Math.abs(y - fl.y) > .25) { fl.x = x; fl.y = y; el.style.left = x + 'px'; el.style.top = y + 'px'; }
+        requestAnimationFrame(follow);
+      };
+      requestAnimationFrame(follow);
+    } else {
+      const fl = el.pkFloat; if (!fl) return;
+      el.pkFloat = null;
+      ['position', 'left', 'top', 'right', 'bottom', 'margin'].forEach(p => { el.style[p] = ''; });
+      fl.an.remove();
+    }
   }
   const pkFanPaint = (el, st) => {
     const k = st.k, kc = pkFanCl(k), q = pkFanQ(k), G = pkFanGeo(q), hit = pkFanGeo(Object.assign({}, PK_FAN_C, { r: PK_FAN_C.r + 2.2 }));   /* الطرفُ ثابتٌ في موضعه: المؤشّرُ الذي فتحها لا يخرج منها وهي تكبر */
     const Q = c => el.querySelector('.pk-varc__' + c), P = [Q('hit'), Q('bg')], ic = !st.qt && el.parentElement && el.parentElement.querySelector(':scope > .pk-blkh__ic > svg');
     const N = st.n || 3, SG = 300 / N, DL = SG * (100 - PK_VA_GAP) / 100;   /* شرائحُ متساويةٌ في ‎300‎ والفجوةُ بنسبة الموقع */
-    if (kc > .02 && !el.classList.contains('is-fan')) pkFanClip(el);   /* (قبل أن يُرفع القصّ) */
+    if (kc > .02 && !el.classList.contains('is-fan')) pkFanFloat(el, true);   /* (طبقةً ثابتةً قبل أن تكبر) */
+    else if (kc <= .02 && el.classList.contains('is-fan')) pkFanFloat(el, false);
     el.classList.toggle('is-fan', kc > .02); el.classList.toggle('is-fanon', k > .5);
     P[0].setAttribute('d', hit.d);
     P[1].setAttribute('d', G.d); P[1].style.strokeWidth = q.w;

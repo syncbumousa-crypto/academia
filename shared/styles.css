@@ -20688,13 +20688,7 @@ a.exp-fl:hover { text-decoration: underline; }
 /* المساهماتُ البعيدةُ عن النظر (‎cmFarWatch‎): لا تُرسم ولا يُحسب ما بداخلها، بقامتها المقيسة نفسِها */
 #cm-body > .post.cm-far { content-visibility: auto; }
 
-/* (اقتراح ٣+١ · ٣) المروحةُ المفتوحةُ تكبر حول الزاوية نفسِها فتخرج قليلًا عن حدّ مساحتها: يُرفع قصُّ المساحة ما دامت مفتوحة وحدَها
-   (القصُّ لازمٌ لحركة الانبساط والانطواء فقط، ولا تكون مروحةٌ مفتوحةً حينها) */
-#cm-body .pk-split > :is(.pk-src, .kt-view, .pk-bank):has(.pk-varc--fan.is-fan) { overflow: visible !important; position: relative; z-index: 30; }
-/* والمساهمةُ نفسُها تقصّ ما خرج عن حدّها (الزاويةُ على ‎~13px‎ منه): يُرفع قصُّها كذلك ما دامت مروحةٌ فيها مفتوحة */
-#cm-body .post.pk:has(.pk-varc--fan.is-fan) { overflow: visible !important; }
-/* وخطّا الرأس والقاع (وأرضيّتاهما) ممدودان ‎100vmax‎ ويقصّهما المربّع: ما دام قصُّه مرفوعًا يقفان عند حدّه المقيس (‎pkFanClip‎)
-   بزاويته المدوَّرة — كان خطُّ الرأس يمتدّ إلى حافّة اللوحة كلّما لُمس القوس (طلبُ صاحب الموقع) */
-#cm-body .post.pk:has(.pk-varc--fan.is-fan) .pk-hdline::before { left: calc(-1 * var(--hl-l, 100vmax)); right: calc(-1 * var(--hl-r, 100vmax)); }
-#cm-body .post.pk:has(.pk-varc--fan.is-fan) .pk-hdline:not(.pk-ftline)::before { height: var(--hl-t, 100vmax); border-start-start-radius: var(--hl-rad, 0); border-start-end-radius: var(--hl-rad, 0); }
-#cm-body .post.pk:has(.pk-varc--fan.is-fan) .pk-ftline::before { height: var(--hl-b, 100vmax); border-end-start-radius: var(--hl-rad, 0); border-end-end-radius: var(--hl-rad, 0); }
+/* (ROADMAP-FAN-CLIP · المرحلة ٢) المروحةُ المفتوحةُ طبقةٌ ثابتة (‎pkFanFloat‎) تخرج وحدَها من قصّ المساحة والمربّع — فلا يُرفع أيُّ قصّ.
+   كان يُرفع عن الحاويتين ما دامت مفتوحة، ففاض كلُّ ما يعتمد عليه: خطُّ الترويسة إلى حافّة اللوحة، والترويسةُ المرفوعةُ فوق المربّع
+   («التداخل الغريب»)، وشريطُ المجلدات وزخارفُ الترويسة. ويبقى للمساحة طبقتُها فوق جاراتها ما دامت مروحتُها مفتوحة */
+#cm-body .pk-split > :is(.pk-src, .kt-view, .pk-bank):has(.pk-varc--fan.is-fan) { position: relative; z-index: 30; }
