@@ -18871,13 +18871,22 @@ html[data-lang="en"] #card-modal .cd-rz--tl { top: -8px; left: -8px; width: 11px
 .pk-split > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-track,
 .pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-track { background: transparent; margin-block: 18px; }
 .pk-split > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb,
-.pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb { background: rgba(44, 94, 101, .18); border: 0; border-radius: 99px; }
+.pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb { background: color-mix(in srgb, rgba(44, 94, 101, .18) calc(var(--pk-sbo) * 100%), transparent); border: 0; border-radius: 99px; }
 .pk-split > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb:hover,
-.pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb:hover { background: rgba(44, 94, 101, .32); }
+.pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, rgba(44, 94, 101, .32) calc(var(--pk-sbo) * 100%), transparent); }
 html[data-theme="dark"] .pk-split > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb,
-html[data-theme="dark"] .pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .16); }
+html[data-theme="dark"] .pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb { background: color-mix(in srgb, rgba(255, 255, 255, .16) calc(var(--pk-sbo) * 100%), transparent); }
 html[data-theme="dark"] .pk-split > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb:hover,
-html[data-theme="dark"] .pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .28); }
+html[data-theme="dark"] .pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, rgba(255, 255, 255, .28) calc(var(--pk-sbo) * 100%), transparent); }
+/* ===== ROADMAP-MID-SCROLLBAR (طلبُ صاحب الموقع: «يدخل الbar ويحركهم لليمين.. ينبغي مساحته محسوبه من قبل ودخوله يكون متلاشي بدون jump») =====
+   ١. مجرى الشريط محجوزٌ دائمًا في جدول الملخّص وبطائقه (ولو كانت المساحةُ مخفيّةَ الفيض في حركة دخولها): لا يضيق المحتوى ولا يُزاح
+      حين يظهر — وتُردّ ‎4px‎ من حشوة تلك الجهة فيبقى الملخّصُ الساكنُ بشكله.
+   ٢. ولونُ مقبضه بمقدارٍ ينتقل (‎--pk-sbo‎): مخفيٌّ في أثناء الدخول، ثمّ يتلاشى إلى الظهور في آخره — بشكله الرفيع نفسِه (‎scrollbar-color‎
+      المعياريُّ يتدرّج أيضًا لكنّه يُبطل ‎::-webkit-scrollbar‎ فيعود الشريطُ عريضًا بسهمين) */
+@property --pk-sbo { syntax: '<number>'; inherits: true; initial-value: 1; }
+#cm-body .post:not(.pk--max) .post-ytmain > .pk-split:not(.pk-split--none) > :is(.kt-view--table, .kt-view--cards) { scrollbar-gutter: stable; padding-inline-end: 10px; }
+.pk-split > .kt-view:not(.kt-view--tree) { transition: --pk-sbo .32s ease-out; }
+.pk-split > .kt-view.pk-sboff { --pk-sbo: 0; transition: none; }
 .pk-split > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-button,
 .pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-button { display: none; }
 /* في النشر لا زرّا تقليبٍ تحت الكتاب (طلبُ صاحب الموقع): التقليبُ من نصفَي مساحته كما في التحرير */
@@ -20030,8 +20039,11 @@ html[data-theme="dark"] .cx-lnw > .cx-lnall { border-inline-start-color: rgba(25
 .post > .pk-fsb > i::before { content: ''; position: absolute; inset: -2px 0 -8px; }   /* مَسكةٌ أعرض من خطّه الرفيع */
 /* المساحاتُ وهي تنفتح أو تنطوي أو تتحرّك: أشرطةُ تمريرها مخفيّة (تفيض لحظاتٍ والقامةُ تتحرّك، ثمّ لا داعي) */
 /* وأثناء حركة التبديل (‎pk--fxrun‎) يبقى الشريطُ في مكانه شفّافًا — حضورُه مثبَّتٌ (‎pkSbFreeze‎) فلا يتغيّر العرض */
-#cm-body.pk-sbhide .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src) { scrollbar-width: none; }
-#cm-body.pk-sbhide .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src)::-webkit-scrollbar { display: none; }
+#cm-body.pk-sbhide .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view--tree, .pk-src) { scrollbar-width: none; }
+#cm-body.pk-sbhide .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view--tree, .pk-src)::-webkit-scrollbar { display: none; }
+/* (ROADMAP-MID-SCROLLBAR) والملخّصُ (جدولُه وبطائقُه) يُخفى شريطُه بلونه لا بإزالته — إزالتُه كانت تُسقط مجراه فيضيق المحتوى ويُزاح ‎4px‎ حين
+   يعود (قِيس بعد ‎~1s‎ من الدخول): يبقى المجرى، ويتلاشى المقبضُ إلى الظهور حين يُرفع الصنف */
+#cm-body.pk-sbhide .pk-split > .kt-view:not(.kt-view--tree) { --pk-sbo: 0; transition: none; }
 /* و‎scrollbar-color‎ لفايرفوكس وحده: كروم إن رآها ترك الشريطَ الرفيعَ المرسوم (‎::-webkit-scrollbar‎) إلى شريطه العريض — فيتغيّر العرض */
 @supports not selector(::-webkit-scrollbar) { .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src) { scrollbar-color: transparent transparent; } }
 .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr)::-webkit-scrollbar-thumb,

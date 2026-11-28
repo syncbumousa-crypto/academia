@@ -7553,7 +7553,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
 
   /* نقطة إعادة الرسم الوحيدة: القسم النشط في نافذة واحدة أسفل الشريط الواحد */
   function renderCmSection() {
-    try { return renderCmSection0(); } finally { try { cmFarWatch(); } catch (e) {} try { pkSplFitAll(); } catch (e) {} try { pkSrcHFit(); } catch (e) {} try { hlAfterRender(); } catch (e) {} try { bk2Prefetch(); } catch (e) {} }
+    try { return renderCmSection0(); } finally { try { cmFarWatch(); } catch (e) {} try { pkSplFitAll(); } catch (e) {} try { pkSrcHFit(); } catch (e) {} try { hlAfterRender(); } catch (e) {} try { bk2Prefetch(); } catch (e) {} try { pkLightNew(); } catch (e) {} }
   }
   /* الدعوة (الاقتراحُ ٤ من صاحب الموقع): مساهماتٌ مغبّشةٌ تُوحي بما ينتظر، وفوقها بطاقةٌ تقول اختر قسمًا من فوق */
   function cmPickHTML() {
@@ -11298,7 +11298,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       });
       if (closing) sp.style.justifyContent = book && bank ? 'space-between' : bank ? 'flex-end' : '';
       else if (kv) {
-        kv.style.overflow = 'hidden';
+        kv.style.overflowX = 'hidden'; kv.classList.add('pk-sboff');   /* (ROADMAP-MID-SCROLLBAR: يُخفى فيضُه الأفقيُّ وحده وهو ينبسط عرضًا — كان ‎overflow: hidden‎ كلُّه فلا يحجز كرومُ مجرى الشريط (قِيس ‎0px‎ طوال الحركة) ثمّ يظهر الشريطُ دفعةً بعدها. وشريطُه مخفيٌّ بلونه ويتلاشى إلى الظهور في آخره) */
         /* العمودُ يبدأ بلا عرض، والجاران بعرضيهما القديمين: ما يفيض عن القسمة (الفُرجةُ الزائدة) يُطوى بهامشٍ سالبٍ يذوب */
         const kids = [...sp.children].filter(x => getComputedStyle(x).position !== 'absolute').map(x => x.getBoundingClientRect());
         const spr = R(sp), over = Math.max(0, Math.max(...kids.map(r => r.right)) - Math.min(...kids.map(r => r.left)) - spr.width);
@@ -11366,16 +11366,19 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         });
       }
       let live = true;
-      const nE = pkBez(.4, 0, .2, 1);
+      /* (ثمّ بطلبه: «ينبغي ان الفجوة تنرسم وتكتمل وخلاص ما تصير فجوة من بدري بحيث ما اشوف فراغ غريب بين المساحتين خلال التنقل»)
+         كانت تبقى حتى منتصف القسمة فيرى بين المساحتين فراغٌ غريب. فتلتئم من أوّل الحركة في ثلثها — بشكلها المدوَّر نفسِه في كلّ قدر
+         (‎pkNotchSeg‎) — مع خفوت أيقونتها */
+      /* (بساعة الحركة نفسِها — زمنُ حركة عرض المصادر — لا بساعةٍ تبدأ قبل أن تتحرّك: أوّلُ إطارٍ يتأخّر برسم القسم) */
+      const nE = pkBez(.25, .5, .3, 1), nD = D * .32, nClk = nOpen ? (an.find(a => a.effect && a.effect.target === book) || an[0]) : null;
       const loop = () => { if (!live || !post.isConnected) return;
-        if (nOpen) { const sr = R(sp), mx = sr.left + sr.width / 2;
-          nOpen.forEach(x => { const e = R(x.el), at = x.sd === 'l' ? e.left : e.right, q = x.sd === 'l' ? (at - mx) / ((x.to - mx) || 1) : (mx - at) / ((mx - x.to) || 1);
-            x.v = 1 - nE(Math.max(0, Math.min(1, q))); }); }
+        if (nOpen) { const ct = nClk ? Number(nClk.currentTime) || 0 : 0;
+          const v = 1 - nE(Math.max(0, Math.min(1, ct / nD))); nOpen.forEach(x => { x.v = v; }); }
         pkBandDraw(post, []); requestAnimationFrame(loop); };
       pkAnimsNextFrame(post);
       requestAnimationFrame(loop);
       Promise.all(an.map(a => a.finished.catch(() => {}))).then(() => {
-        live = false; sp.style.justifyContent = ''; sized.forEach(x => { x.style.boxSizing = ''; }); if (kv) kv.style.overflow = ''; if (gh) gh.remove();
+        live = false; sp.style.justifyContent = ''; sized.forEach(x => { x.style.boxSizing = ''; }); if (kv) { kv.style.overflowX = ''; kv.classList.remove('pk-sboff'); } if (gh) gh.remove();
         if (prvM) { prvM.style.marginBottom = ''; prvM.pkMb = null; }
         if (nOpen) {
           post.pkNchX = null; post.pkNchSw = null;
@@ -31993,8 +31996,18 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      رأسُ المساحة وصندوقُ القوس لا يلتقطان الماوس (إلّا خطَّ القوس الرفيع) فكان ما بينهما «مساحةً» تُقلَّب منها: يدُ التقليب ولونُ
      الخلفية والماوسُ عند الأيقونة. فالزاويةُ تُعرف بالمسافة: مستطيلُ الأيقونة والقوس وحوله ‎BK_CORNER‎ — ومعه شريطُ القوس إن كان مفتوحًا */
   const BK_CORNER = 12;
+  /* (طلبُ صاحب الموقع: «المناطق القريبة من فجوة مساحة المصادر تحت — يمين او يسار — ما يكون فيها ظاهر ايقونة تقليب الكتاب ولما
+     اضغط فيها ما يتم تقليب صفحات الكتاب») فجوتا الزاويتين السفليّين (بمقاسهما الحاليّ ‎pkNch‎) وما حولهما بهامشٍ ليسا مقبضًا */
+  const BK_NOTCH_NEAR = 18;
+  function bkNotchNear(src, x, y) {
+    const post = src.closest('.post'), ns = post && post.pkNch; if (!ns || !ns.length) return false;
+    const bp = post.querySelector(':scope > .pk-band path.pk-blk[data-k="book"]'), r = (bp || src).getBoundingClientRect(), m = BK_NOTCH_NEAR;
+    return ns.some(n => n.k === 'book' && n.nw > 1 && n.nh > 1 && y >= r.bottom - n.nh - m && y <= r.bottom + m
+      && (n.sd === 'r' ? x >= r.right - n.nw - m && x <= r.right + m : x >= r.left - m && x <= r.left + n.nw + m));
+  }
   function bkCornerAt(b, x, y) {
     const src = b.stage && b.stage.closest('.pk-src'); if (!src) return false;
+    if (bkNotchNear(src, x, y)) return true;
     const f = src.querySelector('.pk-varc--bk'); if (!f) return false;
     const hd = f.parentElement, R = [f.getBoundingClientRect()];
     const ic = hd && hd.querySelector(':scope > .pk-blkh__ic'); if (ic) R.push(ic.getBoundingClientRect());
@@ -33260,12 +33273,20 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* بخطواتٍ من ٠٫٠٣ — فيُعاد رسمُ الزجاج حين يتغيّر شيءٌ تراه العين لا مع كلّ بكسل */
     const q = v => (Math.round(v / .03) * .03).toFixed(2);
     const lx = q(Math.cos(PKL.ang)), ly = q(Math.sin(PKL.ang));
-    if (lx !== PKL.lx || ly !== PKL.ly) {
-      PKL.lx = lx; PKL.ly = ly;
-      document.querySelectorAll('#cm-body .pk-lg, .lgx-ghost').forEach(el => { el.style.setProperty('--lx', lx); el.style.setProperty('--ly', ly); });
-    }
+    if (lx !== PKL.lx || ly !== PKL.ly) { PKL.lx = lx; PKL.ly = ly; pkLightNew(); }
     if (Math.abs(PKL.want - PKL.ang) > .01) PKL.raf = requestAnimationFrame(pkLight);
   };
+  /* (طلبُ صاحب الموقع: «لما افتح مساحة الملخص يكون بالمستطيلات حقت المجلدات اضاءة معينة، ولما احرك المؤشر حركة بسيطة تتغير هذي
+     الاضاءة بjump») كان الضوءُ يُكتب على الأشرطة القائمة وحدها، ولا يُكتب إلّا إن تغيّر بخطوة — فالشريطُ الجديدُ (بفتح الملخّص) يُرسم بالضوء
+     الافتراضيّ (من فوقُ يسارًا) ويبقى عليه حتى تبلغ حركةٌ خطوةً جديدة فيقفز إلى الحقيقيّ (قِيس: ‎−0.45 → 0.48‎ دفعةً). فكلُّ زجاجٍ في
+     القسم يُعطى الضوءَ الحاليّ ما لم يكن عليه — بعد كلّ رسمٍ قبل أن يُرى، ومع كلّ خطوة */
+  function pkLightNew() {
+    const lx = PKL.lx, ly = PKL.ly; if (lx == null) return;   /* (لم يتحرّك المؤشّرُ بعد: الافتراضيُّ هو الحاليّ) */
+    document.querySelectorAll('#cm-body .pk-lg, .lgx-ghost').forEach(el => {
+      if (el.style.getPropertyValue('--lx') !== lx) el.style.setProperty('--lx', lx);
+      if (el.style.getPropertyValue('--ly') !== ly) el.style.setProperty('--ly', ly);
+    });
+  }
   document.addEventListener('pointermove', e => {
     if (!pkLab() || (PKG.s && PKG.s.on)) return;   /* أثناء السحب يثبت الضوء: لا يُعاد رسمُ الشريط تحت القطرة */
     const vw = window.innerWidth || 1, vh = window.innerHeight || 1;
