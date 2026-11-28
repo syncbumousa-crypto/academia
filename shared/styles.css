@@ -20318,6 +20318,11 @@ html[data-theme="dark"] .cbk-scr::-webkit-scrollbar-thumb { background: rgba(255
    والصفحاتِ المتتالية المكبَّرة وحبّةِ التقريب وشريطَي التمرير — والقوسُ فوق رأسها */
 #cm-body .pk-split > .pk-src > .pk-blkh { z-index: 30; }
 #cm-body .pk-vdots.pk-varc.pk-varc--bk { z-index: 40; }
+/* ===== أيقونةُ زاوية المصادر لا تدخل مجرى قوسها (ROADMAP-SRC-ICON-ARC · الخيار ج — طلبُ صاحب الموقع) =====
+   كان حومُها يمتدّ ‎4px‎ (ظلٌّ ممتدّ) فيدخل مجرى القوس ~‎3px‎ من تحته وأكثرَ عند انحنائه. فتنزل ‎3px‎ ويمتدّ حومُها ‎2px‎:
+   ‎~2px‎ فراغٌ فوقها و‎~3px‎ يمينَها. للمساحة المفتوحة وحدها — الملخّصُ والبنكُ والسطرُ كما هي */
+#cm-body .post-ytmain > .pk-split > .pk-src:not(.pk-src--none) > .pk-blkh--book > .pk-blkh__ic { transform: translateY(1px); }
+#cm-body .pk--icx.pk--ic1 .post-ytmain > .pk-split > .pk-src:not(.pk-src--none) > .pk-blkh--book > .pk-blkh__ic:hover { box-shadow: 0 0 0 2px var(--u-hov, rgba(20, 35, 63, .07)); }
 
 /* ===== شريطا الصفحات المتتالية عائمان فوق الورق (‎bkScrBars‎) — لا مجرى ولا حاشيةَ بلون المساحة يسارًا وتحت =====
    شريطُ المتصفّح يُخفى، والمقبضان كمقبضَي البنك: رفيعان ‎4px‎، يقفان ‎18px‎ عن طرفي المساحة، ويغمقان قليلًا عند المرور */
