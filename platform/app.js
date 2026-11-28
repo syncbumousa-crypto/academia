@@ -11403,7 +11403,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       };
       requestAnimationFrame(follow);
     } else {
-      const fl = el.pkFloat; if (!fl) return;
+      const fl = el.pkFloat; el.pkSnap = null; if (!fl) return;
       el.pkFloat = null;
       ['position', 'left', 'top', 'right', 'bottom', 'margin'].forEach(p => { el.style[p] = ''; });
       fl.an.remove();
@@ -11451,7 +11451,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       st.kv += (210 * F * (st.kt - st.k) - 20 * Fd * st.kv) * dt; st.k += st.kv * dt;
       st.gv += (260 * F * (st.cur - st.g) - 26 * Fd * st.gv) * dt; st.g += st.gv * dt;
       if (Math.abs(st.kt - st.k) > .001 || Math.abs(st.kv) > .001 || Math.abs(st.cur - st.g) > .001 || Math.abs(st.gv) > .001) busy = true;
-      else { st.k = st.kt; st.g = st.cur; st.kv = st.gv = 0; }
+      else { st.k = st.kt; st.g = st.cur; st.kv = st.gv = 0;
+        if (st.kt === 1 && el && !el.pkSnap) { el.pkSnap = 'wait'; const e2 = el; (window.requestIdleCallback || setTimeout)(() => pkFanSnapCache(e2), { timeout: 400 }); } }
       if (el) pkFanPaint(el, st);
     }
     pkFanRaf = busy ? requestAnimationFrame(pkFanTick) : 0;
@@ -11582,19 +11583,84 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const f = e.target.closest && e.target.closest('#cm-body .pk-varc--fan');
     for (const id in pkFan) if (pkFan[id].kt && (!f || f.dataset.fk !== id)) pkFanSet(id, false);
     if (f && e.target.closest('.pk-varc__hit') && e.pointerType !== 'mouse') e.preventDefault();
-    if (f && e.pointerType !== 'mouse' && e.target.closest('.pk-varc__vi') && pkFan[f.dataset.fk].k > .5) pkFanSet(f.dataset.fk, false, 650);
-    if (f && e.pointerType === 'mouse' && e.target.closest('.pk-varc__vi')) pkFan[f.dataset.fk].downCur = pkFan[f.dataset.fk].cur;   /* (الحاليّةُ لحظةَ الضغط — قبل أن يبدّلها الاختيار) */   /* باللمس: تنطوي بعد أن يُرى الذهبيُّ ينزلق */
+    if (f && e.target.closest('.pk-varc__vi')) pkFan[f.dataset.fk].downCur = pkFan[f.dataset.fk].cur;   /* (الحاليّةُ لحظةَ الضغط — قبل أن يبدّلها الاختيار) */   /* (الحاليّةُ لحظةَ الضغط — قبل أن يبدّلها الاختيار) */   /* باللمس: تنطوي بعد أن يُرى الذهبيُّ ينزلق */
   }, true);
   /* ===== بالماوس: اختيارُ غيرِ الحاليّة يطوي المروحة (طلبُ صاحب الموقع: «بعد ما اختار ايقونة غير الحالية.. خله يقفل نفسه») =====
      كاللمس: تنطوي بعد ‎650ms‎ (يُرى الذهبيُّ ينزلق إلى المختارة). ولا تعود تنفتح والمؤشّرُ مكانه (‎st.sup‎) — كان أوّلُ تحريكٍ
      فوق خطّها يفتحها ثانيةً — حتى يبتعد عن الزاوية (‎pkFanNear‎). وضغطُ الحاليّة نفسِها لا يطويها. للمراوح الثلاث */
+  /* ===== الانطواءُ بعد الاختيار والصفحةُ تتبدّل معًا، بخفّة (طلبُ صاحب الموقع: «ما يتسكر بسرعة … ما احس فيها سلاسة … lagging»
+     ثمّ: «ممكن يكون الlagging مرتبط بان الصفحة قاعده تتغير والقوس يتصغر بنفس الوقت … يحصلون مع بعض بنفس الوقت بخفة عالية») =====
+     قِيس: كانت تنتظر ‎650ms‎ ثمّ تنطوي بنابضٍ يرسمه السكربتُ كلَّ إطار — والصفحةُ تتبدّل في الوقت نفسِه فتطول إطاراتُها ‎40–66ms‎
+     فيتعثّر النابضُ — وفي أثناء ذلك يُعاد رسمُ رأس المساحة فتُستبدل المروحةُ نفسُها. فالآن لحظةَ الاختيار: لقطةٌ ساكنةٌ من المروحة
+     المفتوحة (أنماطُها محسوبةً فيها، والمختارةُ ذهبيّة) فوق الصفحة، تصغر إلى الأيقونة وتخفت بحركة كرت الشاشة (‎transform/opacity‎:
+     لا ينتظر السكربت) في ‎220ms‎ — والمروحةُ الحقيقيّةُ تنطوي تحتها في الحال، وأيقونةُ الزاوية تظهر — والصفحةُ تتبدّل معها */
+  const PK_FAN_SNAP = ['position', 'display', 'width', 'height', 'left', 'top', 'right', 'bottom', 'margin', 'padding', 'transform', 'transform-origin', 'opacity', 'visibility',
+    'color', 'background-color', 'background-image', 'border', 'border-radius', 'box-shadow', 'backdrop-filter', '-webkit-backdrop-filter', 'filter', 'clip-path', 'mask-image', '-webkit-mask-image',
+    'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap', 'stroke-opacity', 'fill', 'fill-opacity', 'overflow', 'place-items', 'align-items', 'justify-content', 'z-index', 'line-height'];
+  /* (قِيس: حسابُ أنماط اللقطة لحظةَ الاختيار ‎~50–100ms‎ في الضغطة نفسِها — ‎40‎ قراءةً للأنماط وقياسٌ يُجبر التخطيط) فتُحسب
+     مسبقًا في وقت الفراغ بعد أن تسكن المروحةُ مفتوحة، ولا يبقى للضغطة إلّا نسخُ العنصر؛ وما تغيّر منها في أثناء ذلك (التحويمُ ومواضعُ
+     الشرائط) خطوطٌ في العنصر نفسِه فتأتي مع النسخة */
+  function pkFanSnapCache(el) {
+    if (!el || !el.isConnected || !el.classList.contains('is-fanon')) { if (el && el.pkSnap === 'wait') el.pkSnap = null; return; }
+    const src = [el, ...el.querySelectorAll('*')];
+    const css = src.map(e => { const cs = getComputedStyle(e), o = {}; PK_FAN_SNAP.forEach(p => { const v = cs.getPropertyValue(p); if (v) o[p] = v; }); return o; });
+    const r = el.getBoundingClientRect(), ic = el.parentElement && el.parentElement.querySelector(':scope > .pk-blkh__ic'), i = ic && ic.getBoundingClientRect();
+    el.pkSnap = { n: src.length, css, vi: src.map((e, k) => e.classList && e.classList.contains('pk-varc__vi') ? k : -1).filter(k => k >= 0),
+      o: i && i.width ? [i.left + i.width / 2 - r.left, i.top + i.height / 2 - r.top] : [r.width / 2, r.height / 2] };
+  }
+  function pkFanDismiss(id, f, pick) {
+    const st = pkFan[id]; if (!st) return;
+    clearTimeout(st.t);
+    if (bkReduce() || !f.isConnected) { pkFanSet(id, false); return; }
+    const cl = f.cloneNode(true), dst = [cl, ...cl.querySelectorAll('*')];
+    const sn = f.pkSnap && f.pkSnap.css && f.pkSnap.n === dst.length ? f.pkSnap : null;
+    let x0, y0, ox, oy;
+    if (sn) {
+      /* المحسوبُ مسبقًا: ما ليس في العنصر نفسِه — والخطوطُ الحاليّةُ فيه تبقى */
+      dst.forEach((d, i) => { if (!d.style) return; const o = sn.css[i]; for (const p in o) if (!d.style.getPropertyValue(p)) d.style.setProperty(p, o[p]); });
+      const vi = sn.vi, on = [...f.querySelectorAll('.pk-varc__vi')].findIndex(x => x.classList.contains('on'));
+      if (on >= 0 && pick != null && pick !== on && vi[pick] != null) { const off = vi.findIndex((k, j) => j !== on); dst[vi[pick]].style.color = sn.css[vi[on]].color; dst[vi[on]].style.color = sn.css[vi[off]].color; }
+      x0 = f.pkFloat ? f.pkFloat.x : null; y0 = f.pkFloat ? f.pkFloat.y : null; [ox, oy] = sn.o;
+    }
+    if (!sn || x0 == null) {
+      const r = f.getBoundingClientRect(); x0 = r.left; y0 = r.top;
+      if (!sn) {
+        const src = [f, ...f.querySelectorAll('*')];
+        src.forEach((e, i) => { const cs = getComputedStyle(e), d = dst[i]; if (!d || !d.style) return; PK_FAN_SNAP.forEach(p => { const v = cs.getPropertyValue(p); if (v) d.style.setProperty(p, v); }); });
+        /* المختارةُ بلون الحاليّة، والحاليّةُ بلون غيرها */
+        const vs = [...f.querySelectorAll('.pk-varc__vi')], cv = [...cl.querySelectorAll('.pk-varc__vi')], on = vs.findIndex(x => x.classList.contains('on')), off = vs.findIndex((x, i) => i !== on);
+        if (on >= 0 && off >= 0 && cv[pick] && pick !== on) { const cOn = getComputedStyle(vs[on]).color, cOff = getComputedStyle(vs[off]).color; cv[pick].style.color = cOn; cv[on].style.color = cOff; }
+        const ic = f.parentElement && f.parentElement.querySelector(':scope > .pk-blkh__ic'), icR = ic && ic.getBoundingClientRect();
+        ox = icR && icR.width ? icR.left + icR.width / 2 - r.left : r.width / 2; oy = icR && icR.height ? icR.top + icR.height / 2 - r.top : r.height / 2;
+      }
+    }
+    cl.removeAttribute('data-fk'); cl.removeAttribute('data-pkfan'); cl.removeAttribute('tabindex'); cl.setAttribute('aria-hidden', 'true');
+    Object.assign(cl.style, { position: 'fixed', left: x0 + 'px', top: y0 + 'px', right: 'auto', bottom: 'auto', margin: '0', zIndex: '70', pointerEvents: 'none', transformOrigin: ox + 'px ' + oy + 'px' });
+    document.body.appendChild(cl);
+    /* المروحةُ الحقيقيّةُ تنطوي في الحال تحت اللقطة (بلا نابضٍ يُرسم) */
+    st.kt = 0; st.k = 0; st.kv = 0; st.hov = -1; if (pick != null && pick >= 0) { st.g = pick; st.gv = 0; }
+    pkFanPaint(f, st);
+    if (typeof id === 'string' && id.startsWith('bk:')) bkPre2Fan(id.slice(3), false);
+    const D = 220 * (window.__pkfxSlow || 1);
+    const a = cl.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.55)', opacity: 0 }], { duration: D, easing: 'cubic-bezier(.4, 0, .7, 1)', fill: 'forwards' });
+    const icNow = () => { const el = pkFanEl(id), i2 = el && el.parentElement && el.parentElement.querySelector(':scope > .pk-blkh__ic'); return i2; };
+    { const i2 = icNow(); if (i2) i2.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: D, easing: 'ease-out' }); }
+    a.finished.then(() => cl.remove(), () => cl.remove());
+  }
   document.addEventListener('click', e => {
-    if (e.pointerType !== 'mouse') return;
     const b = e.target.closest && e.target.closest('#cm-body .pk-varc--fan .pk-varc__vi'); if (!b) return;
-    const f = b.closest('.pk-varc--fan'), id = f.dataset.fk, st = pkFan[id]; if (!st || st.fast) return;
+    if (b.pkReplay) { b.pkReplay = false; return; }   /* (الاختيارُ نفسُه يُعاد بعد اللقطة) */
+    const f = b.closest('.pk-varc--fan'), id = f.dataset.fk, st = pkFan[id]; if (!st || st.fast || !st.kt) return;
     const i = [...f.querySelectorAll('.pk-varc__vi')].indexOf(b), was = st.downCur != null ? st.downCur : st.cur; st.downCur = null;
-    if (i < 0 || i === was) return;
-    st.sup = 1; pkFanSet(id, false, 650);
+    if (i < 0) return;
+    /* الحاليّةُ نفسُها: بالماوس تبقى مفتوحة، وباللمس تنطوي */
+    if (i === was) { if (e.pointerType && e.pointerType !== 'mouse') pkFanDismiss(id, f, i); return; }
+    st.sup = e.pointerType === 'mouse' ? 1 : 0;
+    /* تبديلُ العرض يرسم الصفحةَ دفعةً (قِيس ‎156–219ms‎ في الإطار نفسِه) فكانت اللقطةُ لا تُرى إلّا بعده: فتُعرض اللقطةُ أوّلًا وتبدأ
+       حركتُها على كرت الشاشة، ثمّ يُنفَّذ الاختيارُ بعد إطارٍ — فتمضي اللقطةُ في انطوائها والصفحةُ تُرسم تحتها */
+    e.stopImmediatePropagation(); e.preventDefault();   /* (وما بعدها على المستند نفسِه كذلك — كان مبدّلُ العرض يجري في الضغطة نفسِها) */
+    pkFanDismiss(id, f, i);
+    requestAnimationFrame(() => setTimeout(() => { if (!b.isConnected) return; b.pkReplay = true; b.click(); }, 0));
   }, true);
   /* الضغطُ على خطّ القوس: يفتحها مطويّةً ويطويها مفتوحةً */
   document.addEventListener('click', e => {
