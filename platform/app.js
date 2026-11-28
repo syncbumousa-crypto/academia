@@ -11272,6 +11272,14 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* (ثمّ بطلبه: «ما أبيها تنتظرني عشان تنزل … أبيها تخرج بسرعة خروج متلاشي، وتظهر بدخول متلاشي في زاوية المصادر»)
        فتخفت وحدَها في أوّل الخروج — أسرعَ من ترويستها — وتظهر أيقونةُ الصفّ متلاشيةً في فجوتها بعد الرسم (‎_fade‎) */
     if (hdIc) an.push(hdIc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D * .3, easing: 'ease-out', fill: 'forwards' }));
+    /* (طلبُ صاحب الموقع: «لما اقفل مساحة الملخص، اول شيين مفروض يخفتون: الbar العلوي، وزر ايقونة مساحة البنك اللي تحت»)
+       · شريطُ تمرير المجلدات (‎.pk-fsb‎) على المساهمة نفسِها لا في ترويسة الملخّص — فكان يبقى حتى آخر الإغلاق؛
+       · وأزرارُ المساحات المغلقة في فجوات زوايا الملخّص (‎.pk-icrow‎ — البنكُ عادةً) كانت تبقى فيها والمساحةُ تنطوي.
+       فيخفتان أوّلَ شيء (‎20%‎)، وتظهر الأزرارُ متلاشيةً في فجواتها الجديدة بعد الرسم (‎_fade‎) */
+    const fsb = post0.querySelector(':scope > .pk-fsb');
+    if (fsb) an.push(fsb.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D * .2, easing: 'ease-out', fill: 'forwards' }));
+    const nchBt = [...post0.querySelectorAll('.pk-icrow [data-pkic]')].filter(b => b.dataset.pkic !== 'mid' && b.offsetParent && b.getBoundingClientRect().width);
+    nchBt.forEach(b => an.push(b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D * .2, easing: 'ease-out', fill: 'forwards' })));
     /* ٢. العمودُ يضيق إلى جهته والجاران يتّسعان إليه */
     kv0.style.boxSizing = 'border-box'; kv0.style.overflow = 'hidden';
     an.push(kv0.animate([{ flexGrow: 0, flexShrink: 0, flexBasis: kw + 'px', marginInlineStart: '0px', minWidth: '0px', paddingLeft: kcs.paddingLeft, paddingRight: kcs.paddingRight },
@@ -11305,7 +11313,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     requestAnimationFrame(loop);
     Promise.all(an.map(a => a.finished.catch(() => {}))).then(() => {
       live = false; post0.pkMidRun = false; post0.pkBlkHold = false; post0.pkNchX = null;
-      if (hdIc) { const nid = post0.dataset.ck || post0.dataset.pkicid || post0.dataset.pi || 'x'; (pkNotchSt[nid] || (pkNotchSt[nid] = {}))._fade = { k: 'mid', at: performance.now() }; }
+      { const fk = [...(hdIc ? ['mid'] : []), ...nchBt.map(b => b.dataset.pkic)];
+        if (fk.length) { const nid = post0.dataset.ck || post0.dataset.pkicid || post0.dataset.pi || 'x'; (pkNotchSt[nid] || (pkNotchSt[nid] = {}))._fade = { k: fk, at: performance.now() }; } }
       { const mp = post0.querySelector(':scope > .pk-band path.pk-blk[data-k="mid"]'); if (mp) { mp.style.opacity = '0'; } }
       run();
     });
@@ -26736,7 +26745,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        فصارت زاويتُه للمصادر) لا تُنحت فجوتُها من جديد */
     const keys = () => Object.keys(st).filter(x => x !== '_seen' && x !== '_fly' && x !== '_fade');
     const fadeIn = st._fade && performance.now() - st._fade.at < 2500 ? st._fade : null;
-    const fadeOf = t => !!(fadeIn && t && t.bt && t.bt.dataset.pkic === fadeIn.k);
+    const fadeOf = t => !!(fadeIn && t && t.bt && [].concat(fadeIn.k).includes(t.bt.dataset.pkic));
     /* أيقونةٌ تطير إلى فجوتها (‎_fly‎: من أين — يضعه إغلاقُ الملخّص): تُرى من أوّل إطارٍ وتهبط إليها والفجوةُ تُنحت حولها */
     const fly = st._fly && performance.now() - st._fly.at < 2500 ? st._fly : null;
     const flyOf = t => !!(fly && t && t.bt && t.bt.dataset.pkic === fly.k);
@@ -26780,7 +26789,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
             }
           }
           if (fadeOf(t)) {
-            st._fade = null; t.bt.style.opacity = ''; t.bt.style.transform = ''; const bt = t.bt;
+            { const ks = st._fade ? [].concat(st._fade.k).filter(x => x !== t.bt.dataset.pkic) : []; st._fade = ks.length ? { k: ks, at: st._fade.at } : null; }
+            t.bt.style.opacity = ''; t.bt.style.transform = ''; const bt = t.bt;
             bt.pkFly = bt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 * (window.__pkfxSlow || 1), easing: 'ease-out', fill: 'backwards' });
             bt.pkFly.finished.then(() => { bt.pkFly = null; }, () => { bt.pkFly = null; });
           }
