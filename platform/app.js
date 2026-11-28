@@ -11684,7 +11684,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        بمراحلها الجديدة (كالمختار منها شريطٌ: ‎pg-cnt--now is-peek is-stclk is-stdone‎)، ويفتح ‎pkQtShow‎ ما سواها كعادته */
     const sel = '#cm-body .pk-fstrip.pk-lg[data-pkid="' + CSS.escape(id) + '"] .pg-face[data-pkf] > .pg-cnt--stg';
     const open = new Set(pn === 'mid' ? [...document.querySelectorAll(sel + '.is-peek')].map(c => c.parentElement.dataset.pkf) : []);
+    /* (طلبُ صاحب الموقع: «لما ابدل طريقة العرض … تكنسل التوسع اللي حاصل وتطلع فوق.. ينبغي انها تبقى بنفس مكانها وبس تتغير الاعداد») الوجوهُ
+       التي طالت لتنزل الكبسولاتُ تحت الأسماء (‎is-qtroom‎) يمحوها الرسمُ الجديد — فتُحفظ بطولها وتُردّ قبل وضع الكبسولات المبقاة */
+    const room = new Map(pn === 'mid' ? [...document.querySelectorAll('#cm-body .pk-fstrip.pk-lg[data-pkid="' + CSS.escape(id) + '"] .pg-face.is-qtroom[data-pkf]')].map(f => [f.dataset.pkf, f.style.paddingBottom]) : []);
     renderCmSection();
+    if (room.size) document.querySelectorAll('#cm-body .pk-fstrip.pk-lg[data-pkid="' + CSS.escape(id) + '"] .pg-face[data-pkf]').forEach(f => {
+      if (!room.has(f.dataset.pkf)) return; f.style.transition = 'none'; f.classList.add('is-qtroom'); f.style.paddingBottom = room.get(f.dataset.pkf);
+      void f.offsetHeight; f.style.transition = ''; });
     if (open.size) document.querySelectorAll(sel).forEach(c => {
       if (!c.offsetParent || !open.has(c.parentElement.dataset.pkf)) return;
       pkCapPlace(c); c.classList.add('pg-cnt--now', 'is-peek', 'is-stclk', 'is-stdone'); void c.offsetWidth;
@@ -11693,17 +11699,22 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* (وجده الفحص: الرسمُ الجزئيُّ يُبقي العقدةَ إن لم يتغيّر نصُّها — والحاليّةُ في القوس تُطلى وقتَ التشغيل لا في النصّ. فالبنكُ بلا كبسولاتٍ
        يبقى قوسُه على الطريقة القديمة، والضغطُ على «الأخرى» بعده لا يفعل شيئًا لأنّها الحاليّةُ فعلًا) — فيُطلى القوسُ بحاله الجديد */
     { const fk = 'qt:' + pn + ':' + id, f = pkFanEl(fk), st = pkFan[fk]; if (f && st) { st.cur = t; if (!st.kt) st.g = t; pkFanPaint(f, st); } }
-    if (pn === 'mid') pkQtShow(id);
+    if (pn === 'mid') pkQtShow(id, room);
   });
   /* ===== (طلبُ صاحب الموقع) بعد التبديل بين الكمية والزمن تنفتح كبسولاتُ المجلدات كلُّها ‎10‎ ثوانٍ ثمّ تنطوي =====
      فإن كان في الشريط متّسعٌ لها (بعد دوائرها أو تحتها — مجلدٌ مفتوحٌ يطيل الصفَّ) انفتحت في الحال. وإن كانت ستغطّي الأسماءَ
      (المجلداتُ مطويّةٌ والصفُّ قصير) طال الشريطُ عموديًّا وانفتحت معه في الوقت نفسِه، ثمّ يعود قصيرًا بعد انطوائها */
   let pkQtT = 0;
-  function pkQtShow(id) {
+  function pkQtShow(id, kept) {
     const st = document.querySelector(`#cm-body .pk-fstrip.pk-lg[data-pkid="${CSS.escape(id)}"]`); if (!st) return;
-    clearTimeout(pkQtT); st.querySelectorAll('.pg-face.is-qtroom').forEach(f => { f.classList.remove('is-qtroom'); f.style.paddingBottom = ''; });
+    clearTimeout(pkQtT); st.querySelectorAll('.pg-face.is-qtroom').forEach(f => { if (kept && kept.has(f.dataset.pkf)) return; f.classList.remove('is-qtroom'); f.style.paddingBottom = ''; });
+    /* (والانطواءُ بعد ‎10‎ ثوانٍ لكلّ مفتوحٍ منها — المبقاةُ من التبديل السابق معها — ثمّ يُرفع الطول) */
+    const later = () => { pkQtT = setTimeout(() => {
+        st.querySelectorAll('.pg-face > .pg-cnt--stg.is-stclk').forEach(c => { if (c.isConnected && !c.matches(':hover')) pkStgShut(c); });
+        pkQtT = setTimeout(() => st.querySelectorAll('.pg-face.is-qtroom').forEach(f => { f.classList.remove('is-qtroom'); f.style.paddingBottom = ''; }), 900);
+      }, 10000); };
     const cs = [...st.querySelectorAll('.pg-face > .pg-cnt--stg')].filter(c => c.offsetParent && !c.classList.contains('is-peek'));
-    if (!cs.length) return;
+    if (!cs.length) { if (kept && kept.size || st.querySelector('.pg-face > .pg-cnt--stg.is-stclk')) later(); return; }
     cs.forEach(c => pkCapPlace(c));
     /* الوجوهُ التي ستُغطّي كبسولتُها اسمَها وحدَها تطول (وما جاورها في صفّه يطول بطولها) */
     const tf = cs.filter(c => !c.closest('.pg-box').classList.contains('is-wide') && !c.closest('.pg-in') && !c.classList.contains('is-gl') && !c.classList.contains('is-gd')).map(c => c.parentElement);   /* ولا تطول المجلداتُ التي داخل مجلدٍ مفتوح: لا هامشَ فارغًا تحتها (طلبُ صاحب الموقع) */
@@ -11713,10 +11724,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const room = on => tf.forEach(f => { f.classList.toggle('is-qtroom', on); f.style.paddingBottom = on ? need.get(f) + 'px' : ''; });
     const go = () => {
       cs.forEach((c, i) => setTimeout(() => { if (!c.isConnected) return; if (!c.parentElement.classList.contains('is-qtroom')) pkCapPlace(c); c.classList.add('is-peek', 'is-stclk'); pkStgWake(c); }, i * 60));   /* ما طال وجهُه موضعُه محسوبٌ على طوله الجديد — لا يُعاد وهو يطول */
-      pkQtT = setTimeout(() => {
-        cs.forEach(c => { if (c.isConnected && c.classList.contains('is-stclk') && !c.matches(':hover')) pkStgShut(c); });
-        pkQtT = setTimeout(() => st.querySelectorAll('.pg-face.is-qtroom').forEach(f => { f.classList.remove('is-qtroom'); f.style.paddingBottom = ''; }), 900);
-      }, 10000);
+      later();
     };
     if (!tf.length || bkReduce()) { go(); return; }
     /* مواضعُها تُحسب على الطول الجديد (يُطبَّق بلا حركةٍ فيُقاس ثمّ يُرفع)، ثمّ يطول الشريطُ بحركته وتنفتح هي معه */
