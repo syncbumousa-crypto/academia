@@ -12415,6 +12415,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (g.h) { el.style.width = g.w + 'px'; el.style.height = g.h + 'px'; }
     document.body.appendChild(el); return el;
   }
+  /* (ROADMAP-COLLAPSE-POS · أ) مجموعُ تمرير ما يحوي العنصر — فيُحسب موضعُه في الصفحة لا في النافذة */
+  const pkScrollSum = el => { let s = 0; for (let e = el && el.parentElement; e; e = e.parentElement) s += e.scrollTop || 0; return s; };
   function pkIcExpand(id, k, post0) {
     const h0 = post0.getBoundingClientRect().height, before = {};
     pkIcRowH[id] = h0;
@@ -12423,7 +12425,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (rr) { const q = rr.getBoundingClientRect(); pkIcRowRe[id] = { xr: q.right - r0.right, y: q.top - r0.top }; }
       /* ومواضعُ الأيقونات في سطرها بالضبط (ليرجع إليها الطيُّ بلا قفزةٍ في آخره) */
       const m0 = post0.querySelector('.post-yt > .post-ytmain').getBoundingClientRect(), c0 = getComputedStyle(post0);
-      pkIcRowM[id] = { mt: parseFloat(c0.marginTop) || 0, mb: parseFloat(c0.marginBottom) || 0, top: r0.top };   /* وهوامشُه وموضعُه (الإطارُ يبدأ أعلى منه بقدر فرق الهوامش، ومحتواه في موضعه) */
+      pkIcRowM[id] = { mt: parseFloat(c0.marginTop) || 0, mb: parseFloat(c0.marginBottom) || 0, top: r0.top, sy: pkScrollSum(post0) };   /* وهوامشُه وموضعُه (الإطارُ يبدأ أعلى منه بقدر فرق الهوامش، ومحتواه في موضعه) */
       const tt0 = post0.querySelector('.x3-pkhd > .x3-pkttl');
       pkIcRowTtl[id] = tt0 ? (() => { const q = tt0.getBoundingClientRect(); return { x: q.left - m0.left, xr: q.right - m0.right, r: q }; })() : null;   /* وموضعُ العنوان (تفسح له الأيقوناتُ في سطره) */
       { const g0 = post0.querySelector('.pk-icrow > .pk-icgo');   /* و«ابدأ بـ»: موضعُها وهيئتُها (تغيب عند الاتّساع وتعود في آخر الطيّ) */
@@ -12450,7 +12452,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     { const art = (pkIcPost(id) || document).querySelector('.x3-pkhd > .x3-art'), sh = pkIcRowArtSh[id];
       if (art && sh) art.animate([{ boxShadow: sh }, { boxShadow: getComputedStyle(art).boxShadow }], { duration: 260 * (window.__pkfxSlow || 1), easing: 'ease-out' }); }
     const fp = pkIcPost(id);
-    if (fp && pkIcRowM[id]) pkIcRowM[id].dT = pkIcRowM[id].top - fp.getBoundingClientRect().top;
+    /* (ROADMAP-COLLAPSE-POS · أ) فرقُ الهوامش وحدَه: بإحداثيّات الصفحة — كان بإحداثيّات النافذة فدخل فيه ما حرّكه المتصفّحُ من التمرير
+       حين اتّسع الصفّ (تثبيتُ التمرير)، فصار مئاتِ البكسلات: والإغلاقُ بعد أيّ تمريرٍ يُنزل الأيقوناتِ بقدره (قِيس ‎582px‎) */
+    if (fp && pkIcRowM[id]) pkIcRowM[id].dT = (pkIcRowM[id].top + (pkIcRowM[id].sy || 0)) - (fp.getBoundingClientRect().top + pkScrollSum(fp));
     if (!fp || bkReduce()) return;
     cxHdMeasure(); pkBandFit(fp); fp.pkBlkHold = true;
     fp.classList.add('pk--chrome0');   /* قوسُ الزاوية وشريطا التمرير يظهران بعد اكتمال المساحة (طلبُ صاحب الموقع) */
@@ -12565,7 +12569,18 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     fp.classList.add('pk--chromeout');
     const below = []; for (let x = fp.nextElementSibling; x; x = x.nextElementSibling) { x.style.willChange = 'transform'; below.push(x); }
     const D = 540 * (window.__pkfxSlow || 1), ez = 'cubic-bezier(.4, .1, .2, 1)', an = [];
-    const fr = fp.getBoundingClientRect(), h1 = fr.height;
+    /* (ROADMAP-COLLAPSE-POS · ب) الترويسةُ مرفوعةٌ (‎pk--hdup‎): كانت تبقى مخفيّةً خلف الحدّ طوالَ الإغلاق ثمّ تظهر فجأة، والعنوانُ
+       والإعجابُ مُزاحان ‎42px‎ فتُحسب حركتُهما منه. فتُنزع قبل القياس (فيُقاس الوضعُ الحقيقيّ) وتنزل بمنحنى الإغلاق نفسِه: المحتوى
+       من ‎−hdh‎، وما أُزيح أفقًا من موضعه المرفوع. والقامةُ تبدأ من المرئيّة (المطويّة) */
+    const hUp = fp.classList.contains('pk--hdup'), h1 = fp.getBoundingClientRect().height;
+    const upYt = hUp ? fp.querySelector(':scope > .post-yt') : null, upH = hUp ? parseFloat(getComputedStyle(fp).getPropertyValue('--hdh')) || 0 : 0;
+    const upEls = hUp ? [...fp.querySelectorAll(':scope > .post-yt > .post-av--yt, :scope > .post-yt > .post-ytmain > :is(.post-ytmeta, .x3-pkhd, .post-react)')].map(x => [x, x.getBoundingClientRect().left]) : [];
+    if (hUp) { fp.classList.remove('pk--hdup', 'pk--hdanim'); cxHdUp = false; }
+    cxFtDn = false;
+    if (upYt && upH) an.push(upYt.animate([{ marginTop: -upH + 'px' }, { marginTop: '0px' }], { duration: D, delay: D * .05, easing: ez, fill: 'backwards' }));
+    upEls.forEach(([x, l0]) => { const dx = l0 - x.getBoundingClientRect().left; if (Math.abs(dx) > .5) an.push(x.animate([{ translate: dx + 'px 0' }, { translate: '0 0' }], { duration: D, delay: D * .05, easing: ez, fill: 'backwards' })); });
+    { const av = fp.querySelector(':scope > .post-yt > .post-av--yt'); if (hUp && av) an.push(av.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }], { duration: D, delay: D * .05, easing: 'ease-out', fill: 'backwards' })); }
+    const fr = fp.getBoundingClientRect();
     /* قامةُ الصفّ الضيّق: ترويستُه وسطرُ أيقوناته وإعجابُه (كما في الصفّ) */
     const hd = fp.querySelector('.post-yt > .post-ytmain > .x3-pkhd');
     const h0 = pkIcRowH[id] || (hd ? hd.getBoundingClientRect().bottom - fr.top + 30 : 90);
@@ -12703,12 +12718,26 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (mv !== el && inRow) pkSvgStrokeAnim(mv.querySelector('svg'), pkSvgStrokePx(inRow.querySelector('svg')), sc, { duration: D, delay: D * .05, easing: ez, fill: 'forwards' }, an, 1);
     });
     /* والنسخةُ الطائرة ثابتةٌ في النافذة: إن تحرّكت المساهمةُ (يتقلّص ما تحت التمرير فيُقصَر مداه) تتبعها */
-    let live = true;
+    let live = true, lastD = 0;
     flies.push(...pcFl);
-    if (flies.length) { const y0 = fr.top; const follow = () => { if (!live) return; const d = fp.getBoundingClientRect().top - y0; flies.forEach(x => { x.style.translate = `0px ${d}px`; }); requestAnimationFrame(follow); }; requestAnimationFrame(follow); }
+    { const y0 = fr.top; const follow = () => { if (!live) return; const d = lastD = fp.getBoundingClientRect().top - y0; flies.forEach(x => { x.style.translate = `0px ${d}px`; }); requestAnimationFrame(follow); }; requestAnimationFrame(follow); }
+    /* (ROADMAP-COLLAPSE-POS · ج) مواضعُ الهبوط المتوقَّعة لأزرار الصفّ — تُقارَن بعد الرسم */
+    const land = {}; PK_IC_KEYS.forEach((q, i) => { if (at[q]) land[q] = slot(i); });
+    const landFix = () => {
+      const np = pkIcPost(id); if (!np) return;
+      let worst = 0;
+      np.querySelectorAll('.pk-icrow [data-pkic]').forEach(b => {
+        const L = land[b.dataset.pkic]; if (!L || !b.offsetParent) return;
+        const r = b.getBoundingClientRect(), dx = L.left - r.left, dy = L.top + lastD - r.top;
+        worst = Math.max(worst, Math.abs(dx), Math.abs(dy));
+        /* هبطت بعيدًا عن موضعها الحقيقيّ: تنزلق إليه بدل أن تقفز */
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) b.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 160 * (window.__pkfxSlow || 1), easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      });
+      (window.__pkMiss = window.__pkMiss || []).push(Math.round(worst));   /* (للقياس: أكبرُ فرقٍ في كلّ إغلاق) */
+    };
     /* وإعادةُ رسم القسم بعد أن يُرسم إطارُ الوصول نفسُه — كانت في إطاره فتوقفه ‎~120ms‎ لحظةَ الهبوط (والصورةُ الأخيرةُ ثابتةٌ بـ‎fill‎ حتى تُبدَّل) */
     Promise.all(an.map(x => x.finished.catch(() => {}))).then(() => { live = false;
-      requestAnimationFrame(() => { const mc = new MessageChannel(); mc.port1.onmessage = () => { below.forEach(x => { x.style.willChange = ''; }); done(); flies.forEach(x => x.remove()); }; mc.port2.postMessage(0); });
+      requestAnimationFrame(() => { const mc = new MessageChannel(); mc.port1.onmessage = () => { below.forEach(x => { x.style.willChange = ''; }); done(); flies.forEach(x => x.remove()); try { landFix(); } catch (e) {} }; mc.port2.postMessage(0); });
  });
   }
   function pkIcToggle(post, k) {
