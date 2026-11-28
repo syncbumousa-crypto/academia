@@ -11214,6 +11214,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const t = setTimeout(rel, 4000);   /* (أمانٌ: لا يبقى موقوفًا إن انقطعت الحركة) */
     return rel;
   }
+  /* (طلبُ صاحب الموقع: «بنهاية توسع او تضيق مساحة المصادر … فيه قفزة تحصل بالكتاب») حاشيةُ المصادر السفلى ومسرحُ الكتاب فيها يتبدّلان
+     بقاعدةٍ تُعرف بجيرانها (‎.pk-src--book:has(~ .kt-view, ~ .pk-bank)‎: ‎14px‎ ولا يمتدّ المسرحُ في التذييل؛ ووحدَها ‎40px‎ ويمتدّ فيه ‎40‎) —
+     فكان المسرحُ يقصر ‎14px‎ دفعةً لحظةَ يُرسم الملخّص، ويطول ‎14px‎ دفعةً لحظةَ يُرفع (قِيس: ‎448 → 462‎ بعد آخر الخروج) فيكبر الكتابُ
+     وينزاح في إطارٍ واحد. فيُقاس ما بين قاع المساحة وقاع مسرحها قبل التبدّل وبعده، ويُحرَّك الفرقُ بالحاشية مع الحركة نفسِها */
+  /* (والكتابُ يُنقل إلى وعائه الجديد بعد الرسم — فلا مسرحَ يُقاس ساعتَها: الفرقُ من الحاشية وامتداد المسرح نفسَيهما) */
+  const pkStInCss = src => { if (!src || !src.classList.contains('pk-src--book')) return null; const cs = getComputedStyle(src); return (parseFloat(cs.paddingBottom) || 0) - (parseFloat(cs.getPropertyValue('--bk-foot')) || 0); };
+  const pkStIn = src => { const st = src && src.querySelector('.cbk-stage'); return st && st.offsetParent ? src.getBoundingClientRect().bottom - st.getBoundingClientRect().bottom : null; };
   function pkMidFx(id, btn, commit) {
     const post0 = btn.closest('.post'), sp0 = post0 && post0.querySelector('.post-ytmain > .pk-split');
     const closing = !pkMidOff[id];
@@ -11235,6 +11242,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const cardH0 = post0.getBoundingClientRect().height;
       /* (طلبُ صاحب الموقع: «الاقي الايقونة وراها فجأة … ينبغي تظهر بديناميكية») موضعُ أيقونة الملخّص في فجوتها قبل الدخول — منه تطير */
       const icFrom = closing ? null : (x => x && x.offsetParent ? x.getBoundingClientRect() : null)(post0.querySelector('.pk-icrow [data-pkic="mid"]'));
+      const stIn0 = closing ? null : pkStInCss(sp0.querySelector(':scope > .pk-src'));
       const preN = closing || bkReduce() ? null : (st => st ? { l: st.l && st.l.to === 1 ? st.l.k : null, r: st.r && st.r.to === 1 ? st.r.k : null } : null)(pkNotchSt[post0.dataset.ck || post0.dataset.pkicid || post0.dataset.pi || 'x']);
       commit();
       if (post0.pkClsAn) { post0.pkClsAn.forEach(x => { try { x.cancel(); } catch (e) {} }); post0.pkClsAn = null; [kv0, ...sp0.children].forEach(x => { if (x && x.style) { x.style.boxSizing = ''; if (x === kv0) x.style.overflow = ''; } }); }
@@ -11263,6 +11271,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
          من الصفحة تبدا تنرسم وتكتمل») الفجوةُ تُعرف بجهتها: بأوّل رسمةٍ صار الملخّصُ صاحبَ الزاوية فانتقلت إليه، وزاويةُ الجار مصمتةٌ
          وحافّتُه لم تتحرّك بعد. فالزاويةُ التي صارت للملخّص تُمسك (‎pkNchHold‎: بلا فجوة، وأيقونتُها في مكانها)، وفجوةُ الجار تبقى
          كاملةً ما دامت حافّتُه قبل منتصف القسمة ثمّ تلتئم حتى تبلغ موضعَها (‎pkNchX‎ كلَّ إطار — كالإغلاق) */
+      if (!closing && book && stIn0 != null) {
+        const n1 = pkStInCss(book), d = n1 == null ? 0 : n1 - stIn0;
+        if (Math.abs(d) > .5) { const pb = parseFloat(getComputedStyle(book).paddingBottom) || 0; an.push(book.animate([{ paddingBottom: Math.max(0, pb - d) + 'px' }, { paddingBottom: pb + 'px' }], { duration: D, easing: ez })); }
+      }
       let nOpen = null; const nid = post.dataset.ck || post.dataset.pkicid || post.dataset.pi || 'x';
       if (!closing && kv && preN) {
         const kids = [book, bank, kv].filter(Boolean).map(el => ({ el, r: el.getBoundingClientRect() })).filter(x => x.r.width || x.el === kv);
@@ -11385,12 +11397,18 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const hCur = parseFloat(sp0.style.getPropertyValue('--pk-h')) || 0, hasH = sp0.classList.contains('pk-split--h');
     /* المواضعُ الأخيرة: العمودُ والشريطُ مخفيّان وقسمةٌ بلا ملخّص — ثمّ يُعاد كلُّ شيءٍ كما كان قبل أيّ رسم */
     const hid = [kv0, ...heads], was = hid.map(x => x.style.display), noMid = sp0.classList.contains('no-mid');
-    hid.forEach(x => { x.style.display = 'none'; }); sp0.classList.add('no-mid');
+    const srcB = sp0.querySelector(':scope > .pk-src'), stInC = pkStIn(srcB);
+    hid.forEach(x => { x.style.display = 'none'; }); sp0.classList.add('no-mid'); kv0.classList.remove('kt-view');
+    const stInF = pkStIn(srcB);
     const fin = { top: R(sp0).top, w: sides.map(x => R(x).width), card: R(post0).height, h: hasH ? pkSrcHCalc(post0) : null };
     const stB = (() => { const v = sp0.querySelector(':scope > .pk-src .pk-src__view'), b = Object.values(pkSrcBk).find(x => x && x.view === v && x.gl && !x.scroll && x.stage);
       return b ? { b, w: b.stage.clientWidth, h: b.stage.clientHeight } : null; })();
-    hid.forEach((x, i) => { x.style.display = was[i]; }); if (!noMid) sp0.classList.remove('no-mid');
+    kv0.classList.add('kt-view'); hid.forEach((x, i) => { x.style.display = was[i]; }); if (!noMid) sp0.classList.remove('no-mid');
     const dH = fin.h && hCur ? fin.h - hCur : 0;
+    if (srcB && stInC != null && stInF != null && Math.abs(stInF - stInC) > .5 && !bkReduce()) {
+      const pb = parseFloat(getComputedStyle(srcB).paddingBottom) || 0;
+      an.push(srcB.animate([{ paddingBottom: pb + 'px' }, { paddingBottom: Math.max(0, pb + stInF - stInC) + 'px' }], { duration: PKFX.IN * .85 * (window.__pkfxSlow || 1), easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' }));
+    }
     if (fin.h && hCur) pkSrcH[id] = fin.h;
     /* (ROADMAP-MID-OPEN ١) الكتابُ يكبر في الخروج: يُرسم الآن بمقاسه الأخير (المسرحُ مثبَّتٌ عليه لحظةً) ثمّ يعود المسرحُ فتُصغَّر صورتُه
        إليه وتكبر معه — حادّةً لا مكبَّرةً من صغيرة، ولا إعادةَ للوحة في أثناء الحركة */
