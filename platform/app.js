@@ -29776,12 +29776,41 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* ===== الكتابُ مغلقٌ على الطاولة وتُبدَّل الطريقة (طلبُ صاحب الموقع) =====
      كان يُبنى المحرّكُ الآخرُ مغلقًا مكانه ويذوب فوقه في ‎160ms‎ — والمحرّكان لا يبنيان الكتابَ المغلقَ بشكلٍ واحد (أرضُ الصفحة الواحدة
      أعمق) فيقفز الظلّ. فالآن لا يُبدَّل وهو مغلق: يرتفع وينفتح بمحرّكه، ثمّ التبدُّلُ نفسُه وهو مفتوح:
-     · صفحتان ← صفحة: لا يستقرّ الغلافُ على اليمين — قبل أن يستقرّ يبدأ الطيّ فيكمل إلى ما وراء الكتاب (‎BK_OPEN_FOLD‎ من تقلّبه)؛
+     · صفحتان ← صفحة: بالتسليم فوق الطاولة (‎bk2SwitchLift‎ أدناه)؛
      · صفحة ← صفحتان: ينفتح بطريقة الصفحة (الغلافُ وراءه)، ثمّ تنبسط الثانيةُ من ورائه ويستقرّ على صفحتين.
      وما طُلب في أثنائه (‎mxWant‎) يُنفَّذ بعده؛ وإن تعثّر الانفتاحُ (‎3s‎) فالتبديلُ القديم */
-  const BK_OPEN_FOLD = .35;
+  /* ===== (ROADMAP-BOOK-CLOSED-SWITCH · المرحلة ١) صفحتان ← صفحة مغلقًا: التسليمُ فوق الطاولة =====
+     كان ينفتح بمحرّك الصفحتين (الكاميرا تتّسع لصفحتين والكتابُ يُزاح) ثمّ يُطوى من منتصف تقلّب الغلاف — فقفزت الصفحةُ ‎18px‎ عند بدء
+     الطيّ وسافرت ‎90 → 61 → 90‎ (قِيس إطارًا إطارًا). والمحرّكان يرسمان الكتابَ في وضع القراءة مغلقًا في الموضع نفسِه بالضبط،
+     ومحرّكُ الصفحة ينفتح من هناك بطريقته: الغلافُ إلى ما وراء الكتاب والصفحةُ ثابتةٌ والكاميرا ساكنة. فيرتفع محرّكُ الصفحتين ولا
+     ينفتح (‎lift‎)، ويُسلَّم هناك إلى محرّك الصفحة (‎lifted‎)، فيفتح غلافَه (‎openCover‎) */
+  function bk2SwitchLift(b) {
+    const g = b.gl;
+    b.mx = true; b.mxWant = null; b.mxGoal = true; b.stage.classList.add('is-mx');
+    if (bkTLSel && b.stage.contains(bkTLSel.d)) bkTLClear();
+    bkTLHide(b);
+    let over = false;
+    const bail = () => { if (over) return; over = true; b.mx = false; b.mxWant = null; bk2SwitchNow(b, true); };
+    const bt = setTimeout(bail, 3000);   /* (ولا يبقى إن تعثّر الارتفاع) */
+    /* انفتح غلافُ المحرّك (صفحةً أو صفحتين): نهايةُ التبدّل */
+    const opened = (ng, t1) => {
+      if (b.gl !== ng || ng.dead) { b.mx = false; return; }
+      if ((ng.A >= 1 && !ng.sheets[0].anim && ng.sheets[0].p >= .98) || performance.now() - t1 > 2500) return bk2MxEnd(b);
+      requestAnimationFrame(() => opened(ng, t1));
+    };
+    g.lift().then(ok => {
+      if (over) return; over = true; clearTimeout(bt);
+      if (!ok || b.gl !== g || g.dead) { b.mx = false; b.stage.classList.remove('is-mx'); return; }
+      const w = b.mxWant; b.mxWant = null;
+      /* عدل عنها في أثناء الارتفاع: يبقى صفحتين وينفتح كعادته */
+      if (w === false) { g.openCover(1); return opened(g, performance.now()); }
+      b.one = b.single = true;
+      bk2Swap(b, g, null, { lifted: true }).then(ng => { ng.openCover(1); opened(ng, performance.now()); });
+    });
+  }
   function bk2SwitchOpen(b, one) {
     const g = b.gl;
+    if (one && !g.one && g.lift) return bk2SwitchLift(b);
     b.mx = true; b.mxWant = null; b.mxGoal = one;
     if (bkTLSel && b.stage.contains(bkTLSel.d)) bkTLClear();
     bkTLHide(b);
@@ -29797,8 +29826,6 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const tick = () => {
       if (b.gl !== g || g.dead || !b.view.isConnected) { b.mx = false; return; }
       if (performance.now() - t0 > 3000) { b.mx = false; b.mxWant = null; bk2SwitchNow(b, one); return; }
-      /* صفحتان ← صفحة: الغلافُ (الورقةُ الأولى) تجاوز ‎BK_OPEN_FOLD‎ من تقلّبه — والطيُّ يكمله إلى الوراء */
-      if (!g.one && g.A >= 1 && !g.onTable && g.sheets[0].p >= BK_OPEN_FOLD) return go();
       /* صفحة ← صفحتان: انفتح وسكن */
       if (g.one && g.A >= 1 && !g.onTable && g.sheets[0].p >= .95) return go();
       requestAnimationFrame(tick);
@@ -29830,7 +29857,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      كما في التحوّل إلى الصفحات المتتالية: لوحةُ المحرّك القديم الحيّةُ نفسُها هي الغطاء (لا لقطةٌ تُنسخ من كرت الشاشة فتؤخّر
      كلَّ شيء)، والجديدُ يُبنى بما رُسم من الصفحات (‎fastTex‎) وينتظر صفحاتِ موضع القارئ وحدها (‎near‎)، والبعيدةُ تُرسم بعده،
      ثمّ تُطلب الدقّة */
-  function bk2Swap(b, old, morph) {
+  function bk2Swap(b, old, morph, more) {
     return new Promise(res => {
       let sh = null, kill = null;
       /* (ROADMAP-BOOK-ONE-TWO · المرحلة ٢) رسّامٌ واحدٌ لكلّ كتاب: الجديدُ يرث رسّامَ القديم ولوحتَه، فالغطاءُ لقطةٌ من القديم
@@ -29859,7 +29886,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const sharp = () => { if (!b.fastTex) return; b.fastTex = false; const op = b.texOpen; b.texGate = b.texOpen = null; if (op) op(); try { b.gl && !b.gl.dead && b.gl.refreshTex && b.gl.refreshTex(); } catch (e) {} };
       setTimeout(sharp, 4000);
       bk2Engine(b, {
-        quiet: true, warm: true, near: true, chunk: true, morph: morph || undefined, renderer: rd || undefined, texSeed: seed || undefined,
+        quiet: true, warm: true, near: true, chunk: true, morph: morph || undefined, renderer: rd || undefined, texSeed: seed || undefined, ...(more || {}),
         onReady: ng => {
           bkSwLog(b, 'ready');
           ng.el.style.opacity = '';
@@ -31476,7 +31503,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const dgT = bkDiagOn() ? {} : null;
       const cfgB = {
         diag: dgT ? (n, ms) => { dgT[n] = ms; if (n === 'compileAsync') bkSwLog(b, 'build', { steps: dgT }); } : undefined,
-        renderer: o.renderer, texSeed: o.texSeed,
+        renderer: o.renderer, texSeed: o.texSeed, lifted: !!o.lifted,
         n: b.n, ar: b.ar, A: o.A != null ? o.A : bk2A(b), cover: b.cover, theme: b.dark ? 'dark' : 'light', one: o.one != null ? o.one : b.one, morph: o.morph, skip: bkSk(b), frame: BK_FR,
         rest: true,   /* المغلقُ على الطاولة: نقرُه يرفعه ويفتحه، والرجوعُ إلى الغلاف يُنزله (طلبُ صاحب الموقع) */
         cursor: bkCursor,
