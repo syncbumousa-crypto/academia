@@ -29743,6 +29743,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   function bk2Switch(b, one) {
     bkSwLog(b, 'switch:start', { to: one ? 'one' : 'two' });
     const g = b.gl;
+    if (g && !g.dead && g.morph && g.open && g.sheets && b.closed && !bkReduce() && b.stage.clientWidth) return bk2SwitchOpen(b, one);
     if (!g || g.dead || !g.morph || b.closed || bkReduce() || !b.stage.clientWidth) return bk2SwitchNow(b, one);
     b.mx = true; b.mxWant = null; b.mxGoal = one;
     b.stage.classList.add('is-mx');   /* رقمُ الصفحات يغيب والكتابُ يتبدّل، ويعود فوقه في مكانه الجديد */
@@ -29754,7 +29755,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       /* والفتحةُ التي انفتحت من صفحةٍ ولم تُقلَّب بعدُ تعود إلى تلك الصفحة نفسِها */
       const A = g.A, d = bkSk(b), bk = b.mxBack, side = bk && bk.A === A && A > 1 ? bk.side : 2 * A - 1 <= b.n - d ? 'L' : 'R';
       b.mxTo = true;
-      g.morph(side, 1, BK_MX, bkMxH(b)).then(() => {
+      const ez = b.mxEase; b.mxEase = null;
+      g.morph(side, 1, BK_MX, bkMxH(b), ez).then(() => {
         b.one = b.single = true; b.pos = d + (side === 'L' ? 2 * A - 1 : 2 * (A - 1));
         bk2Swap(b, g, null).then(fin);
       });
@@ -29764,11 +29766,44 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       b.mxTo = true;   /* القامةُ تبقى حتى يبدأ الانفتاح */
       b.mxBack = { A, side };
       b.one = b.single = false; b.pos = d + 2 * (A - 1);
+      const ez = b.mxEase; b.mxEase = null;
       bk2Swap(b, g, side).then(ng => {
         b.mxTo = false;
-        return ng.morph(side, 0, BK_MX, bkMxH(b));
+        return ng.morph(side, 0, BK_MX, bkMxH(b), ez);
       }).then(fin);
     }
+  }
+  /* ===== الكتابُ مغلقٌ على الطاولة وتُبدَّل الطريقة (طلبُ صاحب الموقع) =====
+     كان يُبنى المحرّكُ الآخرُ مغلقًا مكانه ويذوب فوقه في ‎160ms‎ — والمحرّكان لا يبنيان الكتابَ المغلقَ بشكلٍ واحد (أرضُ الصفحة الواحدة
+     أعمق) فيقفز الظلّ. فالآن لا يُبدَّل وهو مغلق: يرتفع وينفتح بمحرّكه، ثمّ التبدُّلُ نفسُه وهو مفتوح:
+     · صفحتان ← صفحة: لا يستقرّ الغلافُ على اليمين — قبل أن يستقرّ يبدأ الطيّ فيكمل إلى ما وراء الكتاب (‎BK_OPEN_FOLD‎ من تقلّبه)؛
+     · صفحة ← صفحتان: ينفتح بطريقة الصفحة (الغلافُ وراءه)، ثمّ تنبسط الثانيةُ من ورائه ويستقرّ على صفحتين.
+     وما طُلب في أثنائه (‎mxWant‎) يُنفَّذ بعده؛ وإن تعثّر الانفتاحُ (‎3s‎) فالتبديلُ القديم */
+  const BK_OPEN_FOLD = .35;
+  function bk2SwitchOpen(b, one) {
+    const g = b.gl;
+    b.mx = true; b.mxWant = null; b.mxGoal = one;
+    if (bkTLSel && b.stage.contains(bkTLSel.d)) bkTLClear();
+    bkTLHide(b);
+    g.open();
+    const t0 = performance.now();
+    const go = () => {
+      const w = b.mxWant, to = w != null ? w : one;
+      b.mx = false; b.mxWant = null; b.mxTo = null;
+      b.closed = false;
+      b.mxEase = k => 1 - (1 - k) * (1 - k);   /* (الطيُّ يبدأ بسرعة الغلاف: لا يتباطأ ثمّ ينطلق — يُستهلك مرّةً) */
+      if (to !== !!b.one) bk2Switch(b, to); else { b.mxEase = null; bk2MxEnd(b); }
+    };
+    const tick = () => {
+      if (b.gl !== g || g.dead || !b.view.isConnected) { b.mx = false; return; }
+      if (performance.now() - t0 > 3000) { b.mx = false; b.mxWant = null; bk2SwitchNow(b, one); return; }
+      /* صفحتان ← صفحة: الغلافُ (الورقةُ الأولى) تجاوز ‎BK_OPEN_FOLD‎ من تقلّبه — والطيُّ يكمله إلى الوراء */
+      if (!g.one && g.A >= 1 && !g.onTable && g.sheets[0].p >= BK_OPEN_FOLD) return go();
+      /* صفحة ← صفحتان: انفتح وسكن */
+      if (g.one && g.A >= 1 && !g.onTable && g.sheets[0].p >= .95) return go();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
   /* نهايةُ التبدُّل (من صفحةٍ إلى صفحتين أو بالعكس، أو من الصفحات المتتالية): ما طُلب في أثنائه يُنفَّذ الآن */
   function bk2MxEnd(b) {
