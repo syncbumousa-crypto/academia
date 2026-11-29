@@ -17818,6 +17818,12 @@ html[data-theme="dark"] :is(.pk-act--book .pk-es--src, .pk-act--mid .pk-es--mid,
 #cm-body .pk--framepub .x3-pkhd { padding-inline-end: 28px; }
 /* والمتّسعةُ في موضعها: قوسُ التكبير على زاوية إطارها (حشوتُه ‎10 · 12‎ وحدُّه) لا خلف الصورة */
 #cm-body .pk--framepub > .pk-maxdock { position: absolute; top: 0; inset-inline: 0; height: 0; z-index: 6; }
+/* (طلبُ صاحب الموقع: «ايقونة التكبير ينبغي تكون مربوطة بصورة البروفايل ولما اضيق الترويسة تروح معه وتختفي»)
+   قوسُ التكبير يحتضن صورةَ البروفايل لكنّه على المربّع لا في رأسه، فكان يبقى في الزاوية والترويسةُ مطويّة. فيمضي مع الصورة نفسِها:
+   يصعد مع الرأس (‎−hdh‎) ويخفت كما تصعد الصورةُ وتخفت (موضعُها الأفقيُّ لا يتغيّر: قِيس) — بمدّة طيّ الرأس ومنحناه — ويعود معها */
+#cm-body .pk--framepub.pk--hdanim > .pk-maxdock { transition: transform .22s ease, opacity .18s ease, visibility .22s; }
+#cm-body .pk--framepub.pk--hdup > .pk-maxdock { transform: translateY(calc(-1 * var(--hdh, 0px))); opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { #cm-body .pk--framepub.pk--hdanim > .pk-maxdock { transition: none; } }
 #cm-body .pk--framepub .pk-max.pk-max--curve.pk-max--pubc { top: -1px; inset-inline-start: -1px; }   /* على حافّة الإطار نفسِها */
 /* تبديلُ طريقة العرض: الكتلةُ (اللوحُ نفسُه) ثابتة، والمحتوى الجديد وحدَه يدخل منزلقًا (طلبُ صاحب الموقع) */
 .pk-split.is-in > .kt-view, html[data-lang="en"] .pk-split.is-in > .kt-view { animation: none; }
@@ -18865,13 +18871,22 @@ html[data-lang="en"] #card-modal .cd-rz--tl { top: -8px; left: -8px; width: 11px
 .pk-split > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-track,
 .pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-track { background: transparent; margin-block: 18px; }
 .pk-split > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb,
-.pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb { background: rgba(44, 94, 101, .18); border: 0; border-radius: 99px; }
+.pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb { background: color-mix(in srgb, rgba(44, 94, 101, .18) calc(var(--pk-sbo) * 100%), transparent); border: 0; border-radius: 99px; }
 .pk-split > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb:hover,
-.pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb:hover { background: rgba(44, 94, 101, .32); }
+.pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, rgba(44, 94, 101, .32) calc(var(--pk-sbo) * 100%), transparent); }
 html[data-theme="dark"] .pk-split > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb,
-html[data-theme="dark"] .pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .16); }
+html[data-theme="dark"] .pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb { background: color-mix(in srgb, rgba(255, 255, 255, .16) calc(var(--pk-sbo) * 100%), transparent); }
 html[data-theme="dark"] .pk-split > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb:hover,
-html[data-theme="dark"] .pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .28); }
+html[data-theme="dark"] .pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, rgba(255, 255, 255, .28) calc(var(--pk-sbo) * 100%), transparent); }
+/* ===== ROADMAP-MID-SCROLLBAR (طلبُ صاحب الموقع: «يدخل الbar ويحركهم لليمين.. ينبغي مساحته محسوبه من قبل ودخوله يكون متلاشي بدون jump») =====
+   ١. مجرى الشريط محجوزٌ دائمًا في جدول الملخّص وبطائقه (ولو كانت المساحةُ مخفيّةَ الفيض في حركة دخولها): لا يضيق المحتوى ولا يُزاح
+      حين يظهر — وتُردّ ‎4px‎ من حشوة تلك الجهة فيبقى الملخّصُ الساكنُ بشكله.
+   ٢. ولونُ مقبضه بمقدارٍ ينتقل (‎--pk-sbo‎): مخفيٌّ في أثناء الدخول، ثمّ يتلاشى إلى الظهور في آخره — بشكله الرفيع نفسِه (‎scrollbar-color‎
+      المعياريُّ يتدرّج أيضًا لكنّه يُبطل ‎::-webkit-scrollbar‎ فيعود الشريطُ عريضًا بسهمين) */
+@property --pk-sbo { syntax: '<number>'; inherits: true; initial-value: 1; }
+#cm-body .post:not(.pk--max) .post-ytmain > .pk-split:not(.pk-split--none) > :is(.kt-view--table, .kt-view--cards) { scrollbar-gutter: stable; padding-inline-end: 10px; }
+.pk-split > .kt-view:not(.kt-view--tree) { transition: --pk-sbo .32s ease-out; }
+.pk-split > .kt-view.pk-sboff { --pk-sbo: 0; transition: none; }
 .pk-split > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-button,
 .pk--max .post-ytmain > .kt-view:not(.kt-view--tree)::-webkit-scrollbar-button { display: none; }
 /* في النشر لا زرّا تقليبٍ تحت الكتاب (طلبُ صاحب الموقع): التقليبُ من نصفَي مساحته كما في التحرير */
@@ -20024,8 +20039,11 @@ html[data-theme="dark"] .cx-lnw > .cx-lnall { border-inline-start-color: rgba(25
 .post > .pk-fsb > i::before { content: ''; position: absolute; inset: -2px 0 -8px; }   /* مَسكةٌ أعرض من خطّه الرفيع */
 /* المساحاتُ وهي تنفتح أو تنطوي أو تتحرّك: أشرطةُ تمريرها مخفيّة (تفيض لحظاتٍ والقامةُ تتحرّك، ثمّ لا داعي) */
 /* وأثناء حركة التبديل (‎pk--fxrun‎) يبقى الشريطُ في مكانه شفّافًا — حضورُه مثبَّتٌ (‎pkSbFreeze‎) فلا يتغيّر العرض */
-#cm-body.pk-sbhide .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src) { scrollbar-width: none; }
-#cm-body.pk-sbhide .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src)::-webkit-scrollbar { display: none; }
+#cm-body.pk-sbhide .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view--tree, .pk-src) { scrollbar-width: none; }
+#cm-body.pk-sbhide .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view--tree, .pk-src)::-webkit-scrollbar { display: none; }
+/* (ROADMAP-MID-SCROLLBAR) والملخّصُ (جدولُه وبطائقُه) يُخفى شريطُه بلونه لا بإزالته — إزالتُه كانت تُسقط مجراه فيضيق المحتوى ويُزاح ‎4px‎ حين
+   يعود (قِيس بعد ‎~1s‎ من الدخول): يبقى المجرى، ويتلاشى المقبضُ إلى الظهور حين يُرفع الصنف */
+#cm-body.pk-sbhide .pk-split > .kt-view:not(.kt-view--tree) { --pk-sbo: 0; transition: none; }
 /* و‎scrollbar-color‎ لفايرفوكس وحده: كروم إن رآها ترك الشريطَ الرفيعَ المرسوم (‎::-webkit-scrollbar‎) إلى شريطه العريض — فيتغيّر العرض */
 @supports not selector(::-webkit-scrollbar) { .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src) { scrollbar-color: transparent transparent; } }
 .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr)::-webkit-scrollbar-thumb,
@@ -20318,6 +20336,16 @@ html[data-theme="dark"] .cbk-scr::-webkit-scrollbar-thumb { background: rgba(255
    والصفحاتِ المتتالية المكبَّرة وحبّةِ التقريب وشريطَي التمرير — والقوسُ فوق رأسها */
 #cm-body .pk-split > .pk-src > .pk-blkh { z-index: 30; }
 #cm-body .pk-vdots.pk-varc.pk-varc--bk { z-index: 40; }
+/* ===== أيقونةُ زاوية المصادر لا تدخل مجرى قوسها (ROADMAP-SRC-ICON-ARC · الخيار ج — طلبُ صاحب الموقع) =====
+   كان حومُها يمتدّ ‎4px‎ (ظلٌّ ممتدّ) فيدخل مجرى القوس ~‎3px‎ من تحته وأكثرَ عند انحنائه. فتنزل ‎3px‎ ويمتدّ حومُها ‎2px‎:
+   ‎~2px‎ فراغٌ فوقها و‎~3px‎ يمينَها. للمساحة المفتوحة وحدها — الملخّصُ والبنكُ والسطرُ كما هي */
+#cm-body .post-ytmain > .pk-split > .pk-src:not(.pk-src--none) > .pk-blkh--book > .pk-blkh__ic { transform: translateY(1px); }
+#cm-body .pk--icx.pk--ic1 .post-ytmain > .pk-split > .pk-src:not(.pk-src--none) > .pk-blkh--book > .pk-blkh__ic:hover { box-shadow: 0 0 0 2px var(--u-hov, rgba(20, 35, 63, .07)); }
+/* وأيقونةُ زاوية الملخّص كذلك (طلبُ صاحب الموقع: «لم يتم حله لمساحة الملخص») — كانت على ‎(8, 4)‎ من صندوق قوسها فتلامس
+   مجراه حتى بلا حوم. وزاويتُها أضيقُ من زاوية المصادر: أوّلُ مجلّدٍ في شريط المجلّدات تحتها مباشرةً، فلا تنزل كثيرًا:
+   ‎3px‎ إلى تحت و‎2px‎ إلى الداخل، وحومُها داخل صندوقها (لا يمتدّ) — ‎~1.9px‎ فوقها و‎~2.9px‎ يمينَها */
+#cm-body .post-ytmain > .pk-blkh--mid:has(> .pk-varc--fan:not(.pk-varc--qt)) > .pk-blkh__ic { position: relative; inset-inline-start: 2px; transform: translateY(1px); }
+#cm-body .pk--icx.pk--ic1 .post-ytmain > .pk-blkh--mid:has(> .pk-varc--fan:not(.pk-varc--qt)) > .pk-blkh__ic:hover { box-shadow: none; }
 
 /* ===== شريطا الصفحات المتتالية عائمان فوق الورق (‎bkScrBars‎) — لا مجرى ولا حاشيةَ بلون المساحة يسارًا وتحت =====
    شريطُ المتصفّح يُخفى، والمقبضان كمقبضَي البنك: رفيعان ‎4px‎، يقفان ‎18px‎ عن طرفي المساحة، ويغمقان قليلًا عند المرور */
@@ -20523,6 +20551,11 @@ html[data-theme="dark"] .pk-prot__go { color: #7fc0c7; border-color: #7fc0c7; }
 #cm-body .pk-varc--fan:hover .pk-varc__m { stroke-width: unset; }
 #cm-body .pk-varc__vi { -webkit-tap-highlight-color: transparent; position: absolute; left: 0; top: 0; width: 24px; height: 24px; padding: 0; margin: 0; border: 0; border-radius: 99px; background: none; display: grid; place-items: center; color: rgba(20, 40, 46, .62); cursor: pointer; opacity: 0; pointer-events: none; transform-origin: 50% 50%; transition: color .15s; }
 #cm-body .pk-varc--fan.is-fanon .pk-varc__vi { pointer-events: auto; }
+/* (طلبُ صاحب الموقع: «اذا ضغطت بالقوس زر طريقة عرض الصفحتين، الموقع يجد تحتها كذلك خط تضييق الترويسة ويعتبرني ضغطته») —
+   المروحةُ المفتوحةُ تُرى شريطًا كاملًا لكنّها لا تلتقط إلّا خطوطَها وأزرارَها، فكانت بين ذلك فجواتٌ تمرّ منها الضغطةُ إلى خطّ الترويسة
+   تحتها (قِيس عند طرف زرّ الصفحتين). فزجاجُها (المقصوصُ على شكل الشريط) يلتقط ما دامت مفتوحة، ولكلّ زرٍّ هامشٌ ‎6px‎ حوله */
+#cm-body .pk-varc--fan.is-fanon .pk-varc__gl { pointer-events: auto; }
+#cm-body .pk-varc--fan.is-fanon .pk-varc__vi::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
 #cm-body .pk-varc__vi svg { width: 15px !important; height: 15px !important; opacity: 1; }
 #cm-body .pk-varc__vi:hover { color: rgba(20, 40, 46, .9); }
 #cm-body .pk-varc__vi.on { color: #a9852f; }
@@ -20678,8 +20711,7 @@ a.exp-fl:hover { text-decoration: underline; }
 /* المساهماتُ البعيدةُ عن النظر (‎cmFarWatch‎): لا تُرسم ولا يُحسب ما بداخلها، بقامتها المقيسة نفسِها */
 #cm-body > .post.cm-far { content-visibility: auto; }
 
-/* (اقتراح ٣+١ · ٣) المروحةُ المفتوحةُ تكبر حول الزاوية نفسِها فتخرج قليلًا عن حدّ مساحتها: يُرفع قصُّ المساحة ما دامت مفتوحة وحدَها
-   (القصُّ لازمٌ لحركة الانبساط والانطواء فقط، ولا تكون مروحةٌ مفتوحةً حينها) */
-#cm-body .pk-split > :is(.pk-src, .kt-view, .pk-bank):has(.pk-varc--fan.is-fan) { overflow: visible !important; position: relative; z-index: 30; }
-/* والمساهمةُ نفسُها تقصّ ما خرج عن حدّها (الزاويةُ على ‎~13px‎ منه): يُرفع قصُّها كذلك ما دامت مروحةٌ فيها مفتوحة */
-#cm-body .post.pk:has(.pk-varc--fan.is-fan) { overflow: visible !important; }
+/* (ROADMAP-FAN-CLIP · المرحلة ٢) المروحةُ المفتوحةُ طبقةٌ ثابتة (‎pkFanFloat‎) تخرج وحدَها من قصّ المساحة والمربّع — فلا يُرفع أيُّ قصّ.
+   كان يُرفع عن الحاويتين ما دامت مفتوحة، ففاض كلُّ ما يعتمد عليه: خطُّ الترويسة إلى حافّة اللوحة، والترويسةُ المرفوعةُ فوق المربّع
+   («التداخل الغريب»)، وشريطُ المجلدات وزخارفُ الترويسة. ويبقى للمساحة طبقتُها فوق جاراتها ما دامت مروحتُها مفتوحة */
+#cm-body .pk-split > :is(.pk-src, .kt-view, .pk-bank):has(.pk-varc--fan.is-fan) { position: relative; z-index: 30; }

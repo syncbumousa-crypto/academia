@@ -141,6 +141,9 @@ function* book2Steps(THREE, host, cfg) {
   /* ‏‎cfg.one‎: صفحةٌ واحدةٌ أمامك — كلُّ صفحةٍ ورقةٌ وحدها (ظهرُها ورقٌ يشفّ عن وجهها كالمطبوع على وجهٍ واحد)،
      والمقلَّبةُ تُطوى حول الكعب إلى ما وراء الكتاب. ‏‎A‎ فيه رقمُ الصفحة الظاهرة (‎0‎ الغلاف) */
   const ONE = !!cfg.one;
+  /* (ROADMAP-BOOK-CLOSED-SWITCH · المرحلة ٢) ‏‎cfg.paused‎: يُبنى بالرسّام نفسِه ومحرّكٌ آخرُ يرسم — فلا يرسم هو ولا يستمع ولا يمسح
+     اللوحة (لا ‎setSize‎ ولا ‎setPixelRatio‎ والمقاسُ هو هو)، وصورُه تُرفع بين إطارات الآخر (‎initTexture‎)، حتى يُبدأ (‎start‎) */
+  const PAUSED = !!cfg.paused; let started = !PAUSED, pumpT = 0;
   /* (ROADMAP-BOOK-ONE-TWO · المرحلة ٠) علاماتُ زمنٍ في البناء — لا تعمل إلّا والتشخيصُ مطلوب (‎cfg.diag‎) */
   const DG = typeof cfg.diag === 'function' ? cfg.diag : null, dg0 = DG ? performance.now() : 0, dg = n => { if (DG) DG(n, Math.round(performance.now() - dg0)); };
   /* ‏‎cfg.skip‎: الغلافُ صفحةُ الملفّ الأولى نفسُها — فالكتابُ من داخله يبدأ بالثانية (لا تتكرّر). ‏‎N‎ ما في الكتاب من صفحات،
@@ -158,7 +161,8 @@ function* book2Steps(THREE, host, cfg) {
      ‏‎cfg.rest‎: الكتابُ المغلقُ موضوعٌ على طاولةٍ تُرى من جانبٍ مائل، بسُمكه وحوافّ أوراقه وظلّه. نقرُه يرفعه وتدور الكاميرا
      فوقه وينفتح غلافُه — والعودةُ إلى الغلاف تُنزله إليها. ‏‎tv‎ ‎0‎ الطاولة و‎1‎ القراءة (الكاميرا فوق الكتاب كما كانت)،
      وكلُّ ما بينهما مزيجٌ من الوضعين فلا يتبدّل شيءٌ بآخر */
-  let tv = cfg.rest && A === 0 ? 0 : 1;
+  /* (ROADMAP-BOOK-CLOSED-SWITCH · المرحلة ١) ‏‎cfg.lifted‎: يبدأ فوق الطاولة مغلقًا — حيث سلّمه محرّكٌ آخرُ ارتفع (‎lift‎) */
+  let tv = cfg.rest && A === 0 && !cfg.lifted ? 0 : 1;
   let ta = null, tRise = 0, tHov = 0, tHovT = 0, tAfter = false;
   /* وفي الصفحة الواحدة كلُّ صفحةٍ ورقة: نصفُ السماكة، فلا يتضاعف سُمكُ الكتاب */
   const STACK = ONE ? 0.0008 : 0.0016;
@@ -167,7 +171,7 @@ function* book2Steps(THREE, host, cfg) {
   const renderer = cfg.renderer || new THREE.WebGLRenderer({ antialias: true, alpha: true });
   /* لا يُسأل المشغّلُ عن أخطاء المظلّلات بعد بنائها: السؤالُ يُوقف الصفحةَ حتى ينتهي البناء (نصفُ زمن أوّل رسمة) — والمظلّلاتُ ثابتةٌ مجرَّبة */
   renderer.debug.checkShaderErrors = false;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  { const pr0 = Math.min(devicePixelRatio || 1, 2); if (renderer.getPixelRatio() !== pr0) renderer.setPixelRatio(pr0); }   /* (تغييرُه يمسح اللوحةَ المشتركة) */
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -255,9 +259,13 @@ function* book2Steps(THREE, host, cfg) {
     for (const s of sheets) if (Math.abs(s.i + 0.5 - A) < 1.5 && (s.fm.map === t || s.bm.map === t)) return true;
     return false;
   }
+  /* (ROADMAP-BOOK-CLOSED-SWITCH · المرحلة ٤) في أثناء انفتاح الغلاف (‎openCover‎) لا يُرفع إلّا ما على الفتحة — وما وراء الكومة
+     (لا يُرى) بعد أن يستقرّ: كان رفعُه إطارًا ثقيلًا في الحركة نفسِها */
+  let upHold = false;
   function upPump() {
     if (!upList.length || dead) return false;
-    let bi = 0; for (let i = 0; i < upList.length; i++) if (upSeen(upList[i][0])) { bi = i; break; }
+    let bi = -1; for (let i = 0; i < upList.length; i++) if (upSeen(upList[i][0])) { bi = i; break; }
+    if (bi < 0) { if (upHold) return false; bi = 0; }
     const [t, cv, res] = upList.splice(bi, 1)[0];
     /* مقاسٌ آخر: مخزنُ الصورة في البطاقة ثابتُ المقاس، فيُحرَّر ليُبنى بالجديد (وإلّا بقيت القديمةُ ملصقةً في زاويتها) */
     if (t.image && (t.image.width !== cv.width || t.image.height !== cv.height)) t.dispose();
@@ -653,18 +661,24 @@ function* book2Steps(THREE, host, cfg) {
   for (const x of [-WB, SPB]) for (const y of [-HB / 2, HB / 2]) for (const z of [0, TH + 2 * BT]) tCorners.push(new THREE.Vector3(x + W / 2, y, z));
   const smooth = t => t * t * (3 - 2 * t);
   /* الطاولةُ بكاملها في الإطار: تُسقَط زوايا الكتاب على اتّجاه الكاميرا، فيُختار البعدُ الذي يسعها والمركزُ الذي يوسّطها */
+  /* (طلبُ صاحب الموقع: «الكتاب المركون شكله نفسه يتغير لما يكبر ولما يتصغر») كان البعدُ يُختار ليسع الكتابَ عرضًا وقامةً — فإذا ضاقت
+     المساحةُ غلب العرضُ فابتعدت الكاميرا، وتغيّر المنظورُ (أهدأ بعيدًا وأحدُّ قريبًا): شكلُ الكتاب نفسُه لا حجمُه وحده. فالبعدُ من القامة
+     وحدها (ثابتٌ لا يتعلّق بالمساحة: المنظورُ واحد)، وإن لم يسعه العرضُ اتّسعت العدسةُ بقدره (‎restK‎) — تكبيرٌ وتصغيرٌ كالصورة، لا تحريك */
+  let restK = 1;
   function restPose(q) {
     const qi = q.clone().invert(), tn = Math.tan(camera.fov * Math.PI / 360), asp = cw / ch;
     tRest.set(0, 0, TH / 2);
-    let d = 0;
+    let d = 0, k = 1;
     for (let it = 0; it < 2; it++) {
       d = 0;
       const cs = tCorners.map(p => v3.copy(p).sub(tRest).applyQuaternion(qi).clone());
-      for (const c of cs) d = Math.max(d, c.z + Math.abs(c.x) * RM / (tn * asp), c.z + Math.abs(c.y) * RM / tn);
+      for (const c of cs) d = Math.max(d, c.z + Math.abs(c.y) * RM / tn);
+      k = 1; for (const c of cs) k = Math.max(k, Math.abs(c.x) * RM / ((d - c.z) * tn * asp));
       let u0 = Infinity, u1 = -Infinity, w0 = Infinity, w1 = -Infinity;
       for (const c of cs) { const u = c.x / (d - c.z), w = c.y / (d - c.z); u0 = Math.min(u0, u); u1 = Math.max(u1, u); w0 = Math.min(w0, w); w1 = Math.max(w1, w); }
       tRest.add(v3.set(1, 0, 0).applyQuaternion(q).multiplyScalar((u0 + u1) / 2 * d)).add(v3.set(0, 1, 0).applyQuaternion(q).multiplyScalar((w0 + w1) / 2 * d));
     }
+    restK = k;
     return d;
   }
   function frameCam() {
@@ -698,6 +712,8 @@ function* book2Steps(THREE, host, cfg) {
       qv.setFromEuler(ev.set(TILT * (1 - e), 0, AZ * (1 - e), 'ZXY'));
       /* يُسَع الكتابُ بميله الحاليّ (مائلًا يُرى أطولَ منه مسطّحًا)، ثمّ يمضي البعدُ والمركزُ إلى وضع القراءة نفسِه */
       const dF = restPose(qv), d = dF + (dist - dF) * e;
+      /* (العدسةُ تتّسع بقدر ما ضاق العرضُ على الطاولة، وتعود إلى عدستها كلّما انفتح الكتابُ إلى القراءة) */
+      if (restK > 1) camera.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * (1 + (restK - 1) * (1 - e))) * 180 / Math.PI;
       v3.set(cx, -LIFT * H, 0).sub(tRest).multiplyScalar(e).add(tRest);
       camera.position.set(0, 0, d).applyQuaternion(qv).add(v3); camera.quaternion.copy(qv);
       camera.near = Math.max(0.05, d - W * 2.2); camera.far = d + W * 3;
@@ -715,7 +731,8 @@ function* book2Steps(THREE, host, cfg) {
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
     if (w === cw && h === ch) return;
     cw = w; ch = h; rsN++;
-    renderer.setSize(w, h, false); el.style.width = w + 'px'; el.style.height = h + 'px';
+    { const pr = renderer.getPixelRatio(); if (!(PAUSED && !started && el.width === Math.floor(w * pr) && el.height === Math.floor(h * pr))) renderer.setSize(w, h, false); }
+    el.style.width = w + 'px'; el.style.height = h + 'px';
     camera.aspect = w / h;
     camOpen = -1; frameCam();
     /* ===== خطّةُ الجودة · المرحلة ١: دقّةُ الصورة من الصفحة المعروضة فعلًا =====
@@ -820,9 +837,10 @@ function* book2Steps(THREE, host, cfg) {
       tRise = Math.sin(Math.PI * q) * (ta.to > ta.from ? 1 : 0.55);
       /* يُفتح الغلافُ قرب آخر الدوران فتكون الحركةُ واحدة */
       if (q >= 1) {
-        const opening = ta.to === 1, goal = ta.goal; tv = ta.to; tRise = 0; ta = null;
-        /* الكاميرا فوقه والغلافُ سُلِّم إلى ورقة القراءة: الآن ينفتح (على الفتحة المطلوبة) */
-        if (opening && A === 0) {
+        const opening = ta.to === 1, goal = ta.goal, hold = ta.hold, done = ta.res; tv = ta.to; tRise = 0; ta = null;
+        /* الكاميرا فوقه والغلافُ سُلِّم إلى ورقة القراءة: الآن ينفتح (على الفتحة المطلوبة) — إلّا في الارتفاع وحده (‎lift‎) */
+        if (opening && A === 0 && hold) { updCase(1); if (done) done(); }
+        else if (opening && A === 0) {
           updCase(1);
           /* الصفحةُ الواحدة: الغلافُ يُطوى إلى ما وراء الكتاب سريعًا والكاميرا ثابتة (كانت تتراجع معه فيُرى باطنُه لوحًا عريضًا
              بجانب الصفحة قبل أن ينطوي) — والفتحةُ صفحتان: يتقلّب الغلافُ كالعادة */
@@ -842,6 +860,7 @@ function* book2Steps(THREE, host, cfg) {
     updCase(smooth(tv));
     if (rf) { rfTick(now); moving = true; }
     if (frameCam()) moving = true;
+    if (upHold && !ta && !sheets[0].anim) upHold = false;
     if (upPump()) moving = true;   /* (صورةٌ واحدةٌ من الطابور في هذا الإطار — المرحلة ٢) */
     if (moving || needs) { renderer.render(scene, camera); needs = false; }
     if (after) after();   /* (ما يتبع الكتابَ على الشاشة يُوضع بعد رسمه، في الإطار نفسِه) */
@@ -862,7 +881,22 @@ function* book2Steps(THREE, host, cfg) {
     return Promise.resolve(p).catch(() => {}).then(() => { compiled = true; needs = true; });
   })();
   dg('compileAsync');
-  raf = requestAnimationFrame(frame);
+  if (started) raf = requestAnimationFrame(frame);
+  else {
+    /* موقوف: صورةٌ من الطابور كلَّ ‎40ms‎ تُرفع إلى كرت الشاشة بلا رسم — فإذا بدأ وجدها هناك */
+    const pumpP = () => {
+      pumpT = 0; if (dead || started) return;
+      const si = upList.findIndex(x => upSeen(x[0]));   /* (ما يُرى وحده — ما وراء الكومة بعد أن ينفتح ويستقرّ) */
+      if (si >= 0) {
+        const [t, cv, res] = upList.splice(si, 1)[0];
+        if (t.image && (t.image.width !== cv.width || t.image.height !== cv.height)) t.dispose();
+        t.image = cv; t.needsUpdate = true; res();
+        if (compiled) { try { renderer.initTexture(t); } catch (e) {} }
+      }
+      pumpT = setTimeout(pumpP, 40);
+    };
+    pumpT = setTimeout(pumpP, 40);
+  }
   frameNow = () => { if (el.isConnected && compiled) { renderer.render(scene, camera); needs = false; } else needs = true; };
 
   const cosE = k => 0.5 - 0.5 * Math.cos(Math.PI * k);
@@ -1036,7 +1070,7 @@ function* book2Steps(THREE, host, cfg) {
   };
   /* ‏‎lostpointercapture‎: انقطع الإمساكُ (أُعيد رسمُ المساحة أثناء السحب) — يُتمّ السحبَ ولا تبقى ورقةٌ معلّقة */
   const evs = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['lostpointercapture', onUp], ['pointerleave', onLeave]];
-  for (const [t, f] of evs) zone.addEventListener(t, f);
+  if (started) for (const [t, f] of evs) zone.addEventListener(t, f);
   /* المساحةُ تُبنى من جديد مع كلّ رسمةٍ للقسم والكتابُ يُنقل إليها كما هو: المستمعون ينتقلون معه، وإلّا بقوا على القديمة
      المنفصلة فتوقّف التقليبُ من حول الكتاب بعد أوّل رسمة */
   function setZone(z) {
@@ -1056,6 +1090,7 @@ function* book2Steps(THREE, host, cfg) {
      تُنسخ منها (النسخُ من ‎WebGL‎ يقرأ من كرت الشاشة فيتأخّر التحوّلُ كلُّه) — ويُعاد ما يُتمّ الإطفاءَ حين تنتهي */
   function dispose(keep) {
     if (curT) { clearInterval(curT); curT = 0; }
+    if (pumpT) { clearTimeout(pumpT); pumpT = 0; }
     if (dead) return;
     if (rf) { const res = rf.res; rf = null; res(false); }   /* تقليبٌ جارٍ: يُعلَم صاحبُه أنّه انتهى */
     dead = true;
@@ -1088,7 +1123,7 @@ function* book2Steps(THREE, host, cfg) {
   }
 
   /* (المرحلة ٣) ما ورثه ولم يحتجه بعد البناء يُحرَّر */
-  if (cfg.texSeed) { cfg.texSeed.forEach(t => t.dispose()); cfg.texSeed.clear(); }
+  if (cfg.texSeed && !PAUSED) { cfg.texSeed.forEach(t => t.dispose()); cfg.texSeed.clear(); }   /* (الموقوفُ يُبقيها حتى يبدأ: يستعملها القديمُ ما دام يرسم، و‎prefetchAt‎ يأخذ منها) */
   return {
     el, flip, goTo, resize, setTheme, dispose, turnable, setZone, one: ONE,
     /* يغيّر إعدادات ظلّ الطاولة ويُعاد رسمُه (أداةُ الضبط) */
@@ -1097,6 +1132,38 @@ function* book2Steps(THREE, host, cfg) {
     open() { if (tv < 1 || ta) table(1); },
     /* (لاستدعاء التحديدات) يُفتح على فتحةٍ بعينها — يعود القارئُ إلى حيث كان — ويُعرف متى سكن على الطاولة فيُقلَّب */
     openAt(g) { if (tv < 1 || ta) table(1, g); },
+    /* (ROADMAP-BOOK-CLOSED-SWITCH · المرحلة ١) يرتفع إلى وضع القراءة ولا ينفتح — يُوفى حين يبلغه (فيُسلَّم إلى محرّكٍ آخر) */
+    lift() {
+      return new Promise(res => {
+        if (dead) return res(false);
+        if (tv >= 1 && !ta) { if (A === 0) updCase(1); return res(true); }
+        if (!ta || ta.to !== 1) table(1);
+        if (ta) { ta.hold = true; ta.res = () => res(true); } else res(true);
+      });
+    },
+    /* ومن وضع القراءة مغلقًا ينفتح غلافُه — كما ينفتح في آخر الارتفاع (الصفحةُ الواحدةُ: إلى ما وراء الكتاب والكاميرا ساكنة) */
+    /* (المرحلة ٢) يبدأ الموقوفُ: يستمع ويرسم من الإطار التالي */
+    start() {
+      if (started || dead) return;
+      started = true; clearTimeout(pumpT); pumpT = 0;
+      if (cfg.texSeed) { cfg.texSeed.forEach(t => t.dispose()); cfg.texSeed.clear(); }   /* (ما ورثه ولم يحتجه — والقديمُ وقف) */
+      for (const [t, f] of evs) zone.addEventListener(t, f);
+      last = performance.now(); needs = true; camOpen = -1;
+      raf = requestAnimationFrame(frame);
+    },
+    get paused() { return !started; },
+    /* (المرحلة ٣) تُطلب صورُ ما سيُعرض على الفتحة ‎a‎ قبل أن يُقلَّب إليها — كما يطلبها ‎keepNear‎ هناك فلا يُطرح منها شيء */
+    prefetchAt(a, vis) {
+      if (dead) return;
+      /* ‏‎vis‎: ما يُرى على الفتحة وحده (الورقتان حولها) — لا ما وراء الكومة، فلا يُرفع في أثناء الارتفاع ما لا يُرى */
+      const lo = vis ? a - 1 : a - NEAR - 1, hi = vis ? a : a + NEAR;
+      for (const s of sheets) if (s.i >= lo && s.i <= hi) { const [fk, bk] = faces(s.i); texFor(fk); texFor(bk); }
+    },
+    openCover(g) {
+      if (dead || tv < 1 || ta || A !== 0) return;
+      upHold = true;
+      if (ONE) { calm = true; goTo(g || 1, 0.55); } else goTo(g || 1);
+    },
     /* (للتحوّل من الصفحات المتتالية) تُطلب صورُ الصفحات من جديد بدقّتها — بعد أن بُني الكتابُ بنسخٍ جاهزةٍ قريبة الدقّة */
     /* (المرحلة ٣) الدقّةُ بعد التبديل: لا تُرفع إلّا الصورُ الأصغرُ ممّا يُعرض (الموروثةُ الأكبرُ تبقى — التصغيراتُ تكفيها) */
     refreshTex() { retex(texW, true, true); },
@@ -1184,6 +1251,16 @@ function* book2Steps(THREE, host, cfg) {
     /* لقطةٌ للّوحة (للشبح الذي يخرج به الكتابُ في القسمة) — تُرسم الآن فتُقرأ قبل أن يُمسح المخزن */
     /* (المرحلة ٢) رسّامٌ يرثه المحرّكُ التالي — ما دام سياقُه حيًّا */
     shareRenderer: () => (dead || lost || renderer.getContext().isContextLost()) ? null : renderer,
+    /* (ROADMAP-MID-OPEN ١) بكسلٌ لكلّ وحدةٍ عند الكتاب لو كانت اللوحةُ ‎w×h‎ — بإطار الكاميرا نفسِه (القراءةُ والطاولةُ المائلة)، بلا رسم.
+       منه يُحجَّم الكتابُ صورةً وهو مجمَّد فيطابق آخرُها ما يرسمه المحرّكُ بعدها (‎min(w/w0, h/h0)‎ لا يطابق: إطارُ الطاولة غيرُ إطار الصفحة) */
+    scaleAt(w, h) {
+      if (!w || !h || !cw || !ch) return 0;
+      const sw = cw, sh = ch, sa = camera.aspect;
+      cw = w; ch = h; camera.aspect = w / h; camOpen = -1; frameCam(); camera.updateMatrixWorld();
+      const z = -v3.set(0, 0, 0).applyMatrix4(camera.matrixWorldInverse).z, s = z > 0 ? h / (2 * z * Math.tan(camera.fov * Math.PI / 360)) : 0;
+      cw = sw; ch = sh; camera.aspect = sa; camOpen = -1; frameCam(); camera.updateMatrixWorld();
+      return s;
+    },
     snapshot(cv) { renderer.render(scene, camera); const c = cv.getContext('2d'); cv.width = el.width; cv.height = el.height; c.drawImage(el, 0, 0); },
     sheets,
   };
