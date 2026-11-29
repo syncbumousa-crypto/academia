@@ -23,4 +23,14 @@
 | kku | جامعة الملك خالد | https://raw.githubusercontent.com/NoneTheFewer/logoez/HEAD/K/king%20khalid%20university%20(kku.edu.sa)%20logo.svg | Comes from a third-party logo collection on GitHub (logoez), labelled kku.edu.sa. Shows the green "Khalid" emblem with the Arabic and English name. The mark is  |
 | ju | جامعة الجوف | https://raw.githubusercontent.com/Amryousryy/amr-yousry-portfolio/HEAD/public/images/brands/jouf-uni.svg | White reversed version, taken from a designer portfolio on GitHub (not from ju.edu.sa). The emblem is an atom with a minaret and is split into an outline half a |
 
-بلا شعار SVG بعد (تظهر باسمها علامة مائية): جامعة الملك سعود للعلوم الصحية، جامعة المجمعة، جامعة شقراء، جامعة الفيصل، جامعة الأمير سلطان، الجامعة العربية المفتوحة، جامعة دار العلوم، جامعة رياض العلم، جامعة سليمان الراجحي، جامعة الملك عبدالعزيز، جامعة الطائف، جامعة دار الحكمة، جامعة عفت، جامعة الأعمال والتكنولوجيا، جامعة الأمير مقرن، جامعة حفر الباطن، جامعة الأمير محمد بن فهد، جامعة جازان، جامعة نجران، جامعة الباحة، جامعة بيشة، جامعة حائل، جامعة تبوك، جامعة الحدود الشمالية
+## روابط من صاحب الموقع (PNG، والرمز مقصوص منه)
+
+| المعرف | الجامعة | المصدر |
+|---|---|---|
+| kau | جامعة الملك عبدالعزيز | brooonzyah.net (أبيض وأسود، حُوّل الأسود أبيض والخلفية شفافة) |
+| tu | جامعة الطائف | ksalogo.com |
+| pmu | جامعة الأمير محمد بن فهد | salogos.b-cdn.net |
+| mu | جامعة المجمعة | files.studyinsaudi.sa |
+| sru | جامعة سليمان الراجحي | sis.sr.edu.sa (نظام التسجيل في الجامعة) |
+
+بلا شعار بعد (تظهر باسمها علامة مائية): جامعة الملك سعود للعلوم الصحية، جامعة المجمعة، جامعة شقراء، جامعة الفيصل، جامعة الأمير سلطان، الجامعة العربية المفتوحة، جامعة دار العلوم، جامعة رياض العلم، جامعة سليمان الراجحي، جامعة الملك عبدالعزيز، جامعة الطائف، جامعة دار الحكمة، جامعة عفت، جامعة الأعمال والتكنولوجيا، جامعة الأمير مقرن، جامعة حفر الباطن، جامعة الأمير محمد بن فهد، جامعة جازان، جامعة نجران، جامعة الباحة، جامعة بيشة، جامعة حائل، جامعة تبوك، جامعة الحدود الشمالية
