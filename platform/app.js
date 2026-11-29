@@ -7554,8 +7554,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* نقطة إعادة الرسم الوحيدة: القسم النشط في نافذة واحدة أسفل الشريط الواحد */
   function renderCmSection() {
     let stPre = null; try { stPre = pkStripPre(); } catch (e) {}
-    let capPre = null; try { capPre = pkCapPre(); } catch (e) {}   /* (الكبسولاتُ المفتوحةُ تبقى مفتوحةً بعد أيّ رسم — طلبُ صاحب الموقع) */
-    try { return renderCmSection0(); } finally { try { cmFarWatch(); } catch (e) {} try { pkSplFitAll(); } catch (e) {} try { pkSrcHFit(); } catch (e) {} try { hlAfterRender(); } catch (e) {} try { bk2Prefetch(); } catch (e) {} try { pkLightNew(); } catch (e) {} try { pkStripAnim(stPre); } catch (e) {} try { pkCapPost(capPre); } catch (e) {} try { pkCapKeepNow(); } catch (e) {} }
+    let capPre = null; try { capPre = pkCapPre(); } catch (e) {}
+    let rimPre = null; try { rimPre = pkRimPre(); } catch (e) {}   /* (الكبسولاتُ المفتوحةُ تبقى مفتوحةً بعد أيّ رسم — طلبُ صاحب الموقع) */
+    try { return renderCmSection0(); } finally { try { cmFarWatch(); } catch (e) {} try { pkSplFitAll(); } catch (e) {} try { pkSrcHFit(); } catch (e) {} try { hlAfterRender(); } catch (e) {} try { bk2Prefetch(); } catch (e) {} try { pkLightNew(); } catch (e) {} try { pkStripAnim(stPre); } catch (e) {} try { pkCapPost(capPre); } catch (e) {} try { pkCapKeepNow(); } catch (e) {} try { pkRimAll(rimPre); } catch (e) {} }
   }
   /* الدعوة (الاقتراحُ ٤ من صاحب الموقع): مساهماتٌ مغبّشةٌ تُوحي بما ينتظر، وفوقها بطاقةٌ تقول اختر قسمًا من فوق */
   function cmPickHTML() {
@@ -10439,6 +10440,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const cs = getComputedStyle(cap), pad = 20 + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);   /* حشوتا المفتوحة (‎10px‎) — المطويّةُ بلا حشو */
     cnt.style.setProperty('--pk-w', Math.ceil(sz.getBoundingClientRect().width + pad) + 'px');
     if (!cnt.matches(':hover, .is-peek')) pkCapSide(cnt);   /* أيُّ الجهتين تتّسع لها (لا وهي مفتوحة: تقفز) */
+    pkRimDraw(cnt);
   };
   /* ===== عند فتح مجلد: تنفتح كبسولتُه وكبسولاتُ مجلداته الفرعيّة معًا، تُرى خمسَ ثوانٍ ثم تنطوي (طلبُ صاحب الموقع) =====
      النقرُ يعيد رسمَ الشريط، فيُبحث عن الوجه الجديد بعد الرسم بمعرّفه. والفرعيّةُ تتتابع بفارقٍ يسير (‎70ms‎) فتُرى موجةً
@@ -10446,6 +10448,44 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   let pkCapPeekT = null, pkCapPeekOn = [];
   const pkCapPeekOff = () => { clearTimeout(pkCapPeekT); pkCapPeekOn.forEach(c => { c.classList.remove('is-peek'); pkStgWake(c); }); pkCapPeekOn = []; };
   /* (والإعادةُ في الرسم نفسِه لا بعد ‎40ms‎: كان يُرسم إطارٌ والكبسولةُ مطويّةٌ ثمّ تنفتح — فالنقرُ يترك ما كان مفتوحًا، ويُعاد بعد الرسم مباشرةً) */
+  /* ===== (ROADMAP-STAGE-RIM · المرحلة ٣) الهلال: الإكمالُ نصفُ إطارٍ تحت الكرة، ويتمدّد تحت الكبسولة =====
+     شكلٌ واحدٌ بعرضٍ متغيّر: النصفُ السفليُّ من كبسولةٍ حول صندوق ‎.pg-cap‎ (وهو صندوقُ الكرة وهي مطويّة — قيس: ‎0, 0, 18, 18‎)، مُزاحًا عنه
+     بفسحة ‎2px‎ ونصفِ سُمكه. يبدأ من منتصف الطرف الأيمن (الأيسر في الإنجليزيّ) وينزل حوله ويمشي تحت ويصعد حول الآخر ويقف عند المنتصف.
+     ‏‎pathLength = 100‎ فالامتلاءُ نسبةٌ لا طول: نصفٌ تحت الكرة نصفٌ تحت الكبسولة. ويقرأ الصندوقَ الحيّ في كلّ إطارٍ يتغيّر فيه
+     (‎ResizeObserver‎ قبل الرسم) فيلحق الكبسولةَ بمنحناها نفسِه — لا منحنًى له */
+  const PK_RIM_O = 3;   /* (فسحة ‎2‎ + نصفُ السُّمك ‎1‎) */
+  const pkRimPath = (l, t, w, h, rtl) => {
+    w = Math.max(w, h); const o = PK_RIM_O, r = h / 2 + o, cy = t + h / 2, b = t + h + o, f = n => +n.toFixed(2);
+    return rtl ? `M${f(l + w + o)} ${f(cy)}A${f(r)} ${f(r)} 0 0 1 ${f(l + w - h / 2)} ${f(b)}H${f(l + h / 2)}A${f(r)} ${f(r)} 0 0 1 ${f(l - o)} ${f(cy)}`
+      : `M${f(l - o)} ${f(cy)}A${f(r)} ${f(r)} 0 0 0 ${f(l + h / 2)} ${f(b)}H${f(l + w - h / 2)}A${f(r)} ${f(r)} 0 0 0 ${f(l + w + o)} ${f(cy)}`;
+  };
+  function pkRimDraw(c, from) {
+    const sv = c && c.querySelector(':scope > .pg-rim'), cap = sv && c.querySelector(':scope > .pg-cap'); if (!cap) return;
+    const w = cap.offsetWidth, h = cap.offsetHeight; if (!w || !h) return;
+    const d = pkRimPath(cap.offsetLeft, cap.offsetTop, w, h, (c._rtl != null ? c._rtl : (c._rtl = getComputedStyle(c).direction === 'rtl')));
+    if (sv._d === d && from == null) return; sv._d = d;
+    const [t, f] = sv.children; t.setAttribute('d', d); f.setAttribute('d', d);
+    const p = Math.min(1, Math.max(0, +c.dataset.done || 0));
+    if (from != null && Math.abs(from - p) > .001 && !bkReduce()) {   /* (المرحلة ٤: الامتلاءُ ينتقل من نسبته قبل الرسم) */
+      f.style.transition = 'none'; f.style.strokeDasharray = (from * 100).toFixed(2) + ' 100'; f.style.opacity = from > 0 ? 1 : 0; void f.getBoundingClientRect();
+      f.style.transition = ''; requestAnimationFrame(() => { f.style.strokeDasharray = (p * 100).toFixed(2) + ' 100'; f.style.opacity = p > 0 ? 1 : 0; });
+    } else if (f._p !== p) { f.style.strokeDasharray = (p * 100).toFixed(2) + ' 100'; f.style.opacity = p > 0 ? 1 : 0; }
+    f._p = p;
+  }
+  const pkRimSet = new Set();
+  const pkRimRO = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => pkRimDraw(e.target.parentElement))) : null;
+  function pkRimAll(pre) {
+    pkRimSet.forEach(cap => { if (!cap.isConnected) { if (pkRimRO) pkRimRO.unobserve(cap); pkRimSet.delete(cap); } });
+    document.querySelectorAll('#cm-body .pk-fstrip .pg-cnt > .pg-rim').forEach(sv => {
+      const c = sv.parentElement, cap = c.querySelector(':scope > .pg-cap'); if (!cap) return;
+      const k = pre && c.parentElement && c.parentElement.dataset.pkf && (c.closest('.pk-fstrip').dataset.pkid + '|' + c.parentElement.dataset.pkf);
+      pkRimDraw(c, k && pre.has(k) ? pre.get(k) : null);
+      if (pkRimRO && !pkRimSet.has(cap)) { pkRimRO.observe(cap); pkRimSet.add(cap); }
+    });
+  }
+  const pkRimPre = () => { const m = new Map(); document.querySelectorAll('#cm-body .pk-fstrip[data-pkid] .pg-face[data-pkf] > .pg-cnt[data-done]').forEach(c => m.set(c.closest('.pk-fstrip').dataset.pkid + '|' + c.parentElement.dataset.pkf, +c.dataset.done)); return m; };
+  /* (وتغيّرُ الموضع وحده لا يُطلق ‎ResizeObserver‎: آخرُ انتقالٍ في الكبسولة يرسمه) */
+  document.addEventListener('transitionend', e => { const cap = e.target; if (cap && cap.classList && cap.classList.contains('pg-cap')) pkRimDraw(cap.parentElement); }, true);
   function pkCapPre() {
     const L = [], R = [];
     document.querySelectorAll('#cm-body .pk-fstrip.pk-lg[data-pkid]').forEach(st => {
@@ -10519,7 +10559,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const w = cap.clientWidth, h = cap.clientHeight; if (!w || !h) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1), Wp = Math.max(1, Math.round(w * dpr)), Hp = Math.max(1, Math.round(h * dpr));
     if (cv.width !== Wp || cv.height !== Hp) { cv.width = Wp; cv.height = Hp; }
-    const g = cap._stg || (cap._stg = { S: cap.dataset.s.split(',').map(Number), E: cap.dataset.e.split(',').map(Number), gold: !!cap.dataset.gold });
+    const g = cap._stg || (cap._stg = { S: cap.dataset.s.split(',').map(Number), E: cap.dataset.e.split(',').map(Number), gold: !!cap.dataset.gold, fb: !!cap.dataset.fb });
     const cs = getComputedStyle(cap), pal = PK_STG.map(x => pkStgHex(cs.getPropertyValue('--stg-' + x))), gd = pkStgHex(cs.getPropertyValue('--stg-done'));
     const ctx = cv.getContext('2d'), img = ctx.createImageData(Wp, Hp), d = img.data;
     const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, th = e * Math.PI / 2, co = Math.cos(th), si = Math.sin(th);
@@ -10531,7 +10571,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         const q = (v * co + (1 - u) * si) / (co + si) + amp * Math.sin(2 * Math.PI * (1.6 * u + 1.2 * v) - tt * 9);
         let L = 7; for (let m = 0; m < 8; m++) if (q < B[m + 1]) { L = m; break; }
         let c = pal[L]; if (g.gold && L) c = [gd[0] + (c[0] - gd[0]) * e, gd[1] + (c[1] - gd[1]) * e, gd[2] + (c[2] - gd[2]) * e];
-        d[o] = c[0] * sh; d[o + 1] = c[1] * sh; d[o + 2] = c[2] * sh; d[o + 3] = L ? 255 : 255 * e;
+        d[o] = c[0] * sh; d[o + 1] = c[1] * sh; d[o + 2] = c[2] * sh; d[o + 3] = L || g.fb ? 255 : 255 * e;   /* (الكرةُ الممتلئة: الجديدُ طبقةٌ ملوّنةٌ من أوّل إطار) */
       }
     }
     ctx.putImageData(img, 0, 0);
@@ -10743,6 +10783,26 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     x3Leaves(ns).forEach(n => cxRecsOf(n).forEach(r => cb(n, pkStg(r))));
   };
   const pkStgCount = ns => { const c = [0, 0, 0, 0, 0, 0, 0, 0]; pkStgEach(ns, (n, i) => c[i]++); return c; };
+  /* ===== (ROADMAP-STAGE-RIM · المرحلة ١) الإكمال: قيمةٌ واحدةٌ تُحسب في مكانٍ واحد =====
+     ما علّمتَ عليه أنّك أنهيته (‎state.ktok‎) من كلّ مفاهيم المجلد بمجلداته — بالعدد، وفي وضع الزمن بزمن المفاهيم (فمفهومٌ طويلٌ يزن
+     أكثر)، وإن خلا المجلدُ من الأزمنة فبالعدد. ويُكتب على الكبسولة (‎data-done‎ ‎data-full‎) فيقرؤه الهلالُ ولا يحسبه.
+     وفي الوضع التجريبيّ (‎#memdemo‎ · مساهماتُك وحدها) لكلّ مجموعة مفاهيمَ في مجلدٍ نسبةٌ ثابتةٌ من بصمتها، فيُقيَّم الهلالُ بلا بياناتٍ في حسابك */
+  const PK_DONE_DEMO = [0, .25, .5, 1, .75, 0, .4, 1, .6, .15, .9];
+  const pkQtOf = ns => { if (pkBoxId == null || !ns || !ns.length) return false; const bank = !!(pkBoxQb && findNode(pkBoxQb, ns[0].id)); return !!pkQt[(bank ? 'bank:' : 'mid:') + pkBoxId]; };
+  function pkDoneOf(ns, byTime) {
+    const ok = state.ktok || {}, demo = pkStgDemo && pkBoxMine;
+    let tot = 0, dn = 0;
+    const add = (n, d) => { const v = byTime ? pkTm(n) : 1; tot += v; if (d) dn += v; };
+    if (demo) (function walk(arr) {
+      const lf = (arr || []).filter(n => n.t !== 'f');
+      const rate = lf.length ? PK_DONE_DEMO[pkStgHash('done|' + lf.map(recId).join('|')) % PK_DONE_DEMO.length] : 0;
+      lf.forEach(n => add(n, pkStgHash('done#' + recId(n)) % 1000 / 1000 < rate));
+      (arr || []).forEach(n => { if (n.t === 'f') walk(n.ch); });
+    })(ns);
+    else x3Leaves(ns).forEach(n => add(n, !!ok[recId(n)]));
+    if (byTime && !tot) return pkDoneOf(ns, false);
+    return { p: tot ? dn / tot : 0, full: tot > 0 && dn >= tot - 1e-9, dn, tot };
+  }
   /* وبالزمن (قوسُ الكمية والزمن): دقائقُ كلّ مرحلةٍ من أزمنة بطائقها، ودقيقةٌ على الأقلّ لما له زمن. ولا زمنَ في المجلد ⇐ ‎null‎ فيبقى بعدده */
   /* زمنُ البطاقة الفعليّ (طلبُ صاحب الموقع): زمنُها، إلّا أن يقول مجلدُها غيرَ ذلك — «موحَّد» يعطي كلَّ بطائقه زمنَه،
      و«يُكمَل الفارغ» يعطي ما لا زمنَ له زمنَ المجلد (ويرثه ما تحته من مجلدات). يُبنى مرّةً لكلّ رسم */
@@ -10770,8 +10830,21 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      ‏‎{f: المجلد، k: المرحلة، w: كانت كبسولتُه كبسولةَ المفتوح (بطائقُه المباشرة وحدها)}‎ */
   const pkStgFilt = {};
   /* حدودُ الطبقات (من فوق إلى تحت) في الدائرة ‎S‎، وحدودُ الشرائط (من اليمين إلى اليسار) في الكبسولة ‎E‎ */
-  const pkStgGeom = c => {
+  /* (ROADMAP-STAGE-RIM · المرحلة ٢ — «الكرة: دايم ملونة بمراحل المفاهيم … من تحت لفوق: طويلة المدى، بعدها قصيرة المدى، بعدها أخطأت فيه،
+     بعدها نسيته، وفوق الكل الجديد») ‏‎full‎: كرةُ مجلدٍ في الشريط — ممتلئةٌ كلُّها والجديدُ طبقتُها العليا بلونه، لا فراغًا فوق ماءٍ.
+     ‏‎S‎ من الأعلى: المرحلةُ ‎i‎ بين ‎S[i]‎ و‎S[i+1]‎ (‎0 جديد … 7 طويلة المدى‎ في القاع)، والطبقةُ السفلى لا تقلّ عن ‎45٪‎ كما كانت.
+     ودوائرُ الشجرة وطافيتُها (‎full = false‎) كما هي حتى يُقرَّر أمرُها */
+  const pkStgGeom = (c, full) => {
     const T = c.reduce((x, y) => x + y, 0), W = T - c[0];
+    if (full && T) {
+      const F = c.map(x => x / T); let B0 = -1;
+      for (let i = 7; i >= 0; i--) if (c[i]) { B0 = i; break; }
+      if (B0 >= 0 && F[B0] < .45) { const r = .55 / (1 - F[B0]); for (let i = 0; i < 8; i++) F[i] = i === B0 ? .45 : F[i] * r; }
+      const S = [0]; for (let i = 0; i < 8; i++) S.push(S[i] + F[i]); S[8] = 1;
+      const g = c.map(x => x ? Math.max(x, 1.2) : 0), G = g.reduce((x, y) => x + y, 0) || 1, E = [0];
+      g.forEach(x => E.push(E[E.length - 1] + x / G)); E[8] = 1;
+      return { L: 1, S, E, full: true };
+    }
     let L = T ? W / T : 0; if (L > 0 && L < 1) L = Math.max(L, 3.4 / 15.2);
     const F = c.map((x, i) => i && W ? x / W : 0); let B = -1;
     for (let i = 7; i > 0; i--) if (c[i]) { B = i; break; }
@@ -10782,9 +10855,15 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     return { L, S, E };
   };
   function pkStgHTML(ns, title, en, cnt, ldx, pin, lab) {   /* ‏‎lab‎: ما يُكتب على الشرائط بدل أعدادها (الزمنُ صفرًا لمجلدٍ بلا أزمنة) */
-    const c = cnt || pkStgCount(ns), G = pkStgGeom(c), tip = PK_STG_TIP[en ? 'en' : 'ar'];
+    const c = cnt || pkStgCount(ns), tip = PK_STG_TIP[en ? 'en' : 'ar'];
+    /* (كرةُ المجلد في الشريط — ‏‎ns‎ مع عنوان. والمجلدُ الواسعُ بلا مفاهيم في جذره يُعطى ‎[1,0…]‎ ليُكتب ‎0‎ على شريطه: كرتُه فارغة) */
+    const full = !!ns && title !== null, real = full && !x3Leaves(ns).length ? [0, 0, 0, 0, 0, 0, 0, 0] : c;
+    const G = pkStgGeom(c, full && real.some(Boolean)), Gfull = !!G.full;
     let dot = '<span class="x3-dot x3-dot--ans"><i class="x3-gls"></i></span>';
-    if (G.L > 0) {
+    if (Gfull) {
+      const st = []; for (let i = 7; i >= 0; i--) { const a = (1 - G.S[i + 1]) * 100, b = (1 - G.S[i]) * 100; if (b - a > .01) st.push(`var(--stg-${PK_STG[i]}) ${a.toFixed(2)}% ${b.toFixed(2)}%`); }
+      dot = `<span class="x3-dot x3-dot--ans"><i class="x3-lqa" style="background:linear-gradient(to top, ${st.join(', ')})"></i><i class="x3-dep"></i><i class="x3-gls"></i></span>`;
+    } else if (G.L > 0) {
       const st = []; for (let i = 7; i > 0; i--) { const a = (1 - G.S[i + 1]) * 100, b = (1 - G.S[i]) * 100; if (b - a > .01) st.push(`var(--stg-${PK_STG[i]}) ${a.toFixed(2)}% ${b.toFixed(2)}%`); }
       const m = x3Surf(G.L);
       dot = `<span class="x3-dot x3-dot--ans"><i class="x3-lqa" style="background:linear-gradient(to top, ${st.join(', ')}, transparent ${(G.L * 100).toFixed(2)}%)${m ? ';--mask:' + m : ''}"></i><i class="x3-dep"></i><i class="x3-gls"></i></span>`;
@@ -10810,13 +10889,17 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        يبدأ رسمُ الإمالة بماءٍ أصفرَ واحدٍ بمستوى الإكمال، ويتلوّن بألوان المراحل وهو يميل */
     const lv = x3Leaves(ns), ok = state.ktok || {}, dn = lv.filter(n => ok[recId(n)]).length;
     let Ld = ldx != null ? ldx : lv.length ? dn / lv.length : 0; if (Ld > 0 && Ld < 1) Ld = Math.max(Ld, 3.4 / 15.2);
-    { const m = x3Surf(Ld); dot = Ld > 0 ? `<span class="x3-dot x3-dot--ans"><i class="x3-lqa" style="background:var(--stg-done)${m ? ';--mask:' + m : ''}"></i><i class="x3-dep"></i><i class="x3-gls"></i></span>` : '<span class="x3-dot x3-dot--ans"><i class="x3-gls"></i></span>'; }
-    { const S = [0, 1 - Ld]; for (let i = 1; i < 8; i++) S.push(1 - Ld + Ld * (G.E[i + 1] - G.E[1]) / Math.max(1e-6, 1 - G.E[1])); S[8] = 1; G.S = S; }
+    /* (ROADMAP-STAGE-RIM ٢) وفي الشريط لا تحمل الكرةُ الإكمالَ بعد اليوم — يخرج إلى الهلال (‎data-done‎) */
+    if (!Gfull) { const m = x3Surf(Ld); dot = Ld > 0 ? `<span class="x3-dot x3-dot--ans"><i class="x3-lqa" style="background:var(--stg-done)${m ? ';--mask:' + m : ''}"></i><i class="x3-dep"></i><i class="x3-gls"></i></span>` : '<span class="x3-dot x3-dot--ans"><i class="x3-gls"></i></span>'; }
+    if (!Gfull) { const S = [0, 1 - Ld]; for (let i = 1; i < 8; i++) S.push(1 - Ld + Ld * (G.E[i + 1] - G.E[1]) / Math.max(1e-6, 1 - G.E[1])); S[8] = 1; G.S = S; }
     if (!(cnt && pkBoxId != null && (pkQt['mid:' + pkBoxId] || pkQt['bank:' + pkBoxId]))) title = en ? `${dn} of ${lv.length} concepts done` : `أنجزت ${dn} من ${lv.length} مفهوم`;   /* وبالزمن يبقى عنوانُه بالدقائق */
     /* (طلبُ صاحب الموقع) وكبسولةٌ اختير منها شريطٌ تبقى مفتوحةً ما دام مختارًا — وتُرسم مفتوحةً في كلّ رسمة */
     const pn = pin && pin.size ? ' pg-cnt--now is-peek is-stclk is-stdone' : '';
-    return `<span class="pg-cnt pg-cnt--stg${pn}" title="${esc(title)}"${pn ? ` style="--pk-w:${W}px"` : ''}><span class="pg-ring">${dot}</span>`
-      + `<span class="pg-cap pg-cap--stg" data-gold="1" data-w="${W}" data-s="${G.S.map(x => x.toFixed(4)).join(',')}" data-e="${G.E.map(x => x.toFixed(4)).join(',')}"><span class="pg-capsz"></span><canvas class="pg-stc" aria-hidden="true"></canvas><span class="pg-stb" style="--gt:${gt}">${bands}</span></span></span>`;
+    const dx = ns ? pkDoneOf(ns, pkQtOf(ns)) : { p: ldx != null ? +ldx : 0, full: ldx != null && +ldx >= 1 };
+    const da = ` data-done="${Math.min(1, Math.max(0, dx.p)).toFixed(4)}"${dx.full ? ' data-full="1"' : ''}`;
+    const rim = full ? '<svg class="pg-rim" aria-hidden="true" focusable="false"><path class="pg-rim__t" pathLength="100"/><path class="pg-rim__f" pathLength="100"/></svg>' : '';
+    return `<span class="pg-cnt pg-cnt--stg${pn}${full && dx.full ? ' is-full' : ''}" title="${esc(title)}"${da}${pn ? ` style="--pk-w:${W}px"` : ''}>${rim}<span class="pg-ring">${dot}</span>`
+      + `<span class="pg-cap pg-cap--stg"${Gfull ? ' data-fb="1"' : ' data-gold="1"'} data-w="${W}" data-s="${G.S.map(x => x.toFixed(4)).join(',')}" data-e="${G.E.map(x => x.toFixed(4)).join(',')}"><span class="pg-capsz"></span><canvas class="pg-stc" aria-hidden="true"></canvas><span class="pg-stb" style="--gt:${gt}">${bands}</span></span></span>`;
   }
   const pkPinOf = f => { const o = pkBoxId != null && pkStgFilt[pkBoxId]; return o ? new Set(o.picks.filter(p => p.f === f).map(p => p.k)) : null; };
   function pkCntHTML(k, wide) {

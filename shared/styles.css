@@ -20136,6 +20136,17 @@ html[data-theme="dark"] .pg-cnt .pg-frac > b { color: #eef2f3; }
 /* والاسمُ يمتدّ إلى قُبيل الدائرة (طلبُ صاحب الموقع): بلا حشوٍ في العدّاد، وفُرجةُ الشريحة (‎8px‎) تنقص ‎3px‎ — فتقع نقاطُه على ‎5px‎ منها */
 .pk-fstrip.pk-lg .pg-face > .pg-nm { margin-inline-end: -3px; }
 /* (كان الاسمُ يُقصّ ويُمدّ عند المرور فتبان منه حروفٌ فجأةً ثمّ تُخفيها الكبسولة — صار الاسمُ ثابتًا والكبسولةُ تغطّيه وهي تكبر) */
+/* ===== (ROADMAP-STAGE-RIM · المرحلة ٣) الهلال: الإكمال =====
+   مسارُه باهتٌ دائمًا، وامتلاؤه رماديٌّ بنسبة الإكمال، وذهبيٌّ حين يكتمل المجلد (بعد أن يبلغ آخرَه). بلا إكمالٍ: المسارُ وحده */
+.pg-cnt > .pg-rim { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 2; }
+.pg-rim > path { fill: none; stroke-width: 2px; stroke-linecap: round; }
+.pg-rim > .pg-rim__t { stroke: rgba(20, 35, 63, .13); }
+.pg-rim > .pg-rim__f { stroke: #8f999e; transition: stroke-dasharray .32s cubic-bezier(.2, .8, .2, 1), opacity .2s ease, stroke .2s ease .32s; }
+.pg-cnt.is-full > .pg-rim > .pg-rim__f { stroke: #a9852f; }
+html[data-theme="dark"] .pg-rim > .pg-rim__t { stroke: rgba(255, 255, 255, .14); }
+html[data-theme="dark"] .pg-rim > .pg-rim__f { stroke: #a3adb2; }
+html[data-theme="dark"] .pg-cnt.is-full > .pg-rim > .pg-rim__f { stroke: #e1c172; }
+@media (prefers-reduced-motion: reduce) { .pg-rim > .pg-rim__f { transition: none; } }
 .pg-cnt > .pg-cap { position: absolute; top: 50%; left: 0; z-index: 3; height: 18px; margin-top: -9px; padding: 0;
   display: inline-flex; align-items: center; border-radius: 99px; overflow: hidden; white-space: nowrap; pointer-events: none;
   border: 1.4px solid rgba(44, 94, 101, .3); box-shadow: none; --pgc-sh: 0 3px 8px -4px rgba(20, 40, 46, .35);
