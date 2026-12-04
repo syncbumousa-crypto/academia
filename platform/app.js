@@ -28643,12 +28643,17 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* (طلبُ صاحب الموقع) الحركةُ لحلقة التحميل وحدَها وهي تدخل. والوجوهُ إذا وصلت ظهرت في مكانها بلا حركة، وما ظهر قبلها
        لا يذوب ولا يعود: كان كلُّ تغيّرٍ في الصفّ (صورةٌ تأخّرت ثمّ وصلت) يُذيب الصفَّ كلَّه ويُطلعه من تحت */
     const enter = todo.filter(([, sp, html]) => html === FACES_LD && sp.dataset.sig != null && sp.dataset.sig !== FACES_LD);
-    const flip = enter.length ? cmTabsFlipStart() : null;
+    /* ===== والخروجُ من الحلقة كالدخول إليها (طلبُ صاحب الموقع: «قفزةٌ في الطول ولا تتصغّر بديناميكيّة») =====
+       كان الانزلاقُ للدخول وحدَه. فإذا جاء الجوابُ ولا مساهمات طُويت الصفوفُ (‎is-none‎) دفعةً وقفز الشريط.
+       فالخارجُ من الحلقة ينزلق كذلك: الشريطُ يتنفّس إلى قامته الجديدة، والحلقةُ تذوب حيث كانت،
+       والوجوهُ الآتيةُ تظهر في مكانها بلا حركة (‎quiet‎) — كما طُلب من قبل */
+    const leave = todo.filter(([, sp, html]) => sp.dataset.sig === FACES_LD && html !== FACES_LD);
+    const flip = enter.length || leave.length ? cmTabsFlipStart() : null;
     todo.forEach(([btn, span, html]) => {
       span.dataset.sig = html; span.innerHTML = html;
       span.classList.toggle('is-none', html !== FACES_LD && !span.querySelector('.cm-face:not(.cm-face--me)'));
     });
-    if (flip) cmTabsFlipEnd(flip, new Set(enter.map(([b]) => b.dataset.tab)), null);
+    if (flip) cmTabsFlipEnd(flip, new Set(enter.concat(leave).map(([b]) => b.dataset.tab)), null, new Set(leave.map(([b]) => b.dataset.tab)));
   }
 
   /* أيقونات أزرار التبويبات (مختارة من مختبر الأيقونات) — تُرسم فوق التسمية، وترث لون الزرّ
@@ -33960,7 +33965,7 @@ void main() {
     });
     return { old, h0: T.getBoundingClientRect().height };
   }
-  function cmTabsFlipEnd(st, only, fan) {
+  function cmTabsFlipEnd(st, only, fan, quiet) {
     const T = document.getElementById('cm-tabs');
     if (!st || !T || !T.offsetParent) return;
     const D = 620, E = 'cubic-bezier(.22, 1, .36, 1)';
@@ -33992,7 +33997,7 @@ void main() {
       if (fs) fs.forEach((f, i) => f.animate([{ opacity: 0, transform: `translateX(${((fs.length - 1) / 2 - i) * 11 * (state.lang === 'en' ? -1 : 1)}px) scale(.3)` }, { opacity: 1, transform: 'none' }],
         { duration: D * .75, delay: D * .2, easing: 'cubic-bezier(.22, 1.3, .36, 1)', fill: 'backwards' }));
       /* والحلقةُ تطلع بالتلاشي وحده: حركةُ ‎transform‎ (التكبير) كانت تغلب دورانَها فتبدو متجمّدةً أوّلَ ظهورها (طلبُ صاحب الموقع) */
-      else if (mine) b.querySelectorAll('.cm-faces:not(.cm-faces--ghost) > .cm-face').forEach((f, i) => f.classList.contains('cm-face--ld')
+      else if (mine && !(quiet && quiet.has(b.dataset.tab))) b.querySelectorAll('.cm-faces:not(.cm-faces--ghost) > .cm-face').forEach((f, i) => f.classList.contains('cm-face--ld')
         ? f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D * .4, easing: 'ease-out', fill: 'backwards' }) : f.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)' }],
         { duration: D * .8, delay: D * .25 + i * 45, easing: 'cubic-bezier(.22, 1.35, .36, 1)', fill: 'backwards' }));
     });
