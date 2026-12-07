@@ -15177,24 +15177,6 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     });
     return m;
   }
-  /* ===== ساعةٌ لا تقفز (قِيس حيًّا 2026-12-07) =====
-     الإطاراتُ بعد إعادة بناء القسم تطول (‎70–90ms‎)، فتقطع الحركةُ فيها ثلثَ طريقها دفعةً. فبعد كلّ إطارٍ طويلٍ تُردّ ساعةُ
-     الحركات الجارية بما زاد على إطارين (‎33ms‎): لا تخطو في إطارٍ أكثرَ من ذلك، وتطول قليلًا حين يثقل الرسم بدل أن تقفز.
-     وتُمسّ حركاتُ القامة وحدها (قامةُ الشريط وجوفُ المجلد — تُحسب في الصفحة نفسِها): حركاتُ ‎transform‎ تمضيها بطاقةُ الشاشة ناعمةً
-     وإن انشغلت الصفحة، فردُّها يُرى رجوعًا */
-  const pkPacer = list => {
-    let tPrev = 0;
-    return now => {
-      const dt = tPrev ? now - tPrev : 0; tPrev = now;
-      if (dt <= 40 || bkReduce()) return;
-      const back = Math.min(dt - 33, 120);
-      list().forEach(a => { try {
-        if (a.playState !== 'running' || a.currentTime == null) return;
-        const t = a.effect && a.effect.getComputedTiming(); if (!t || !isFinite(t.endTime)) return;
-        a.currentTime = Math.max(0, a.currentTime - back);
-      } catch (e) {} });
-    };
-  };
   function pkStripAnim(pre) {
     if (!pre || !pre.size || bkReduce()) return;
     document.querySelectorAll('#cm-body :is(.pk--max, .pk--frame) .post-ytmain > .pk-fstrip').forEach(st => {
@@ -15205,11 +15187,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
          دفعةً: الشريطُ ‎96 → 59‎ في إطارٍ واحد) */
       const D = 300 * (window.__pkfxSlow || 1), ez = PKFX_EZ_PANE;
       let live = true;
-      let anL = []; const pace = pkPacer(() => anL);
-      const loop = now => { if (!live || !p.isConnected) return; pace(now); if (!p.pkBlkHold && !p.pkBandAnim) pkBandDraw(p, []); requestAnimationFrame(loop); };
+      /* (جُرّب تبطيءُ ساعتها في الإطار الطويل كالمساحات: فسبقتها المربّعاتُ — حركتُها هي لا تُبطَّأ — ففاضت عنه. فتمضيان بساعةٍ واحدة) */
+      const loop = () => { if (!live || !p.isConnected) return; if (!p.pkBlkHold && !p.pkBandAnim) pkBandDraw(p, []); requestAnimationFrame(loop); };
       const run = an => {
         if (!an.length) return;
-        anL = an;
         /* (قِيس حيًّا: قامةُ الشريط تُنشأ في الإطار الذي يلي الرسمَ وتبدأ في الذي بعده — والمربّعاتُ (‎FLIP‎) بدأت قبلها بإطارين، فتطول
            المربّعاتُ والشريطُ واقفٌ ثمّ يلحقها. فتُضبط ساعتُها على ساعة المربّعات: تمضيان معًا) */
         const ref = [...st.querySelectorAll('.pg-box')].flatMap(b => b.getAnimations()).find(a => a.playState === 'running' && a.startTime != null);
