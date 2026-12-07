@@ -33719,7 +33719,14 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
            فلا ينبّه مراقبُ الحجم، والقامةُ قبلُ وبعدُ سواءٌ فلا تجري حلقةُ الحركة: فتبقى الكتلةُ والصفحاتُ تحت مكانهما إطارات */
         { const c1 = st1 && st1.closest('.post'); if (c1 && c1.querySelector(':scope > .pk-band')) pkBandFit(c1); }
         /* (قامةُ الشريط تنتقل في ‎pkStripAnim‎ بعد الرسم — كان ههنا انتقالٌ ثانٍ يقصّه ‎overflow: hidden‎ بقناعٍ يُذيب قاعَه، فتختفي ظلالُ المجلدات ثمّ تعود) */
-  void h0;
+  /* (قِيس حيًّا: حركاتُ المربّعات تُنشأ في المهمّة الطويلة فيُرى أوّلُ إطارٍ منها وقد قطعت خُمسَ طريقها، وقامةُ الشريط تبدأ بعدها
+           بإطارين. فتُمسك كلُّها على أوّلها حتى الإطار الذي يلي المهمّة، ثمّ تنطلق معًا — وقامةُ الشريط تنطلق في الإطار نفسِه) */
+        if (st1) queueMicrotask(() => {
+          const an = st1.getAnimations({ subtree: true }).filter(a => a.playState === 'running');
+          an.forEach(a => { try { a.pause(); } catch (e) {} });
+          requestAnimationFrame(() => requestAnimationFrame(() => an.forEach(a => { try { if (a.playState === 'paused') a.play(); } catch (e) {} })));
+        });
+        void h0;
       };
       if (twb && !bkReduce()) {
         if (twb.pkGo) return;   /* (نقرةٌ ثانيةٌ قبل أن تُنفَّذ الأولى) */
