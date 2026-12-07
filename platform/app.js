@@ -7580,6 +7580,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     try { return t('render0', renderCmSection0); } finally {
       try { pkRowScrollPut(rowSl); } catch (e) {}
       try { t('reactPin', pkReactPin); } catch (e) {}
+      try { t('treeRim', pkTreeRimFit); } catch (e) {}
       [['far', cmFarWatch], ['splFit', pkSplFitAll], ['srcH', pkSrcHFit], ['hlAfter', hlAfterRender], ['prefetch', bk2Prefetch], ['lightNew', pkLightNew],
         ['stripAnim', () => pkStripAnim(stPre)], ['capPost', () => pkCapPost(capPre)], ['capKeep', pkCapKeepNow], ['rimAll', () => pkRimAll(rimPre)], ['esWatch', pkEsWatch]]
         .forEach(([k, f]) => { try { t(k, f); } catch (e) {} });
@@ -10627,7 +10628,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     w._kidMin = 1;
   }
   function pkCapGrow(c) {
-    const f = c.parentElement, box = f && f.parentElement; if (!box || !box.classList || box.classList.contains('is-wide')) return;
+    const f = c.parentElement, box = f && f.parentElement; if (!box || !box.classList || !box.parentElement || box.classList.contains('is-wide')) return;
     if (!c.classList.contains('is-peek')) { if (box._capGrow) { box._capGrow = 0; { const sp = box.closest('.pk-fstrip'); if (sp) { sp.classList.remove('pk-capfx-o'); sp.classList.add('pk-capfx'); clearTimeout(sp.pkCapFxT); sp.pkCapFxT = setTimeout(() => sp.classList.remove('pk-capfx'), 900); } } box.style.removeProperty('min-width'); const tw = box.parentElement.closest('.pg-box.is-wide'); if (tw) pkTrayMin(tw); } return; }
     if (box._capGrow || !box.parentElement.closest('.pg-in') || !c.offsetParent) return;
     const cap = c.querySelector(':scope > .pg-cap--stg'); if (!cap) return;
@@ -10763,15 +10764,40 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       x._ct.style.transition = tr; x._ct.style.transform = ''; x.style.transition = tr.replace('transform', 'left'); x.style.left = x._l0 + 'px';
       setTimeout(() => { if (!x.classList.contains('is-peek') && x._ct) { x._ct.style.transition = ''; } }, 850);
     }
-    if (x._dot) setTimeout(() => { if (!x.classList.contains('is-peek')) { x._dot.style.visibility = ''; x.remove(); } }, 900);
+    if (x._dot) setTimeout(() => { if (!x.classList.contains('is-peek')) { x._dot.style.visibility = ''; if (x._rimw) x._rimw.style.visibility = ''; x.remove(); } }, 900);
   };
+  /* ===== (طلبُ صاحب الموقع: «الكبسولات حقت البنك، ابي نخلي فيها اكمال كذلك، تصير مثل حقت مجلدات الملخصات، فيها قوس سفلي وزر علوي للتوسيع»)
+     دائرةُ مجلد البنك في الشجرة: هلالُ الإكمال تحتها (ما أُجيب من أسئلته — ‎x3Ans‎) وقوسُ التوسيع فوقها بزرّه، بهندسة الشريط نفسِها
+     (‎pkRimPath · pkTgArc‎). الدائرةُ تقصّ ما فيها (‎overflow: hidden‎) فالهلالُ أخٌ لها (‎.x3-rimw‎) يُوضع على صندوقها بعد الرسم
+     (‎pkTreeRimFit‎)؛ والكبسولةُ الطافيةُ تحمل هلالَها وقوسَها فيتمدّدان تحتها وهي تنبسط (‎pkRimDraw‎) ===== */
+  const PK_RIM_SVG = '<svg class="pg-rim" aria-hidden="true" focusable="false"><path class="pg-rim__t" pathLength="100"/><path class="pg-rim__f" pathLength="100"/>'
+    + '<g class="pg-tg"><path class="pg-tg__b"/><circle r="1"/><circle r="1"/></g></svg>';
+  function pkTreeRimHTML(ns) {
+    if (!ns || !ns.length || !pkBoxQb || !findNode(pkBoxQb, ns[0].id)) return '';   /* البنكُ وحدَه */
+    const a = x3Ans(ns); if (!a.n) return '';
+    const p = Math.min(1, Math.max(0, a.lvl)), full = a.k >= a.n, rtl = state.lang !== 'en', Z = 18;
+    const d = pkRimPath(0, 0, Z, Z, rtl), A = pkTgArc(0, 0, Z, Z, rtl, 0), lb = esc(T().pkTgOpen);
+    return `<span class="x3-rimw${full ? ' is-full' : ''}" data-done="${p.toFixed(4)}" aria-hidden="false"><svg class="pg-rim" aria-hidden="true" focusable="false">`
+      + `<path class="pg-rim__t" pathLength="100" d="${d}"/><path class="pg-rim__f" pathLength="100" d="${d}" style="stroke-dasharray:${(p * 100).toFixed(2)} 100;opacity:${p > 0 ? 1 : 0}"/>`
+      + `<g class="pg-tg"><path class="pg-tg__b" d="${A.d}"/>${A.dots.map(([x, y]) => `<circle r="1" cx="${x}" cy="${y}"/>`).join('')}</g></svg>`
+      + `<button type="button" class="x3-tgb" style="left:${A.m[0].toFixed(1)}px;top:${A.m[1].toFixed(1)}px" aria-expanded="false" aria-label="${lb}" title="${lb}"></button></span>`;
+  }
+  /* الهلالُ على صندوق دائرته (موضعُها يختلف بين القائمة والرحلة والمستويات) */
+  const pkTreeRimFit = () => document.querySelectorAll('#cm-body .x3-st > .x3-rimw').forEach(w => {
+    const d = w.previousElementSibling; if (!d || !d.classList.contains('x3-dot')) return;
+    w.style.left = d.offsetLeft + 'px'; w.style.top = d.offsetTop + 'px'; w.style.insetInlineStart = 'auto';
+  });
   function pkStgFloat(dot) {
     const r = dot.getBoundingClientRect(), en = state.lang === 'en', c = dot.dataset.stg.split(',').map(Number);
     const t = document.createElement('div'); t.innerHTML = pkStgHTML(null, '', en, c, dot.dataset.ld != null ? +dot.dataset.ld : null);
     const x = t.firstElementChild; x.classList.add('pk-stfloat'); if (dot.dataset.nopick) x.classList.add('is-nopick'); x.removeAttribute('title'); x._dot = dot;
+    { const w = dot.nextElementSibling; if (w && w.classList.contains('x3-rimw')) {   /* (ودائرةُ البنك: هلالُها وقوسُها معها) */
+      x.insertAdjacentHTML('afterbegin', PK_RIM_SVG); x.dataset.done = w.dataset.done; if (w.classList.contains('is-full')) x.classList.add('is-full');
+      x._rimw = w; w.style.visibility = 'hidden'; } }
     const sc = r.width / 18; x.style.cssText = `left:${r.left}px;top:${r.top}px;--pk-sc:${sc}`;
     document.body.appendChild(x); dot.style.visibility = 'hidden';
     pkCapPlace(x); void x.offsetWidth;
+    if (x._rimw) { const cp = x.querySelector(':scope > .pg-cap'); if (cp && pkRimRO && !pkRimSet.has(cp)) { pkRimRO.observe(cp); pkRimSet.add(cp); } pkRimDraw(x); }
     /* (طلبُ صاحب الموقع) لا تخرج عن المساحة: إن لم يتّسع لها ما بين الدائرة وحافّة المساحة اليمنى انزاحت عناصرُ المساحة يسارًا
        بقدر ما ينقص — والكبسولةُ تمشي معها — ثمّ تعود حين تنطوي */
     const ct = dot.closest('.x3'), clip = ct && ct.parentElement;
@@ -10797,7 +10823,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const c0 = e.target.closest && e.target.closest('.pg-cnt--stg');
     const c = c0 && (c0.classList.contains('pk-stfloat') || !c0.closest('.pk-fstrip') || (c0.classList.contains('is-stdone') && e.target.closest('.pg-stb > b'))) ? c0 : null;
     if (c0 && !c) return;   /* دائرةُ الشريط (أو كبسولتُها خارج شرائطها): يختار الوجهُ المجلد */
-    const td = !c && e.target.closest && e.target.closest('.x3-dot--stg');
+    /* (وزرُّ التوسيع فوق دائرة البنك: يفتح كبسولتَها — كنقر الدائرة) */
+    const tgt = !c && e.target.closest && e.target.closest('.x3-rimw > .x3-tgb'), tgd = tgt && tgt.parentElement.previousElementSibling;
+    const td = !c && ((tgd && tgd.classList.contains('x3-dot--stg') && tgd) || (e.target.closest && e.target.closest('.x3-dot--stg')));
     /* (طلبُ صاحب الموقع) فتحُ دائرةٍ لا يطوي المفتوحةَ قبلها — النقرُ خارج الدوائر وحده يطويها */
     /* (طلبُ صاحب الموقع: «لما تكون الكبوسلات موسعة، ثم اقرر افتح قوس الكمية والعدد الكبسولات تنسحب وتضيق، الغي هذا الشي خلها تبقى
        على وضعها») والضغطُ على قوس الكمية والزمن ليس «خارجها» */
@@ -11027,7 +11055,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     })();
     { const E = [0]; pw.forEach(x => E.push(E[E.length - 1] + x)); E[8] = 1; G.E = E; }
     const bands = PK_STG.map((k, i) => c[i] ? `<b data-k="${k}" title="${esc(tip[i])}" ${pin && pin.has(i) ? 'class="is-pick" ' : ''}style="flex:0 0 ${(pw[i] * 100).toFixed(3)}%;--g:${Math.max(c[i], 1.2)};background:var(--stg-${k});--gl:${pkStgGlass(PK_STG_PAL.l[i], 0)};--gd:${pkStgGlass(PK_STG_PAL.d[i], 1)}">${lab && lab[i] && lab[i].v ? `<i data-n="${lab[i].v}">${lab[i].v}</i><u class="pg-stu">${lab[i].u}</u>` : `<i data-n="${lab ? lab[i] : c[i]}">${lab ? lab[i] : c[i]}</i>`}</b>` : '').join('');
-    if (title === null) return dot.replace('class="x3-dot x3-dot--ans"', `class="x3-dot x3-dot--ans x3-dot--stg" data-stg="${c.join(',')}"`);
+    if (title === null) return dot.replace('class="x3-dot x3-dot--ans"', `class="x3-dot x3-dot--ans x3-dot--stg" data-stg="${c.join(',')}"`) + pkTreeRimHTML(ns);
     /* ===== (طلبُ صاحب الموقع) دائرةُ المجلد في مساحة الملخّص وهي مطويّة: نسبةُ الإكمال وحدها، بالرماديّ (كان أصفرَ ثمّ بُدّل بطلبه) =====
        والإكمالُ ما علّمتَه أنت بمربّع الصحّ في صفوف المفاهيم (‎state.ktok‎). فإذا نُقرت انبسطت الكبسولةُ إلى المراحل:
        يبدأ رسمُ الإمالة بماءٍ أصفرَ واحدٍ بمستوى الإكمال، ويتلوّن بألوان المراحل وهو يميل */

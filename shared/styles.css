@@ -20900,3 +20900,15 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
 /* (طلبُ صاحب الموقع: «المسافة تحت بين الزر بالتذييل والمساهمة اللي تحت قللها شوي») كان الإعجابُ سطرًا تحت التذييل فأُبقيت له حشوةٌ وهامش؛
    فلمّا صار تحت الغلاف بقي الفراغُ وحده (‎8 + 6‎ تحت «إخفاء الكل» ثمّ هامشُ المساهمة التالية) — فيُطوى منه ‎12px‎ */
 #cm-body .pk--framepub { padding-bottom: 2px; margin-bottom: -6px; }   /* (والهامشُ سالبٌ: هامشُ التالية ‎7px‎ ينطوي فيه — كان ‎0‎ فلا يُطوى شيء) */
+
+/* ===== هلالُ دائرة مجلد البنك وقوسُ توسيعها (طلبُ صاحب الموقع: «تصير مثل حقت مجلدات الملخصات») — ‎pkTreeRimHTML‎ =====
+   أخٌ للدائرة على صندوقها (‎pkTreeRimFit‎ يضعه)، والهلالُ والقوسُ بألوان الشريط (‎.pg-rim · .pg-tg‎)، والزرُّ شفّافٌ فوق وسط القوس */
+.x3-st > .x3-rimw { position: absolute; z-index: 2; inset-inline-start: -30px; top: 1.5px; width: 18px; height: 18px; pointer-events: none; }
+.x3-rimw > .pg-rim { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.x3-rimw.is-full > .pg-rim > .pg-rim__f, .pg-cnt.pk-stfloat.is-full > .pg-rim > .pg-rim__f { stroke: #a9852f; }
+html[data-theme="dark"] :is(.x3-rimw.is-full, .pg-cnt.pk-stfloat.is-full) > .pg-rim > .pg-rim__f { stroke: #e1c172; }
+.x3-rimw > .x3-tgb { position: absolute; width: 24px; height: 14px; margin: -7px 0 0 -12px; padding: 0; border: 0; background: transparent; cursor: pointer; pointer-events: auto; border-radius: 99px; }
+.x3-rimw:has(> .x3-tgb:is(:hover, :focus-visible)) > .pg-rim > .pg-tg > .pg-tg__b { stroke: rgba(63, 154, 92, .46); }
+.x3-rimw:has(> .x3-tgb:is(:hover, :focus-visible)) > .pg-rim > .pg-tg > circle { opacity: 1; }
+html[data-theme="dark"] .x3-rimw:has(> .x3-tgb:is(:hover, :focus-visible)) > .pg-rim > .pg-tg > .pg-tg__b { stroke: rgba(108, 196, 138, .46); }
+.x3-rimw > .x3-tgb:focus-visible { outline: 2px solid rgba(138, 151, 163, .75); outline-offset: 0; }
