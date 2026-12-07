@@ -20922,5 +20922,12 @@ html[data-theme="dark"] .x3-rimw:has(> .x3-tgb:is(:hover, :focus-visible)) > .pg
 #cm-body .post-ytmain > .pk-split > .pk-bank.is-ro > :is(.x3, #cm-cards).cx-ro:not(.cx-nodot):not(.cx-nojr) { padding-inline-start: 59px; }
 #cm-body .pk-bank.is-ro > .x3.cx-ro .x3-st > .x3-dot { inset-inline-start: -36px; }
 #cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr)::before { inset-inline-start: 51px; }
-#cm-body .pk-bank.is-ro .x3.cx-ro .x3-st:has(> .x3-dot) > .x3-hd::before { inset-inline-start: -8px; width: calc(8px + var(--rest-x)); }
-#cm-body .pk-bank.is-ro .x3.cx-ro .x3-st:has(> .x3-dot) > .x3-hd:hover::before { width: calc(6px + var(--bead-x)); }
+#cm-body .pk-bank.is-ro .x3.cx-ro .x3-st:has(> .x3-dot) > .x3-hd::before,
+#cm-body .pk-bank.is-ro .x3.cx-ro .x3-st:has(> .x3-dot) > .x3-hd:hover::before { inset-inline-start: -8px; width: 8px; transition: none; }   /* (والوتدُ يقف عند حافّة المربّع ولا يمرّ تحته — لا تداخل) */
+#cm-body .pk-bank.is-ro .x3.cx-ro .x3-st:has(> .x3-dot) > .x3-hd::after { content: none; }
+/* (طلبُ صاحب الموقع: «الخط ينبغي يكون له لون يحوي بالشفافية بس ما يكون شفاف عشان ما يصير شكله رخيص بالتداخلات») القضيبُ والأوتادُ كانت
+   شفّافة (‎--u-line · --u-gold-hov‎) فيغمق ما تقاطع منها. فلونٌ مُصمَتٌ هو نفسُ ما كان يُرى فوق المساحة (مزيجُها على ‎--pk-blk‎) */
+#cm-body .pk-bank.is-ro > .x3.cx-ro::before { background: #ced9db; }
+#cm-body .pk-bank.is-ro .x3.cx-ro .x3-st > .x3-hd::before, #cm-body .pk-bank.is-ro .x3.cx-ro .x3-st > .x3-hd::after { background: #e3e0d2; }
+html[data-theme="dark"] #cm-body .pk-bank.is-ro > .x3.cx-ro::before { background: #444c4f; }
+html[data-theme="dark"] #cm-body .pk-bank.is-ro .x3.cx-ro .x3-st > .x3-hd::before, html[data-theme="dark"] #cm-body .pk-bank.is-ro .x3.cx-ro .x3-st > .x3-hd::after { background: #464a40; }
