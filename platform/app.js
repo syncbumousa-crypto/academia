@@ -7558,7 +7558,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     let stPre = null; try { stPre = pkStripPre(); } catch (e) {}
     let capPre = null; try { capPre = pkCapPre(); } catch (e) {}
     let rimPre = null; try { rimPre = pkRimPre(); } catch (e) {}   /* (الكبسولاتُ المفتوحةُ تبقى مفتوحةً بعد أيّ رسم — طلبُ صاحب الموقع) */
-    try { return renderCmSection0(); } finally { try { cmFarWatch(); } catch (e) {} try { pkSplFitAll(); } catch (e) {} try { pkSrcHFit(); } catch (e) {} try { hlAfterRender(); } catch (e) {} try { bk2Prefetch(); } catch (e) {} try { pkLightNew(); } catch (e) {} try { pkStripAnim(stPre); } catch (e) {} try { pkCapPost(capPre); } catch (e) {} try { pkCapKeepNow(); } catch (e) {} try { pkRimAll(rimPre); } catch (e) {} }
+    try { return renderCmSection0(); } finally { try { cmFarWatch(); } catch (e) {} try { pkSplFitAll(); } catch (e) {} try { pkSrcHFit(); } catch (e) {} try { hlAfterRender(); } catch (e) {} try { bk2Prefetch(); } catch (e) {} try { pkLightNew(); } catch (e) {} try { pkStripAnim(stPre); } catch (e) {} try { pkCapPost(capPre); } catch (e) {} try { pkCapKeepNow(); } catch (e) {} try { pkRimAll(rimPre); } catch (e) {} try { pkEsWatch(); } catch (e) {} }
   }
   /* الدعوة (الاقتراحُ ٤ من صاحب الموقع): مساهماتٌ مغبّشةٌ تُوحي بما ينتظر، وفوقها بطاقةٌ تقول اختر قسمًا من فوق */
   function cmPickHTML() {
@@ -10599,7 +10599,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const fr = f.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = f.offsetWidth ? fr.width / f.offsetWidth : 1;
     const rtl = getComputedStyle(f).direction === 'rtl', pad = parseFloat(getComputedStyle(f)[rtl ? 'paddingLeft' : 'paddingRight']) || 0;
     /* (والهلالُ يمدّ حول الكبسولة ‎PK_RIM_O + 1.75‎: يُحسب في حاجتها، وإلّا فاض عن المربّع فظهر شريطُ تمريرٍ في الصفّ) */
-    const room = (rtl ? cr.right - fr.left : fr.right - cr.left) / (k || 1) - pad * .5, need = +cap.dataset.w + 2 + PK_RIM_O + 2;
+    const room = (rtl ? cr.right - fr.left : fr.right - cr.left) / (k || 1) - pad * .5, need = +cap.dataset.w + 2 + PK_RIM_O + 4;
     if (room < need) {
       /* وما أُعيد مفتوحًا بعد الرسم (‎pg-cnt--now‎ بلا حركة) يتّسع مربّعُه بلا حركةٍ كذلك */
       const now = c.classList.contains('pg-cnt--now'); if (now) box.style.transition = 'none';
@@ -14535,6 +14535,30 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const PK_ES_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   /* ===== الملخّصُ المنشورُ قبل أن يُختار مجلد (طلبُ صاحب الموقع): رسمةُ الملخّص تستقبل القارئ، ودعوةٌ تشير إلى المجلدات فوق =====
      والزرُّ يُنبّه إليها: يومض الشريطُ ويتلقّى أوّلُ مجلدٍ التركيز */
+  /* ===== رسمةُ المساحة الفارغة تنزلق ولا تقفز (بلاغُ صاحب الموقع: «لما افتح مساحة باليمين او اسكرها … ما يتحرك بحركة ديناميكية بل بقفزات») =====
+     الرسمةُ في وسط مساحتها، والمساحةُ تتّسع وتضيق بإطاراتٍ متباعدة (الرسمُ ثقيل: ‎30–45ms‎ للإطار) وقد يُعاد بناؤها في أوّل الحركة —
+     فيقفز وسطُها. فكلّما تغيّر موضعُ وسطها (مراقبُ الحجم) تنطلق من حيث تُرى الآن إلى موضعها الجديد بانتقالٍ (‎transform‎) يجري
+     على المُركِّب، فيبقى ناعمًا ولو تباطأ الرسم. ويُحفظ آخرُ موضعٍ نسبةً إلى المساهمة باسمها، فإن أُعيد بناءُ الرسمة بدأت الجديدةُ منه */
+  const pkEsLast = new Map();
+  const pkEsKey = e => { const p = e.closest('.post'), k = p && p.querySelector('[data-pkid]'); return k ? k.dataset.pkid + '|' + (e.className.match(/pk-es--\w+/) || [''])[0] : null; };
+  const pkEsAt = e => {   /* (وسطُ الرسمة كما تُرى، ووسطُها في التخطيط بلا انتقالها) نسبةً إلى المساهمة */
+    const a = e.firstElementChild, p = e.closest('.post'); if (!a || !p) return null;
+    const r = a.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (!r.width) return null;
+    const m = new DOMMatrixReadOnly(getComputedStyle(a).transform === 'none' ? undefined : getComputedStyle(a).transform);
+    const vx = r.left + r.width / 2 - pr.left, vy = r.top + r.height / 2 - pr.top;
+    return { vx, vy, lx: vx - m.m41, ly: vy - m.m42 };
+  };
+  const pkEsRO = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(en => {
+    const e = en.target, k = pkEsKey(e); if (!k || !e.isConnected) return;
+    const at = pkEsAt(e); if (!at) return;
+    const prev = pkEsLast.get(k);
+    pkEsLast.set(k, { x: at.lx, y: at.ly });
+    if (!prev || bkReduce()) return;
+    /* ما كان يُرى: موضعُها السابقُ في التخطيط وانتقالُها الجاري — فتبدأ منه (والمبنيّةُ للتوّ من موضع سابقتها) */
+    const dx = prev.x - at.lx + (at.vx - at.lx), dy = prev.y - at.ly + (at.vy - at.ly); if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
+    [...e.children].forEach(ch => { (ch._esA || { cancel() {} }).cancel(); ch._esA = ch.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22, 1, .36, 1)' }); });
+  })) : null;
+  function pkEsWatch() { if (pkEsRO) document.querySelectorAll('#cm-body .pk-es').forEach(e => { if (!e._esObs) { e._esObs = 1; pkEsRO.observe(e); } }); }
   const PK_UP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   const pkEsAwait = id => `<div class="pk-es pk-es--mid pk-es--await"><div class="pk-es__art" aria-hidden="true">${PK_ES_ART.mid}</div>
       <h4 class="pk-es__t">${esc(T().pkAwaitT)}</h4>
