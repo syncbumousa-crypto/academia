@@ -13807,7 +13807,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      تنطلق أوّلًا بفارقٍ يسير فتُرى موجة، والدائرةُ معها بآخرها */
   const pkNmW = nm => String(nm || '').split(/(\s+)/).map(w => /^\s*$/.test(w) ? w : '<span class="pg-w">' + esc(w) + '</span>').join('');
   const pkWRel = (el, br, rtl, nb) => { const r = el.getBoundingClientRect(); return { x: rtl ? r.right - br.right : r.left - br.left, y: r.top - br.top, wd: r.width,
-    v: !nb || (r.left >= nb.left - 1 && r.right <= nb.right + 1 && r.bottom <= nb.bottom + 1) }; };   /* (‎v‎: ظاهرةٌ في الاسم — لا خلف «…» ولا تحت آخر سطرٍ مقصوص) */
+    v: !nb || (r.bottom <= nb.bottom + 1 && (rtl ? r.right <= nb.right + 1 && r.right >= nb.left + 12 : r.left >= nb.left - 1 && r.left <= nb.right - 12)) }; };   /* (والكلمةُ التي يُرى أوّلُها قبل «…» ظاهرة: كانت تُعدّ خفيّةً فتذوب في الطيّ ثمّ تعود بعده دفعة) */   /* (‎v‎: ظاهرةٌ في الاسم — لا خلف «…» ولا تحت آخر سطرٍ مقصوص) */
   const pkReduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function pkFlipRecord(id) {
     const old = document.querySelector('#cm-body .pk-fstrip[data-pkid="' + CSS.escape(id) + '"]');
