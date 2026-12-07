@@ -13014,6 +13014,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }
   /* (ROADMAP-COLLAPSE-POS · أ) مجموعُ تمرير ما يحوي العنصر — فيُحسب موضعُه في الصفحة لا في النافذة */
   const pkScrollSum = el => { let s = 0; for (let e = el && el.parentElement; e; e = e.parentElement) s += e.scrollTop || 0; return s; };
+  /* هامشُ المفتوحة السفليُّ ↔ هامشُ الصفّ، بمنحنى القامة (‎out‎: الطيّ) */
+  function pkIcMbAnim(fp, mbRow, D, delay, ez, an, out) {
+    const mb = parseFloat(getComputedStyle(fp).marginBottom) || 0, r = +mbRow || 0;
+    if (Math.abs(mb - r) < .5) return;
+    const k = [{ marginBottom: (out ? mb : r) + 'px' }, { marginBottom: (out ? r : mb) + 'px' }];
+    an.push(fp.animate(k, { duration: D, delay, easing: ez, fill: out ? 'forwards' : 'backwards' }));
+  }
   function pkIcExpand(id, k, post0) {
     const h0 = post0.getBoundingClientRect().height, before = {};
     pkIcRowH[id] = h0;
@@ -13058,6 +13065,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const D = 560 * (window.__pkfxSlow || 1), ez = PK_IC_EZ, an = [];
     const h1 = fp.getBoundingClientRect().height;
     an.push(fp.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: D, easing: ez }));
+    /* (بلاغُ صاحب الموقع: «تبقى بمكانها … بس اللي يصير jump ترتفع فيه العناصر» — بدأ مع نقل الإعجاب) للمفتوحة هامشٌ سفليٌّ سالب (‎−6px‎:
+       طيُّ الفراغ تحت «إخفاء الكل») وللصفّ ‎0‎ — فكان الهامشُ يقفز في أوّل الفتح وآخرِ الطيّ ‎6px‎ وما تحتها معه. فيُحرَّك بمنحنى القامة نفسِه */
+    pkIcMbAnim(fp, (pkIcRowM[id] || {}).mb, D, 0, ez, an, false);
     /* التذييلُ يلزم الحافّةَ السفلى وهي تنزل */
     /* (والإعجابُ ليس منها: موضعُه تحت الغلاف ثابتٌ في الصفّ والمساحة — طلبُ صاحب الموقع: «ابغى موضع الزرين يكون ثابت ولما افتح المساحات ما يتغير») */
     [...fp.querySelectorAll('.post-ytmain > :is(.pk-ftline, .pk-pubfoot, .vt-foot)'), ...fp.querySelectorAll(':scope > .pk-band .pk-band__foot')].forEach(x =>
@@ -13258,6 +13268,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* الإطارُ يبدأ أعلى من الصفّ بقدر فرق الهوامش (ومحتواه — الترويسةُ — في الموضع نفسِه): فلا تُمسّ الهوامشُ ولا يتحرّك شيءٌ من الترويسة،
        وتُحسب المواضعُ والقامةُ بذلك الفرق، فتبلغ الأيقوناتُ والإعجابُ والمساهمةُ التاليةُ مواضعَها في الصفّ بلا قفزة */
     an.push(fp.animate([{ height: h1 + 'px' }, { height: hT + 'px' }], { duration: D, delay: D * .05, easing: ez, fill: 'forwards' }));
+    pkIcMbAnim(fp, rm.mb, D, D * .05, ez, an, true);   /* والهامشُ السفليُّ إلى هامش الصفّ معها (انظر الفتح) */
     /* خطُّ التذييل وأدواتُه وحافّتُه في الرسم تغيب مع المحتوى (لا تُرفع فوق الترويسة)، وتنزل مع الحافّة ما دامت ظاهرة */
     [...fp.querySelectorAll('.post-ytmain > :is(.pk-ftline, .pk-pubfoot)'), ...fp.querySelectorAll(':scope > .pk-band .pk-band__foot')].forEach(x =>
       an.push(x.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${(h0 - h1) * .3}px)`, opacity: 0, offset: .3 }, { transform: `translateY(${(h0 - h1) * .3}px)`, opacity: 0 }], { duration: D, delay: D * .05, easing: ez, fill: 'forwards' })));
