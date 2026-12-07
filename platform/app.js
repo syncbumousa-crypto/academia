@@ -49142,7 +49142,9 @@ void main() {
     if (!s || !s.at) spMeta(key).then(() => renderCmSection());
     const ready = s && s.at && (s.mine ? s.head : s.pub);
     if (ready) queueMicrotask(spMountAll);
+    /* شاشةُ التحميل: شبكةُ نقاط اللوح وهيكلُ صفحةٍ ينبض — تذوب أوّلَ ما تُعرض الصفحة (spShown) */
     return `<div class="kt-view pk-space" data-pkid="${esc(id)}" data-spk="${esc(key)}"><div class="pk-sp__box">`
+      + `<div class="pk-sp__load" aria-hidden="true"><i class="h"></i><i class="a"></i><i class="b"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>`
       + (ready ? `<div class="pk-sp__mount" data-spk="${esc(key)}" data-pkid="${esc(id)}" data-page="${esc(page)}"></div>` : '')
       + `<button type="button" class="pk-sp__stop" data-spact="reload" data-spk="${esc(key)}" hidden>${state.lang === 'en' ? 'Tap to show the page' : 'اضغط لعرض الصفحة'}</button></div></div>`;
   }
@@ -49224,6 +49226,13 @@ void main() {
     const n = Date.now() - t < 120000 ? (spStopsN.get(k) || 0) + 1 : 1; spStopsN.set(k, n);
     if (n <= 3) { setTimeout(spMountAll, n === 1 ? 0 : 1500 * n); return; }
     const st = box && box.querySelector('.pk-sp__stop'); if (st) st.hidden = false;
+    spShown(null, box);
+  }
+  /* الصفحةُ ظهرت: تذوب شاشةُ التحميل (ولا تعود في الإطار نفسه) */
+  function spShown(f, box) {
+    box = box || (f && f.isConnected && f.closest('.pk-sp__box')); if (!box) return;
+    const L = box.querySelector('.pk-sp__load'); if (!L || L.classList.contains('is-out')) return;
+    L.classList.add('is-out'); setTimeout(() => L.remove(), 450);
   }
   /* ===== الجسر ===== */
   var spQb = id => { if (typeof cmCode === 'undefined') return []; const own = (pkPostUid[id] || actingAs()) === actingAs(); try { return own ? ((cardDataRaw(cmCode) || {}).qb || []) : ((spPub[id] || {}).qb || []); } catch (e) { return []; } };
@@ -49312,9 +49321,10 @@ void main() {
     const now = Date.now(); if (now - r.nt > 1000) { r.nt = now; r.n = 0; }
     if (++r.n > 80) { if (++r.bad > 5) spStop(f, r); return; }
     r.hb = now;   /* أيُّ رسالةٍ نبض */
+    if (d.t === 'ac:shown' || d.t === 'ac:ready' || d.t === 'ac:call' || (d.t === 'ac:hb' && d.from === 'page')) spShown(f);
     if (d.t === 'ac:hb') return;
     if (d.t === 'ac:runner') { r.hb = now; spLoad(f, r); return; }
-    if (d.t === 'ac:page') { r.page = String(d.page || '').slice(0, 200); return; }
+    if (d.t === 'ac:page') { r.page = String(d.page || '').slice(0, 200); setTimeout(() => spShown(f), 8000); return; }
     if (d.t === 'ac:scroll') { const s = SP.get(r.key); if (s) (s.scroll || (s.scroll = {}))[r.page || 'index.html'] = Math.max(0, +d.y || 0); return; }
     if (d.t === 'ac:call' && typeof d.m === 'string' && typeof d.id === 'string') { spCall(f, r, d).catch(() => {}); return; }
   });

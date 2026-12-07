@@ -21101,3 +21101,24 @@ html[data-theme="dark"] .pk-sp__log { background: #2a3134; border-color: #444c4f
 #cm-body .pk--icx.pk--icB .pk-split > .kt-view.pk-space > .pk-sp__box { min-height: 448px; }
 #cm-body .post:not(.pk--max) .post-ytmain > .pk-split.pk-split--h > .kt-view.pk-space > .pk-sp__box { min-height: 0; }
 #cm-body .post-ytmain > .pk-split > .kt-view.pk-space { padding-bottom: 0 !important; }
+
+/* ═══ (ROADMAP-MCP2) شاشةُ تحميل المساحة: شبكةُ نقاط اللوح + هيكلُ صفحةٍ ينبض، فوق الإطار حتى تظهر الصفحة ═══ */
+#cm-body .pk-sp__load { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden;
+  background-color: var(--u-in-bg, #fff);
+  background-image: radial-gradient(var(--u-dash, rgba(44, 94, 101, .38)) 1px, transparent 1.3px); background-size: 20px 20px;
+  transition: opacity .4s ease; }
+html[data-theme="dark"] #cm-body .pk-sp__load { background-color: #252b2e; }
+#cm-body .pk-sp__load.is-out { opacity: 0; }
+#cm-body .pk-sp__load > i { position: absolute; display: block; border-radius: 10px; inset-inline-start: 6%;
+  background: color-mix(in srgb, var(--u-dash, #2c5e65) 13%, var(--u-in-bg, #fff));
+  border: 1px solid color-mix(in srgb, var(--u-dash, #2c5e65) 14%, transparent);
+  animation: pkSpPulse 1.5s ease-in-out infinite; }
+html[data-theme="dark"] #cm-body .pk-sp__load > i { background: #333b3f; border-color: #3f484c; }
+#cm-body .pk-sp__load > .h  { top: 7%;  width: 42%; height: 26px; border-radius: 8px; }
+#cm-body .pk-sp__load > .a  { top: calc(7% + 50px); width: 40%; height: 26%; animation-delay: .15s; }
+#cm-body .pk-sp__load > .b  { top: calc(7% + 50px); inset-inline-start: calc(6% + 40% + 3%); width: 39%; height: 26%; animation-delay: .3s; }
+#cm-body .pk-sp__load > .l1 { top: calc(7% + 70px + 26%); width: 82%; height: 12px; border-radius: 6px; animation-delay: .45s; }
+#cm-body .pk-sp__load > .l2 { top: calc(7% + 94px + 26%); width: 68%; height: 12px; border-radius: 6px; animation-delay: .6s; }
+#cm-body .pk-sp__load > .l3 { top: calc(7% + 118px + 26%); width: 50%; height: 12px; border-radius: 6px; animation-delay: .75s; }
+@keyframes pkSpPulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #cm-body .pk-sp__load > i { animation: none; opacity: .8; } }
