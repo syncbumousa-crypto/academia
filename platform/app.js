@@ -13660,7 +13660,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     });
   }
   const pkPT = (k, a) => { if (window.__pkProf) window.__pkProf.push([k, Math.round(performance.now() - a)]); return performance.now(); };
-  function pkFit(strip) {
+  function pkFit(strip, force) {
+    /* (قِيس حيًّا: نقرةُ المثلّث كانت تُجري ‎pkFit‎ أربعَ مرّاتٍ في المهمّة نفسها — بعد البناء، وبعد النقر، وفي ‎FLIP‎ — وفي كلّ مرّةٍ
+       خمسُ إعاداتٍ للتخطيط تقريبًا. فالشريطُ نفسُه لا يُضبط ثانيةً حتى تنتهي المهمّة؛ ما يتغيّر بعدها يُنبّه إليه مراقبُ الحجم) */
+    if (strip.pkFitLock && !force) return;
+    strip.pkFitLock = 1; setTimeout(() => { strip.pkFitLock = 0; }, 0);
     let a = performance.now();
     /* ولا يُقاس الاسمُ والشريطُ مخفيّ (المساحةُ تنبسط من أيقونتها، أو وعاءٌ مطويّ): عرضُه حينها صفر، فيصير الحدُّ الأدنى
        أصغرَ من الاسم وينضغط المربّعُ إلى «مجلـ…» بدل أن يفيض الصفُّ ويظهر شريطُ تمريره (طلبُ صاحب الموقع) */
@@ -13771,7 +13775,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     fitRows.forEach(r => r.classList.add('pg-row--fx'));
     clearTimeout(strip.pkFxT);
     strip.pkFxT = setTimeout(() => strip.querySelectorAll('.pg-row--fx').forEach(r => r.classList.remove('pg-row--fx')), 420);
-    const E = 'cubic-bezier(.2, .8, .2, 1)', T = 260, moved = new Set();
+    const E = PKFX_EZ_PANE, T = 280, moved = new Set();   /* (منحنى الشريط نفسُه: يتحرّكان معًا) */
     strip.querySelectorAll('.pg-face[data-pkf]').forEach(f => {
       const b = f.parentElement; if (!b.offsetParent) return;
       const o = m.get(f.dataset.pkf), n = b.getBoundingClientRect();
@@ -15173,7 +15177,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const p = st.closest('.post'), k = p && pkStripKey(p), was = k ? pre.get(k) : null;
       if (!was || p.pkMidRun || !st.offsetParent) return;
       const h0 = was.h, h1a = st.getBoundingClientRect().height; if (Math.abs(h1a - h0) < 1) return;
-      const D = 300 * (window.__pkfxSlow || 1), ez = 'cubic-bezier(.2, .8, .2, 1)';
+      /* (ومنحناها أهدأُ في أوّله — قِيس حيًّا: الإطاراتُ بعد إعادة البناء ‎70–90ms‎، والمنحنى السريعُ البداية يقطع فيها ثلثَ الطريق
+         دفعةً: الشريطُ ‎96 → 59‎ في إطارٍ واحد) */
+      const D = 300 * (window.__pkfxSlow || 1), ez = PKFX_EZ_PANE;
       let live = true;
       const loop = () => { if (!live || !p.isConnected) return; if (!p.pkBlkHold && !p.pkBandAnim) pkBandDraw(p, []); requestAnimationFrame(loop); };
       const run = an => {
@@ -33637,54 +33643,65 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       /* مربّعٌ في الشريط: يُختار — وإن كان له بنون فُتح جوفُه في صفّه (وأُغلق أخوه)،
          ونقرُ المختار المفتوح يطويه. البابُ الذي يفتح هو الذي يُغلق (ROADMAP-FOLDERS ق٦) */
       e.preventDefault(); e.stopPropagation();
-      const id = pf.closest('.pk-fstrip').dataset.pkid, f = pf.dataset.pkf, par = pf.dataset.pkp;
-      const open = pkFo[id] || (pkFo[id] = new Map());
-      /* المفتوحُ المختارُ يُغلق بنقره مرّةً أخرى؛ أمّا إن كان المختارُ أحدَ أبنائه فنقرُه يختاره ويبقى
-         مفتوحًا (بطلب صاحب الموقع) */
-      /* (ثمّ بطلبه) نقرُ المفتوحِ المختارِ ثانيةً لا يطويه أوّلًا: يُريه وحدَه (ما فيه هو بلا مجلداته، والإطارُ على اسمه)،
-         والنقرةُ الثالثةُ تطويه. وكلُّ اختيارٍ آخر يُنهي «وحدَه» */
-      /* (طلبُ صاحب الموقع) ونقرُ اللوح خارج المربّعات يختار المجلدَ **كلَّه بمجلداته** — لا «وحدَه»:
-         فإن كان «وحدَه» رجع كلَّه، وإن كان مختارًا كلَّه طُوي */
-      const sel0 = pkFs[id];
-      if (twb) {
-        if (pkOpHas(open, par, f)) {
-          pkOpDel(open, par, f); if (pkSolo[id] === f) delete pkSolo[id];
-          /* ق٢: المختارُ في جوف ما طُوي ⇐ يصير المجلدُ المطويُّ نفسُه هو المختار */
-          if (sel0 != null && sel0 !== f && twb.parentElement.querySelector(':scope > .pg-in .pg-face[data-pkf="' + CSS.escape(sel0) + '"]')) { pkFs[id] = f; delete pkSolo[id]; }
-        } else pkOpAdd(open, par, f);
-      } else if (tray) {
-        pkOpAdd(open, par, f); delete pkSolo[id];
-        pkFs[id] = f;
-      } else if (pf.hasAttribute('data-pkkids') && pkOpHas(open, par, f)) {
-        /* مفتوحٌ: نقرُ المختارِ يبدّل «وحدَه»، ونقرُه وأحدُ أبنائه مختارٌ يختاره «وحدَه» */
-        if (pkFs[id] === f && pkSolo[id] === f) delete pkSolo[id]; else pkSolo[id] = f;
-        pkFs[id] = f;
-      } else { delete pkSolo[id]; pkFs[id] = f; }
-      const selChg = pkFs[id] !== sel0;
-      if (pkStgFilt[id] && pkStgFilt[id].sel !== pkFs[id]) delete pkStgFilt[id];   /* اختيارُ مجلدٍ آخر يرفع تصفيةَ الشرائط (فتنطوي كبسولتُها كعادتها) */
-      const pubPick = !pf.closest('.pk--edit') && (selChg || !twb);   /* (المثلّثُ لا يغيّر الاختيار: لا بطائقَ تُستدعى) */
-      /* ‏تطيرُ التحديداتُ من الكتاب إلى البطائق والكتابُ بطريقة الصفحتين وحدها (طلبُ صاحب الموقع) — وفيما سواها تظهر البطائقُ حالًا */
-      const fly = bkModeGet() === 'two' && !!pkSplitOn(id);
-      if (pubPick) { pkAwait.delete(id); if (fly) hlFill.add(id); }
-      if (fly) requestAnimationFrame(() => hlCallRun(id));   /* والكتابُ مغلقٌ على الطاولة: يستدعي المجلدُ تحديداتِ بطائقه (بعد أن يعود الكتابُ إلى وعائه المرسوم) */
-      /* ===== وقامةُ الشريط تنتقل بنعومة (طلبُ صاحب الموقع) =====
-         فتحُ مجلدٍ فيه مجلداتٌ يُطيل الشريطَ (ومعه المساهمة) وإغلاقُه يُقصّره — كانا يقفزان. فتُقاس القامةُ قبلُ وبعدُ،
-         ويُحرَّك الشريطُ بينهما (يُقصّ ما لم يبلغه)، والكتلُ تُرسم حيّةً معه */
-      const st0 = pf.closest('.pk-fstrip'), h0 = st0 ? st0.getBoundingClientRect().height : null;
-      renderCmSection();
-      if (pubPick && fly) hlFillHide(id);   /* قبل أن يُرسم إطار: الصفوفُ خفيّةٌ حتى تملأها تظليلاتُها */
-      const st1 = document.querySelector(`#cm-body .pk-fstrip[data-pkid="${CSS.escape(id)}"]`);
-      /* ===== ولا شريطَ تمريرٍ عابر (طلبُ صاحب الموقع) =====
-         المقاساتُ النهائيّة (قدرُ اسم كلّ مغلق وتسطيحُ اللوح الضيّق) كانت تُحسب في الإطار التالي (‎pkFitSoon‎)، فيُرسم
-         إطارٌ أوّلٌ بلا هي — والمفتوحُ الأخيرُ أعرضُ ما يكون فيه — فيفيض الصفُّ فيظهر شريطُه لحظةً ثمّ يختفي.
-         فتُحسب ههنا قبل أن يُرسم شيء، وصفوفُ الشريط بلا تمريرٍ ما دامت قامتُه تنتقل */
-      if (st1 && st1.classList.contains('pk-lg')) { const a = performance.now(); pkFit(st1); if (window.__pkProf) window.__pkProf.push(['clickFit', Math.round(performance.now() - a)]); }
-      /* ===== والكتلُ تُعاد بعد ضبط الشريط (شكوى صاحب الموقع: «الصفحة تطلع برا مساحتها لجزء من الثانية») =====
-         خطّافُ ما بعد الرسم رسمها والشريطُ قبل ‎pkFit‎ — أطولُ بنحو ‎10px‎ — ثمّ رفع ‎pkFit‎ المساحةَ. والقسمةُ لم يتغيّر حجمُها
-         فلا ينبّه مراقبُ الحجم، والقامةُ قبلُ وبعدُ سواءٌ فلا تجري حلقةُ الحركة: فتبقى الكتلةُ والصفحاتُ تحت مكانهما إطارات */
-      { const c1 = st1 && st1.closest('.post'); if (c1 && c1.querySelector(':scope > .pk-band')) pkBandFit(c1); }
-      /* (قامةُ الشريط تنتقل في ‎pkStripAnim‎ بعد الرسم — كان ههنا انتقالٌ ثانٍ يقصّه ‎overflow: hidden‎ بقناعٍ يُذيب قاعَه، فتختفي ظلالُ المجلدات ثمّ تعود) */
-      void h0;
+      /* ===== والمثلّثُ يستجيب في الحال (بلاغُ صاحب الموقع: «لا تزال فيه قفزات» — قِيس حيًّا) =====
+         إعادةُ بناء القسم بعد النقر تأخذ ‎~200–300ms‎ لا يُرسم فيها شيء، ثمّ يُبنى مثلّثٌ جديدٌ على زاويته الأخيرة — فيقفز.
+         فيُدار المثلّثُ القائمُ أوّلًا (انتقالُه ‎transform‎ يمضي على كرت الشاشة ولو انشغلت الصفحة)، ويُرسم ذلك الإطار،
+         ثمّ يُبنى القسمُ بعده — فيلتقي المثلّثُ الجديدُ بالقديم على زاويته */
+      const go = () => {
+        const id = pf.closest('.pk-fstrip').dataset.pkid, f = pf.dataset.pkf, par = pf.dataset.pkp;
+        const open = pkFo[id] || (pkFo[id] = new Map());
+        /* المفتوحُ المختارُ يُغلق بنقره مرّةً أخرى؛ أمّا إن كان المختارُ أحدَ أبنائه فنقرُه يختاره ويبقى
+           مفتوحًا (بطلب صاحب الموقع) */
+        /* (ثمّ بطلبه) نقرُ المفتوحِ المختارِ ثانيةً لا يطويه أوّلًا: يُريه وحدَه (ما فيه هو بلا مجلداته، والإطارُ على اسمه)،
+           والنقرةُ الثالثةُ تطويه. وكلُّ اختيارٍ آخر يُنهي «وحدَه» */
+        /* (طلبُ صاحب الموقع) ونقرُ اللوح خارج المربّعات يختار المجلدَ **كلَّه بمجلداته** — لا «وحدَه»:
+           فإن كان «وحدَه» رجع كلَّه، وإن كان مختارًا كلَّه طُوي */
+        const sel0 = pkFs[id];
+        if (twb) {
+          if (pkOpHas(open, par, f)) {
+            pkOpDel(open, par, f); if (pkSolo[id] === f) delete pkSolo[id];
+            /* ق٢: المختارُ في جوف ما طُوي ⇐ يصير المجلدُ المطويُّ نفسُه هو المختار */
+            if (sel0 != null && sel0 !== f && twb.parentElement.querySelector(':scope > .pg-in .pg-face[data-pkf="' + CSS.escape(sel0) + '"]')) { pkFs[id] = f; delete pkSolo[id]; }
+          } else pkOpAdd(open, par, f);
+        } else if (tray) {
+          pkOpAdd(open, par, f); delete pkSolo[id];
+          pkFs[id] = f;
+        } else if (pf.hasAttribute('data-pkkids') && pkOpHas(open, par, f)) {
+          /* مفتوحٌ: نقرُ المختارِ يبدّل «وحدَه»، ونقرُه وأحدُ أبنائه مختارٌ يختاره «وحدَه» */
+          if (pkFs[id] === f && pkSolo[id] === f) delete pkSolo[id]; else pkSolo[id] = f;
+          pkFs[id] = f;
+        } else { delete pkSolo[id]; pkFs[id] = f; }
+        const selChg = pkFs[id] !== sel0;
+        if (pkStgFilt[id] && pkStgFilt[id].sel !== pkFs[id]) delete pkStgFilt[id];   /* اختيارُ مجلدٍ آخر يرفع تصفيةَ الشرائط (فتنطوي كبسولتُها كعادتها) */
+        const pubPick = !pf.closest('.pk--edit') && (selChg || !twb);   /* (المثلّثُ لا يغيّر الاختيار: لا بطائقَ تُستدعى) */
+        /* ‏تطيرُ التحديداتُ من الكتاب إلى البطائق والكتابُ بطريقة الصفحتين وحدها (طلبُ صاحب الموقع) — وفيما سواها تظهر البطائقُ حالًا */
+        const fly = bkModeGet() === 'two' && !!pkSplitOn(id);
+        if (pubPick) { pkAwait.delete(id); if (fly) hlFill.add(id); }
+        if (fly) requestAnimationFrame(() => hlCallRun(id));   /* والكتابُ مغلقٌ على الطاولة: يستدعي المجلدُ تحديداتِ بطائقه (بعد أن يعود الكتابُ إلى وعائه المرسوم) */
+        /* ===== وقامةُ الشريط تنتقل بنعومة (طلبُ صاحب الموقع) =====
+           فتحُ مجلدٍ فيه مجلداتٌ يُطيل الشريطَ (ومعه المساهمة) وإغلاقُه يُقصّره — كانا يقفزان. فتُقاس القامةُ قبلُ وبعدُ،
+           ويُحرَّك الشريطُ بينهما (يُقصّ ما لم يبلغه)، والكتلُ تُرسم حيّةً معه */
+        const st0 = pf.closest('.pk-fstrip'), h0 = st0 ? st0.getBoundingClientRect().height : null;
+        renderCmSection();
+        if (pubPick && fly) hlFillHide(id);   /* قبل أن يُرسم إطار: الصفوفُ خفيّةٌ حتى تملأها تظليلاتُها */
+        const st1 = document.querySelector(`#cm-body .pk-fstrip[data-pkid="${CSS.escape(id)}"]`);
+        /* ===== ولا شريطَ تمريرٍ عابر (طلبُ صاحب الموقع) =====
+           المقاساتُ النهائيّة (قدرُ اسم كلّ مغلق وتسطيحُ اللوح الضيّق) كانت تُحسب في الإطار التالي (‎pkFitSoon‎)، فيُرسم
+           إطارٌ أوّلٌ بلا هي — والمفتوحُ الأخيرُ أعرضُ ما يكون فيه — فيفيض الصفُّ فيظهر شريطُه لحظةً ثمّ يختفي.
+           فتُحسب ههنا قبل أن يُرسم شيء، وصفوفُ الشريط بلا تمريرٍ ما دامت قامتُه تنتقل */
+        if (st1 && st1.classList.contains('pk-lg')) { const a = performance.now(); pkFit(st1); if (window.__pkProf) window.__pkProf.push(['clickFit', Math.round(performance.now() - a)]); }
+        /* ===== والكتلُ تُعاد بعد ضبط الشريط (شكوى صاحب الموقع: «الصفحة تطلع برا مساحتها لجزء من الثانية») =====
+           خطّافُ ما بعد الرسم رسمها والشريطُ قبل ‎pkFit‎ — أطولُ بنحو ‎10px‎ — ثمّ رفع ‎pkFit‎ المساحةَ. والقسمةُ لم يتغيّر حجمُها
+           فلا ينبّه مراقبُ الحجم، والقامةُ قبلُ وبعدُ سواءٌ فلا تجري حلقةُ الحركة: فتبقى الكتلةُ والصفحاتُ تحت مكانهما إطارات */
+        { const c1 = st1 && st1.closest('.post'); if (c1 && c1.querySelector(':scope > .pk-band')) pkBandFit(c1); }
+        /* (قامةُ الشريط تنتقل في ‎pkStripAnim‎ بعد الرسم — كان ههنا انتقالٌ ثانٍ يقصّه ‎overflow: hidden‎ بقناعٍ يُذيب قاعَه، فتختفي ظلالُ المجلدات ثمّ تعود) */
+  void h0;
+      };
+      if (twb && !bkReduce()) {
+        if (twb.pkGo) return;   /* (نقرةٌ ثانيةٌ قبل أن تُنفَّذ الأولى) */
+        twb.pkGo = 1; twb.setAttribute('aria-expanded', twb.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+        requestAnimationFrame(() => setTimeout(go, 0));
+      } else go();
       return;
     }
     const hl = e.target.closest('#cm-body [data-hdfold]');
