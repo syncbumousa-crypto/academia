@@ -20867,6 +20867,7 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
    الكبسولةُ في الانفتاح ‎.34s‎ وتخرج منه. فاتّساعُه مع الانفتاح بلا تأخير (‎pk-capfx-o‎ من ‎pkCapGrow‎)، وضيقُه مع الانطواء بتأخيره */
 .pk-fstrip.pk-lg.pk-capfx.pk-capfx-o .pg-box.is-wide,
 .pk-fstrip.pk-lg.pk-capfx.pk-capfx-o .pg-box.is-wide > .pg-in > .pg-row > .pg-box:not(.is-wide) { transition-delay: 0s, 0s; }
-/* (طلبُ صاحب الموقع: «زرين اللايكات والدسلايكات، ابي نرفعها ونخليها تحت الغلاف») كان بينهما وبين الغلاف ‎19px‎ (قاعُ اللافتة تحته بـ‎11px‎
-   ثمّ ‎8px‎) — فصارا تحته بـ‎6px‎، والصفُّ على قدر الزرّين فلا يغطّي شيئًا من اللافتة */
-#cm-body .pk--icrow.pk--pc .post-ytmain > .post-react { margin-top: -5px; width: fit-content; position: relative; z-index: 1; }
+/* (طلبُ صاحب الموقع: «زرين اللايكات والدسلايكات، ابي نرفعها ونخليها تحت الغلاف» — «بالوضع اللي يكون المساحات فيه مفتوحة») كانا في آخر
+   المساهمة المفتوحة، تحت المساحات كلّها. فصارا تحت الغلاف مباشرة (‎6px‎) وعلى حافّته، واللافتةُ تُفسح لهما تحتها */
+#cm-body .pk--pc:is(.pk--frame, .pk--max) > .post-yt > .post-ytmain > .pc-ban { margin-bottom: 14px; }
+#cm-body .pk--pc:is(.pk--frame, .pk--max) > .post-yt > .post-ytmain > .post-react { position: absolute; top: 136px; inset-inline-start: 0; width: fit-content; margin: 0; z-index: 2; }
