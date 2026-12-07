@@ -13671,12 +13671,19 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      وكلماتُه تسير — فقيس في نقرةٍ واحدةٍ مرّتين بقيمتين (‎231 ← 286‎، وأبناءُ اللوح ‎123 ← 130‎)، فتبدّل أدنى اللوح (‎270 ↔ 289‎) واهتزّت
      الألواحُ وإخوتُها بعد كلّ نقرة. والدائرةُ تُحسب بقدرها الثابت (‎18‎) لا بعرضها وكبسولتُها منبسطة.
      فالآن يُقاس النصُّ بخطّه المحسوب (لوحُ رسمٍ خفيّ) — لا يتبدّل بانكسارٍ ولا بحركةٍ ولا باختيار */
-  const pkNmCv = document.createElement('canvas').getContext('2d'), pkNmCache = new Map();
-  const pkNmLine = nm => {
-    const cs = getComputedStyle(nm), font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, tx = (nm.textContent || '').replace(/\s+/g, ' ').trim();
-    const key = font + '|' + cs.letterSpacing + '|' + tx; let w = pkNmCache.get(key);
-    if (w == null) { pkNmCv.font = font; w = pkNmCv.measureText(tx).width + (parseFloat(cs.letterSpacing) || 0) * tx.length; if (pkNmCache.size > 800) pkNmCache.clear(); pkNmCache.set(key, w); }
-    return w;
+  /* (جُرّب لوحُ رسمٍ خفيٌّ يقيس بالخطّ: فقاس أضيقَ من الصفحة بنحو ‎8%‎ — «نظري» ‎31‎ وهي ‎35‎ — فاختُصرت أسماءُ الأبناء «نظ…». فالقياسُ
+     بنسخةٍ من الاسم في سطرٍ واحدٍ خفيّةٍ داخلَه، فترث خطَّه كما هو؛ تُلحق كلُّها ثمّ تُقرأ ثمّ تُزال — تخطيطٌ واحد، ويُحفظ ما قيس) */
+  const pkNmCache = new Map();
+  const pkNmKey = nm => { const cs = getComputedStyle(nm); return cs.fontWeight + '|' + cs.fontSize + '|' + cs.fontFamily + '|' + cs.letterSpacing + '|' + (nm.textContent || '').replace(/\s+/g, ' ').trim(); };
+  const pkNmLines = nms => {
+    const out = new Map(), todo = [];
+    nms.forEach(nm => { const k = pkNmKey(nm), v = pkNmCache.get(k); if (v != null) out.set(nm, v); else todo.push([nm, k]); });
+    if (todo.length) {
+      const sps = todo.map(([nm]) => { const sp = document.createElement('span'); sp.className = 'pg-nmx'; sp.textContent = (nm.textContent || '').replace(/\s+/g, ' ').trim(); nm.appendChild(sp); return sp; });
+      sps.forEach((sp, i) => { const w = sp.offsetWidth, [nm, k] = todo[i]; if (w) { if (pkNmCache.size > 800) pkNmCache.clear(); pkNmCache.set(k, w); out.set(nm, w); } });
+      sps.forEach(sp => sp.remove());
+    }
+    return out;
   };
   const pkPT = (k, a) => { if (window.__pkProf) window.__pkProf.push([k, Math.round(performance.now() - a)]); return performance.now(); };
   function pkFit(strip, force) {
@@ -13690,11 +13697,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* (والمربّعُ المبنيُّ للتوّ يأخذ قدرَه بلا انتقال: كان أبناءُ اللوح المفتوح للتوّ يبدؤون من أدنى ‎CSS‎ ‎150px‎ ثمّ ينزلون إلى قدرهم
        بانتقال ‎min-width‎ (بتأخير ‎.34s‎) — فيفيض جوفُ اللوح ويظهر شريطُ تمريرٍ فيه ‎~220ms‎. والانتقالُ لما بعد ذلك باقٍ) */
     const fresh = [];
+    const nmW = pkNmLines([...strip.querySelectorAll('.pg-box > .pg-face > .pg-nm')].filter(nm => nm.firstChild && nm.offsetParent));
+    strip.pkNmW = nmW;
     strip.querySelectorAll('.pg-box:not(.is-wide)').forEach(b => {
       if (!b._needOnce) { b._needOnce = 1; b.style.transition = 'none'; fresh.push(b); }
       const nm = b.querySelector(':scope > .pg-face > .pg-nm');
       const cn = b.querySelector(':scope > .pg-face > .pg-cnt');
-      if (nm && nm.firstChild && (nm.offsetParent || nm.scrollWidth)) b.style.setProperty('--pk-need', Math.ceil(pkNmLine(nm) + 2 + (parseFloat(getComputedStyle(nm).marginInlineEnd) || 0) + 16 + 8 + 32 + 4 + (cn ? 18 + PK_CNT_GAP : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)) + 'px');
+      if (nm && nmW.has(nm)) b.style.setProperty('--pk-need', Math.ceil(nmW.get(nm) + 2 + (parseFloat(getComputedStyle(nm).marginInlineEnd) || 0) + 16 + 8 + 32 + 4 + (cn ? 18 + PK_CNT_GAP : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)) + 'px');
     });
     /* ومراجعةٌ بعد القياس: اسمٌ ما زال مقصوصًا ومربّعُه دون السقف (‎220‎) — خطٌّ وصل بعد القياس، أو في الوجه ما لم يُحسب —
        يُزاد حدُّه بقدر ما نقص بالضبط. فلا يُرى «مجلـ…» إلّا في اسمٍ أطولَ من السقف */
@@ -13744,7 +13753,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
            منكسرًا قاس أقلَّ من قدره، فضاق مغلقٌ ‎260 → 249‎ حين فُتح غيرُه) */
         const nm = b.querySelector(':scope > .pg-face > .pg-nm'), cn = b.querySelector(':scope > .pg-face > .pg-cnt');
         if (!nm || !nm.firstChild) return 260;
-        const tw = pkNmLine(nm);   /* (كان مجموعَ مستطيلات النصّ — فيُعدّ كلُّ كلمةٍ مرّتين: غلافُها ونصُّها) */
+        const tw = (strip.pkNmW && strip.pkNmW.get(nm)) || pkNmLines([nm]).get(nm) || 0;   /* (كان مجموعَ مستطيلات النصّ — فيُعدّ كلُّ كلمةٍ مرّتين: غلافُها ونصُّها) */
         return Math.min(260, Math.ceil(tw + 2 + (cn ? 28 : 0) + 16 + 8 + 32 + 4 + (cn ? 18 + PK_CNT_GAP : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)));
       });
       /* قسمةُ ‎flex: 1 1 0‎ بحدٍّ أدنى: من زاد أدناه عن النصيب ثبت عليه، ويُعاد النصيبُ على الباقين حتى لا يزيد أحد */
