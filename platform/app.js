@@ -13819,7 +13819,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const nm = f.querySelector(':scope > .pg-nm'), nb = nm && nm.getBoundingClientRect();
       const tw = b.querySelector(':scope > .pg-tw'), fi = f.querySelector(':scope > .pk-fi');
       wm.set(f.dataset.pkf, { w: [...f.querySelectorAll(':scope > .pg-nm > .pg-w')].map(w => pkWRel(w, br, rtl, nb)), r: cnt && cnt.offsetParent ? pkWRel(cnt, br, rtl) : null,
-        tw: tw && tw.offsetParent ? pkWRel(tw, br, rtl) : null, fi: fi && fi.offsetParent ? pkWRel(fi, br, rtl) : null, cl: cnt && cnt.offsetParent ? cnt.cloneNode(true) : null });
+        tw: tw && tw.offsetParent ? pkWRel(tw, br, rtl) : null, fi: fi && fi.getBoundingClientRect().width ? pkWRel(fi, br, rtl) : null,   /* (‎svg‎: لا ‎offsetParent‎ له) */ cl: cnt && cnt.offsetParent ? cnt.cloneNode(true) : null });
     });
     PKF.prev.set(id, m); PKF.words.set(id, wm);
     queueMicrotask(() => pkFlipPlay(id));
@@ -13886,7 +13886,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (!old || pkReduce()) return;
     const br = b.getBoundingClientRect(), rtl = getComputedStyle(b).direction === 'rtl';
     const slide = (el, o) => {
-      if (!el || !o || !el.offsetParent) return;
+      if (!el || !o || !el.getBoundingClientRect().width) return;
       const n = pkWRel(el, br, rtl), dx = o.x - n.x, dy = o.y - n.y;
       if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
       el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: T, easing: E, composite: 'add' });
