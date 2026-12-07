@@ -14817,7 +14817,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const pkEsLast = new Map();
   const pkEsKey = e => { const p = e.closest('.post'), k = p && p.querySelector('[data-pkid]'); return k ? k.dataset.pkid + '|' + (e.className.match(/pk-es--\w+/) || [''])[0] : null; };
   /* وسطُ الرسمة في التخطيط (لا تُحرَّك هي بل أبناؤها) نسبةً إلى المساهمة — فلا يغيّره التمرير */
-  const pkEsAt = e => { const p = e.closest('.post'); if (!p) return null; const r = e.getBoundingClientRect(), pr = p.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2 - pr.left, y: r.top + r.height / 2 - pr.top } : null; };
+  /* (ورسمةُ الاستقبال ‎.pk-es--await‎ مثبّتةٌ من أعلاها لا من وسطها: فيُتابَع أعلاها — بلاغُ صاحب الموقع: «لما افتح المساحة الثالثة … فيها
+     تحرك عمودي مرفوض». كان ارتفاعُ وعائها يتبدّل لحظةً في فتح الثالثة ‎426→452→423‎ فيتحرّك وسطُه والرسمةُ ثابتة، فيدفعها النابضُ عموديًّا بلا سبب) */
+  const pkEsAt = e => { const p = e.closest('.post'); if (!p) return null; const r = e.getBoundingClientRect(), pr = p.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2 - pr.left, y: (e.classList.contains('pk-es--await') ? r.top : r.top + r.height / 2) - pr.top } : null; };
   /* (التجربةُ قبلها: انزلاقٌ يُعاد في كلّ إطار يطارد الوسط، ثمّ انزلاقٌ واحدٌ إلى موضعٍ أخيرٍ يُحسب بتقديم الحركات — وكلاهما تجاوز
      ثمّ رجع، لأنّ الوسطَ في أثناء الحركة يقفز ويرتدّ، والموضعُ «الأخير» المحسوبُ ليس الأخيرَ حقًّا.) فالآن: نابضٌ مُخمَّدٌ بالزمن —
      ما يُرى يقترب من وسطه الحيّ في كلّ إطارٍ بقدر الزمن الذي مضى (‎1 − e^(−dt/τ)‎)، فلا يتجاوزه أبدًا، وقفزةُ إطارٍ واحدٍ في الوسط
