@@ -27760,6 +27760,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         sv.appendChild(pth); el.prepend(sv);
       }
       el.classList.add('is-notched');
+      /* (طلبُ صاحب الموقع: «الصفوف ما تملئ المساحة … فلماذا يظهر» الشريطُ الأيسر في البنك) الرسمةُ مطلقةٌ بلا عرضٍ ولا قامة (‎auto‎)، و‎svg‎
+         مطلقٌ يأخذ حجمَه حينئذٍ من نسبة ‎viewBox‎ لا من حدّيه — فكان يُرسم ‎360×559‎ في شجرةٍ قامتُها ‎472‎ فيفيض الممرَّرُ بقدره ويظهر شريطُه.
+         فالحجمُ صريحٌ على صندوق العنصر (بحدّه)، والرسمُ يتمدّد عليه */
+      { const bw = parseFloat(getComputedStyle(el).borderTopWidth) || 0, z = bw ? `calc(100% + ${2 * bw}px)` : '100%';
+        if (sv.style.width !== z) { sv.style.width = sv.style.height = z; sv.setAttribute('preserveAspectRatio', 'none'); } }
       const w = el.offsetWidth, h = el.offsetHeight;
       const L = mine.find(n => n.sd !== 'r'), Rn = mine.find(n => n.sd === 'r');
       const tc = 10, tr = T ? Math.min(R, T.tw / 2 + 1, T.th / 2 + 1) : R;
