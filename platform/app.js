@@ -10479,7 +10479,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (b.getAttribute('aria-expanded') !== v) { b.setAttribute('aria-expanded', v); const lb = on ? T().pkTgShut : T().pkTgOpen; b.setAttribute('aria-label', lb); b.title = lb; }
   }
   function pkRimDraw(c, from) {
-    pkTgSync(c);
+    pkTgSync(c); pkCapGrow(c);
     const sv = c && c.querySelector(':scope > .pg-rim'), cap = sv && c.querySelector(':scope > .pg-cap'); if (!cap) return;
     const w = cap.offsetWidth, h = cap.offsetHeight; if (!w || !h) return;
     const rtl = c._rtl != null ? c._rtl : (c._rtl = getComputedStyle(c).direction === 'rtl');
@@ -10581,9 +10581,30 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }, true);   /* بالالتقاط: معالجُ الشريط يوقف انتشارَ النقرة */
   /* ===== الإمالة (‎pkStgTick‎): تُرسم في لوحٍ داخل الكبسولة ما دام عرضُها يتغيّر، ثمّ تُسلَّم للشرائط =====
      التقدّمُ ‎k‎ = عرضُها الآن بين الدائرة (‎18‎) وعرضِها المفتوح (‎--pk-w‎)، فلا ساعةَ مستقلّةً تسبقها أو تتأخّر عنها */
+  /* ===== المجلدُ الفرعيُّ يتّسع لكبسولته وهي تنفتح (طلبُ صاحب الموقع) =====
+     في جوف مجلدٍ مفتوح المربّعاتُ على قدر أسمائها، فقد لا يسع أحدُها كبسولتَه بعد دائرته: فبدل أن تنزل تحتها أو تغطّي اسمَه،
+     يتّسع المربّعُ نفسُه بقدر ما ينقص (‎min-width‎ ينتقل بتأخير الكبسولة ومدّتها، ‎CSS‎)، وتنفتح هي في سطرها؛ ويضيق إخوتُه بقدره.
+     فإذا انطوت رجع. يُستدعى من ‎pkStgWake‎ — وهي تُستدعى في كلّ طريقٍ تنفتح فيه الكبسولةُ أو تنطوي */
+  function pkCapGrow(c) {
+    const f = c.parentElement, box = f && f.parentElement; if (!box || !box.classList || box.classList.contains('is-wide')) return;
+    if (!c.classList.contains('is-peek')) { if (box._capGrow) { box._capGrow = 0; box.style.removeProperty('min-width'); } return; }
+    if (box._capGrow || !box.parentElement.closest('.pg-in') || !c.offsetParent) return;
+    const cap = c.querySelector(':scope > .pg-cap--stg'); if (!cap) return;
+    const fr = f.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = f.offsetWidth ? fr.width / f.offsetWidth : 1;
+    const rtl = getComputedStyle(f).direction === 'rtl', pad = parseFloat(getComputedStyle(f)[rtl ? 'paddingLeft' : 'paddingRight']) || 0;
+    const room = (rtl ? cr.right - fr.left : fr.right - cr.left) / (k || 1) - pad * .5, need = +cap.dataset.w + 2;
+    if (room < need) {
+      /* وما أُعيد مفتوحًا بعد الرسم (‎pg-cnt--now‎ بلا حركة) يتّسع مربّعُه بلا حركةٍ كذلك */
+      const now = c.classList.contains('pg-cnt--now'); if (now) box.style.transition = 'none';
+      box.style.minWidth = Math.ceil(box.offsetWidth + need - room + 2) + 'px'; box._capGrow = 1;
+      if (now) { void box.offsetWidth; requestAnimationFrame(() => box.style.removeProperty('transition')); }
+    }
+    else box._capGrow = 2;   /* (يسعها: لا اتّساع، ويُعلَّم فلا تُنزل) */
+    c.classList.add('is-gl'); c.classList.remove('is-gd'); c.style.setProperty('--pk-w', cap.dataset.w + 'px');
+  }
   const pkStgSet = new Set(); let pkStgRaf = 0;
   const pkStgRM = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const pkStgWake = c => { if (!c || !c.classList || !c.classList.contains('pg-cnt--stg')) return; pkTgSync(c); c._stT = performance.now(); c._stN = 0; pkStgSet.add(c); if (!pkStgRaf) pkStgRaf = requestAnimationFrame(pkStgTick); };
+  const pkStgWake = c => { if (!c || !c.classList || !c.classList.contains('pg-cnt--stg')) return; pkTgSync(c); pkCapGrow(c); c._stT = performance.now(); c._stN = 0; pkStgSet.add(c); if (!pkStgRaf) pkStgRaf = requestAnimationFrame(pkStgTick); };
   const pkStgHex = h => { h = (h || '').trim(); if (h[0] !== '#') return [128, 128, 128]; if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
   function pkStgDraw(cap, k) {
     const cv = cap.querySelector(':scope > .pg-stc'); if (!cv) return;
@@ -13456,7 +13477,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        ٢. المفتوحُ والمختارُ يُجلبان إلى المرئيّ من صفّهما إن كانا خلف حافّته — فالرسمُ الجديدُ يبدأ
           الصفَّ من أوّله، ولا يضيع ما اختير خلف التمرير.
      يُحسب بعد كلّ رسمٍ للشريط وعند تغيّر النافذة وبعد تحميل الخطّ */
-  const PK_TW_W = 12;   /* ما يزيده المثلّثُ في حشوة الوجه (‎.has-tw‎) */
+  const PK_TW_W = 12;
+  const PK_KID_MIN = 96;   /* أدنى عرضٍ لمجلدٍ في جوف مفتوح: صدرُه وأيقونتُه ودائرتُه وحرفٌ و«…» (‎CSS‎ مثلُه) */   /* ما يزيده المثلّثُ في حشوة الوجه (‎.has-tw‎) */
   let pkFitRaf = 0;
   const pkFitSoon = () => { if (!pkFitRaf) pkFitRaf = requestAnimationFrame(() => { pkFitRaf = 0; document.querySelectorAll('#cm-body .pk-lg').forEach(pkFit); }); };
   let pkFitRo = null;
@@ -13581,6 +13603,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }
   function pkCapSide(c) {
     const f = c.parentElement; if (!f || !f.parentElement || f.parentElement.classList.contains('is-wide') || !c.offsetParent) return;
+    if (f.parentElement._capGrow && c.classList.contains('is-peek')) { c.classList.add('is-gl'); c.classList.remove('is-gd'); pkStgFit(c); return; }   /* (المربّعُ يتّسع لها: لا تُنزل) */
     const fr = f.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = f.offsetWidth ? fr.width / f.offsetWidth : 1;
     const rtl = getComputedStyle(f).direction === 'rtl', pad = parseFloat(getComputedStyle(f)[rtl ? 'paddingLeft' : 'paddingRight']) || 0;
     const room = (rtl ? cr.right - fr.left : fr.right - cr.left) / (k || 1) - pad * .5;
@@ -13641,9 +13664,16 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        يُسطَّح (‎is-flat‎): لا سطحَ ولا حشوة، وخيطٌ بلونه على جانبه يصل أبناءه به — فيأخذون عرضَه كلَّه.
        من الأعلى إلى الأسفل: تسطيحُ الأب يوسّع الابن، فقد لا يحتاج هو إليه */
     strip.querySelectorAll('.pg-box.is-flat').forEach(w => w.classList.remove('is-flat'));
+    /* (طلبُ صاحب الموقع) اللوحُ المفتوحُ على قدر اسمه (جوفُه لا يزيد عرضَه: ‎contain: inline-size‎)، ولا يضيق عمّا يسع أبناءه
+       بأدنى قدرهم (‎PK_KID_MIN‎ لكلٍّ) — فإن كان اسمُه أقصر من ذلك اتّسع له، وإلّا امتدّ أبناؤه في اسمه أو اختُصرت أسماؤهم بـ«…» */
+    strip.querySelectorAll('.pg-box').forEach(w => {
+      if (!w.classList.contains('is-wide')) { if (w._kidMin) { w._kidMin = 0; if (!w._capGrow) w.style.removeProperty('min-width'); } return; }
+      const n = w.querySelectorAll(':scope > .pg-in > .pg-row > .pg-box').length;
+      if (n) { w._kidMin = 1; w.style.minWidth = 'min(' + (n * PK_KID_MIN + 6 * (n - 1) + 12) + 'px, 100%)'; }
+    });
     strip.querySelectorAll('.pg-box.is-wide').forEach(w => {
       /* ‎offsetWidth‎ لا ‎getBoundingClientRect‎: هذا عرضُ التخطيط، وذاك يقيس اللوحَ وهو في منتصف حركته (مصغَّرًا) */
-      if (w.offsetParent && w.offsetWidth < 360) w.classList.add('is-flat');
+      if (w.offsetParent && w.parentElement.clientWidth < 360) w.classList.add('is-flat');   /* (يُسطَّح في الصفّ الضيّق — اللوحُ نفسُه صار على قدر اسمه) */
     });
     pkTwPlace(strip);
     strip.querySelectorAll('.pg-row').forEach(row => {

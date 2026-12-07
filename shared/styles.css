@@ -20789,3 +20789,21 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
    نصفُ الفراغ بين سطرين ‎3.5px‎ يسع القوسَ فلا يمسّ حروفَ السطر الأعلى */
 .pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) > .pg-face > .pg-nm { line-height: 2; }
 .pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) > .pg-face > .pk-fi { margin-top: 3px; }   /* (وسطُ السطر الأوّل ينزل ‎2px‎ مع ‎line-height: 2‎) */
+
+/* ===== اللوحُ المفتوحُ على قدر اسمه، وأبناؤه على قدر أسمائهم (طلبُ صاحب الموقع) =====
+   كان اللوحُ يأخذ باقيَ الصفّ (‎flex: 1 1 420px‎) فيقتسمه أبناؤه بالتساوي، فيطولون عن أسمائهم بلا معنى. فصار:
+   · اللوحُ بقدر رأسه (اسمِ المجلد) — جوفُه لا يزيد عرضَه (‎contain: inline-size‎)، وأدناه ما يسع أبناءه بأدنى قدرهم (‎pkFit‎).
+   · أبناؤه يبدؤون من قدر أسمائهم (‎flex-basis: auto‎): فإن قصرت أسماؤهم عن الرأس امتدّوا يملؤونه بلا فراغ،
+     وإن طالت ضاقوا عنها واختُصرت بـ«…» حتى ‎96px‎ (‎PK_KID_MIN‎).
+   · وإخوةُ اللوح في صفّه يقتسمون ما بقي من الصفّ (لا يقفون عند ‎160px‎ فيتركون فراغًا).
+   · والمجلدُ الذي تنفتح كبسولتُه ولا تسعه يتّسع لها وهي تنفتح (‎min-width‎ من ‎pkCapGrow‎، بتأخير الكبسولة ومدّتها) */
+.pk-fstrip.pk-lg .pg-box.is-wide,
+.pk-fstrip.pk-lg .pg-in .pg-box.is-wide,
+.pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box.is-wide { flex: 0 1 auto; min-width: min(200px, 100%); }
+.pk-fstrip.pk-lg .pg-box.is-wide > .pg-in { contain: inline-size; }
+.pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) { flex: 1 1 0; min-width: min(var(--pk-need), 160px); max-width: none; }
+.pk-fstrip.pk-lg .pg-box.is-wide > .pg-in > .pg-row > .pg-box:not(.is-wide) {
+  flex: 1 1 auto; min-width: 96px; max-width: none;
+  transition: min-width .46s cubic-bezier(.22, 1, .36, 1) .34s, background-color .16s ease;
+}
+@media (prefers-reduced-motion: reduce) { .pk-fstrip.pk-lg .pg-box.is-wide > .pg-in > .pg-row > .pg-box:not(.is-wide) { transition: none; } }
