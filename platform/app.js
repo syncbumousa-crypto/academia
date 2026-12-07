@@ -10600,7 +10600,12 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const kmin = b => b.classList.contains('is-wide') ? (parseFloat((b.style.minWidth.match(/[\d.]+px/) || ['0'])[0]) || PK_KID_MIN)
       : Math.min(PK_KID_CAP, parseFloat(getComputedStyle(b).getPropertyValue('--pk-need')) || PK_KID_MIN);
     const sum = ks.reduce((t, b) => t + Math.max(PK_KID_MIN, kmin(b), b._capGrow === 1 ? parseFloat(b.style.minWidth) || 0 : 0), 0) + 6 * (ks.length - 1) + 12 + 2;   /* (+2: كسورُ البكسل لا تُظهر شريطَ تمرير) */
-    w._kidMin = 1; w.style.minWidth = 'min(' + Math.ceil(sum) + 'px, 100%)';
+    /* (أوّلَ مرّةٍ في هذا اللوح — بُني للتوّ — بلا انتقال: كان انتقالُ ‎min-width‎ (بتأخير الكبسولة ‎.34s‎) يبدأ من أدنى ‎CSS‎ فيُقاس
+       المربّعُ أضيقَ مما يصير، فيظهر شريطُ تمريرٍ في جوفه لحظةً ثمّ يتّسع ثانيةً بعد أن سكنت حركتُه. والانتقالُ للكبسولة بعد ذلك باقٍ) */
+    const first = !w._kidMin, v = 'min(' + Math.ceil(sum) + 'px, 100%)';
+    if (first && w.style.minWidth !== v) { w.style.transition = 'none'; w.style.minWidth = v; void w.offsetWidth; w.style.removeProperty('transition'); }
+    else w.style.minWidth = v;
+    w._kidMin = 1;
   }
   function pkCapGrow(c) {
     const f = c.parentElement, box = f && f.parentElement; if (!box || !box.classList || box.classList.contains('is-wide')) return;
