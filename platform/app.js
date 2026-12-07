@@ -13850,7 +13850,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const par = b.parentElement.closest('.pg-box');
       if (par && moved.has(par)) { if (!o) b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 90, easing: 'ease-out', fill: 'backwards' }); return; }
       if (!o) { b.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: 90, easing: E, fill: 'backwards' }); return; }
-      pkInnerFly(f, b, wm.get(f.dataset.pkf), E, T);
+      pkInnerFly(f, b, wm.get(f.dataset.pkf), E, T, o);
       const rtl = getComputedStyle(b).direction === 'rtl', dx = rtl ? o.right - n.right : o.left - n.left, dy = o.top - n.top;
       let sx = o.width / n.width, sy = o.height / n.height;
       if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(sx - 1) < .01 && Math.abs(sy - 1) < .01) return;
@@ -13892,9 +13892,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      قِيس حيًّا: المفتوحُ يكسب حول وجهه هامشًا فينزل المثلّثُ والأيقونةُ ‎6px‎ ويميلان ‎2px‎ دفعةً، والكلماتُ وحدها تسافر؛ ودائرةُ
      المجلد (لكلّ ما فيه) تختفي حالًا إن لم تكن له بطائقُ مباشرة وهو مفتوح. فالمثلّثُ والأيقونةُ ينزلقان من مكانهما القديم بحركة المربّع،
      والدائرةُ التي ذهبت تبقى نسختُها لحظةً في مكانها وتذوب، والتي جاءت تظهر بعد أن تصل */
-  function pkInnerFly(f, b, old, E, T) {
+  function pkInnerFly(f, b, old, E, T, o) {
     if (!old || pkReduce()) return;
     const br = b.getBoundingClientRect(), rtl = getComputedStyle(b).direction === 'rtl';
+    /* (مقياسُ المربّع في أوّل حركته — كما يحسبه ‎pkFlipPlay‎: ما يصغر بمقياس، وما يكبر بقصّ. والمثلّثُ يُمدّ به مع انزلاقه، فيُقسم عليه) */
+    const ks = o ? [Math.max(1, o.width / br.width), Math.max(1, o.height / br.height)] : [1, 1];
     const slide = (el, o) => {
       if (!el || !o || !el.getBoundingClientRect().width) return;
       const n = pkWRel(el, br, rtl), dx = o.x - n.x, dy = o.y - n.y;
@@ -13905,7 +13907,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const fi = f.querySelector(':scope > .pk-fi'), tw = b.querySelector(':scope > .pg-tw');
     if (fi && old.fi && fi.getBoundingClientRect().width) {
       const n = pkWRel(fi, br, rtl), dx = old.fi.x - n.x, dy = old.fi.y - n.y;
-      if (Math.abs(dx) >= .5 || Math.abs(dy) >= .5) [fi, tw].forEach(el => el && el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: T, easing: E, composite: 'add' }));
+      if (Math.abs(dx) >= .5 || Math.abs(dy) >= .5) {
+        fi.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: T, easing: E, composite: 'add' });
+        if (tw) tw.animate([{ translate: `${dx / ks[0]}px ${dy / ks[1]}px` }, { translate: '0px 0px' }], { duration: T, easing: E, composite: 'add' });
+      }
     }
     const cnt = f.querySelector(':scope > .pg-cnt');
     if (old.r && old.cl && !(cnt && cnt.offsetParent)) {
