@@ -19766,9 +19766,9 @@ html[data-theme="dark"] #pcp .pcp-ft { border-top-color: rgba(255, 255, 255, .08
 /* والبنكُ المنشورُ رحلةً: محطّتُه الأولى كانت تحت أيقونة المساحة في زاويتها — فتنزاح الشجرةُ عنها إلى الداخل
    (يسارًا في العربيّة) بقدر الأيقونة، وتبقى في ارتفاعها (طلبُ صاحب الموقع) */
 /* (ثمّ بطلبه: لا انزياحَ يسارًا — الشجرةُ تنزل تحت الأيقونة وترجع إلى مكانها يمينًا، فلا يُغطّى منها شيء) */
-#cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr) { margin-inline-start: 0; padding-top: 18px; padding-inline-start: 47px; }   /* (ثمّ بطلبه: «قريب من تموضع التحرير — رفع فوق شوي وتحريك يسار شوييي»: ‎26 → 18‎ و‎34 → 47‎ — فتخرج الدائرةُ الأولى من تحت فجوة الأيقونة إلى يسارها فتصعد بلا قصّ) */
+#cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr) { margin-inline-start: 0; padding-top: 18px; padding-inline-start: 53px; }   /* (ثمّ بطلبه: «قريب من تموضع التحرير — رفع فوق شوي وتحريك يسار شوييي»: ‎26 → 18‎ و‎34 → 47‎ — فتخرج الدائرةُ الأولى من تحت فجوة الأيقونة إلى يسارها فتصعد بلا قصّ) */
 /* وخيطُ رحلة البنك المنشور على محور دوائره: كان مائلًا يمينًا عنها بأربعة (حاشيتُه هنا ‎34‎ لا ‎30‎) — طلبُ صاحب الموقع */
-#cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr)::before { inset-inline-start: 25px; }   /* (ومع الحاشية ‎+13‎) */
+#cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr)::before { inset-inline-start: 31px; }   /* (ومع الحاشية ‎+19‎ — ‎53‎: وقوسُ التوسيع فوق الدائرة الأولى يخرج من فجوة الأيقونة كذلك) */
 /* ===== عدسةُ البحث وسجلُّه (طلبُ صاحب الموقع) ===== */
 .srch-wrap { position: relative; display: flex; flex: 1 1 auto; min-width: 180px; }
 .searchbox--ic { position: relative; }
