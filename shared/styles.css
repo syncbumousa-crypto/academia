@@ -20062,12 +20062,12 @@ html[data-theme="dark"] .cx-lnw > .cx-lnall { border-inline-start-color: rgba(25
 .pk-split > .pk-bank > :is(.x3, #cm-cards) { transition: --pk-sbo .32s ease-out; }
 #cm-body.pk-sbhide:is(:not([data-sbk]), [data-sbk="all"], [data-sbk="bank"]) .pk-split > .pk-bank > :is(.x3, #cm-cards) { --pk-sbo: 0; transition: none; }
 /* و‎scrollbar-color‎ لفايرفوكس وحده: كروم إن رآها ترك الشريطَ الرفيعَ المرسوم (‎::-webkit-scrollbar‎) إلى شريطه العريض — فيتغيّر العرض */
-@supports not selector(::-webkit-scrollbar) { #cm-body:is(:not([data-sbk]), [data-sbk="all"]) .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr), #cm-body[data-sbk="bank"] .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards), #cm-body[data-sbk="mid"] .pk--fxrun .pk-split .kt-view, #cm-body[data-sbk="book"] .pk--fxrun .pk-split :is(.pk-src, .cbk-scr) { scrollbar-color: transparent transparent; } }
-#cm-body:is(:not([data-sbk]), [data-sbk="all"]) .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr)::-webkit-scrollbar-thumb,
+@supports not selector(::-webkit-scrollbar) { #cm-body[data-sbk="all"] .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr), #cm-body[data-sbk="bank"] .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards), #cm-body[data-sbk="mid"] .pk--fxrun .pk-split .kt-view, #cm-body[data-sbk="book"] .pk--fxrun .pk-split :is(.pk-src, .cbk-scr) { scrollbar-color: transparent transparent; } }
+#cm-body[data-sbk="all"] .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr)::-webkit-scrollbar-thumb,
 #cm-body[data-sbk="bank"] .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards)::-webkit-scrollbar-thumb,
 #cm-body[data-sbk="mid"] .pk--fxrun .pk-split .kt-view::-webkit-scrollbar-thumb,
 #cm-body[data-sbk="book"] .pk--fxrun .pk-split :is(.pk-src, .cbk-scr)::-webkit-scrollbar-thumb,
-#cm-body:is(:not([data-sbk]), [data-sbk="all"]) .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr)::-webkit-scrollbar-track,
+#cm-body[data-sbk="all"] .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr)::-webkit-scrollbar-track,
 #cm-body[data-sbk="bank"] .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards)::-webkit-scrollbar-track,
 #cm-body[data-sbk="mid"] .pk--fxrun .pk-split .kt-view::-webkit-scrollbar-track,
 #cm-body[data-sbk="book"] .pk--fxrun .pk-split :is(.pk-src, .cbk-scr)::-webkit-scrollbar-track { background: transparent !important; border-color: transparent !important; }
@@ -20979,3 +20979,5 @@ html[data-theme="dark"] #cm-body .pk-hideall { border-color: rgba(255, 255, 255,
 html[data-theme="dark"] #cm-body .pk-hideall:hover { background: linear-gradient(rgba(255, 255, 255, .15), rgba(255, 255, 255, .08)); border-color: rgba(255, 255, 255, .14); }
 /* (طلبُ صاحب الموقع: «فيه خط عمدي عاليمين … شيله») خيطُ الفصل قبل أزرار التحديد يفصلها عمّا قبلها في التذييل — فإن لم يكن قبلها شيءٌ (البنكُ المنشور) فلا خيط */
 #cm-body .cx-acttools > .cx-ftsel:first-child > .cx-ftsel__sep { display: none; }
+/* (طلبُ صاحب الموقع: «وانا فاتح 3 مساحات.. لما اضغط اي مساحة … غير مساحة البنك، الbar الجانبي حق مساحة البنك يختفي ويرجع») تبديلُ المساحة النشِطة
+   (‎pk--fxrun‎ بلا لمس أيقونة — لا ‎data-sbk‎) كان يُشفّ مقابضَ المساحات كلِّها وهي لا تتحرّك. فلا تُشفّ إلّا مع فتح أو طيّ (‎data-sbk‎) */
