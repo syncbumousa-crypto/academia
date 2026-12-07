@@ -20981,3 +20981,9 @@ html[data-theme="dark"] #cm-body .pk-hideall:hover { background: linear-gradient
 #cm-body .cx-acttools > .cx-ftsel:first-child > .cx-ftsel__sep { display: none; }
 /* (طلبُ صاحب الموقع: «وانا فاتح 3 مساحات.. لما اضغط اي مساحة … غير مساحة البنك، الbar الجانبي حق مساحة البنك يختفي ويرجع») تبديلُ المساحة النشِطة
    (‎pk--fxrun‎ بلا لمس أيقونة — لا ‎data-sbk‎) كان يُشفّ مقابضَ المساحات كلِّها وهي لا تتحرّك. فلا تُشفّ إلّا مع فتح أو طيّ (‎data-sbk‎) */
+/* (طلبُ صاحب الموقع: «في وضع التحرير، الكبسولات ما تظهر الا لما المستخدم يبدل طريقة العرض … فالقوس وزر الاغلاق ما يظهرون الا لما يبدل،
+   وظهورهم يكون مؤقت وينسحبون بشكل تلقائي مع الكبسولات») هلالُ الدائرة وقوسُها على مقبض الدوائر نفسِه (‎--jr-op‎ — ‎jrPeek‎) */
+.pk--edit .x3 .x3-st > .x3-rimw { opacity: var(--jr-op); transition: opacity .42s cubic-bezier(.4, 0, .2, 1); }
+.pk--edit .x3:not(.jr-peek) .x3-st > .x3-rimw > .x3-tgb,
+.pk--edit .pk-bank .x3.jr-peek:not(.jr-peek--sw) .x3-st > .x3-rimw > .x3-tgb { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .pk--edit .x3 .x3-st > .x3-rimw { transition: none; } }
