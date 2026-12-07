@@ -10555,7 +10555,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        وقتها بدون jump») الرسمُ الجديدُ يُعيد كلَّ كبسولةٍ مطويّةً، وكان لا يُعاد فتحُ إلّا كبسولةِ المنقور وأبنائه — والأبُ «وحدَه» بلا أبنائه —
        فتنطوي المفتوحةُ في الإطار نفسِه. فكلُّ ما كان مفتوحًا قبل النقر ولا يزال في الشريط يُعاد مفتوحًا بلا حركة، وينطوي مع البقيّة بموعدها */
     const keep = strip && was ? [...strip.querySelectorAll('.pg-face[data-pkf] > .pg-cnt')].filter(c => c.offsetParent && was.has(c.parentElement.dataset.pkf)) : [];
-    const on = box && (box.classList.contains('is-wide') || box.classList.contains('is-sel'));
+    /* (طلبُ صاحب الموقع: «اذا ضغطت على مجلد تتوسع كبسولة اكتماله واذا وسعت مجلد تتوسع كبسولة اكتماله. الغيهم») لا لمحةَ عند اختيار مجلدٍ
+       ولا فتحِه: الكبسولةُ تنفتح بقوسها وحده. ويبقى ما يلي: ما كان مفتوحًا قبل النقر يُعاد مفتوحًا بلا حركة وينطوي بموعده */
+    const on = false; void box;
     if (!on && !keep.length) return;
     pkCapPeekOff();
     /* (طلبُ صاحب الموقع) والمجلدُ «وحدَه» تنفتح كبسولتُه هو وحدها — لا كبسولاتُ مجلداته */
@@ -10564,7 +10566,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const kept = c => was && was.has(c.closest('.pg-face').dataset.pkf);
     cs.filter(kept).forEach(c => { pkCapPlace(c); c.classList.add('pg-cnt--now', 'is-peek'); if (c.classList.contains('pg-cnt--stg')) c.classList.add('is-stdone'); void c.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove('pg-cnt--now'))); pkStgWake(c); });
     cs.filter(c => !kept(c)).forEach((c, i) => setTimeout(() => { if (!c.isConnected) return; pkCapPlace(c); c.classList.add('is-peek'); pkCapWaves(c); pkStgWake(c); }, i * 70));
-    pkCapPeekOn = cs;
+    pkCapPeekOn = cs.filter(c => !c.classList.contains('is-stclk'));   /* (والمفتوحةُ بالقوس لها موعدُها: ‎pkStgAuto‎ في ‎pkCapPost‎) */
     pkCapPeekT = setTimeout(pkCapPeekOff, 5000);
   }
   document.addEventListener('click', e => {
