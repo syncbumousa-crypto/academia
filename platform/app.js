@@ -13995,7 +13995,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const ws = [...f.querySelectorAll(':scope > .pg-nm > .pg-w')]; if (ws.length !== old.w.length) return;
     f.classList.add('pg-wfx');   /* (الكلماتُ تبقى ‎inline‎ — ‎inline-block‎ كان يبدّل ترتيبَ «الفصل 4:» ثنائيَّ الاتّجاه فيتحرّك ما لم يتغيّر) */
     const nmEl = f.querySelector(':scope > .pg-nm'), nb = nmEl.getBoundingClientRect();
-    const br = b.getBoundingClientRect(), nw = ws.map(w => pkWRel(w, br, rtl));
+    const br = b.getBoundingClientRect(), nw = ws.map(w => pkWRel(w, br, rtl, nb));
     const cnt = f.querySelector(':scope > .pg-cnt'), nr = cnt && old.r && cnt.offsetParent ? pkWRel(cnt, br, rtl) : null;
     /* كلُّ كلمةٍ تسافر من مكانها إلى مكانها — ظاهرةً كانت أو خلف الستارة (لا ذوبان) */
     const items = ws.map((w, i) => [w, old.w[i].x - nw[i].x, old.w[i].y - nw[i].y]);
@@ -14004,7 +14004,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* الستارة: من حدّها القديم (أو آخرِ الاسم القديم إن لم يُقصّ) إلى الجديد (أو آخرِ الاسم الجديد) */
     const nmL = nb.left - br.left, nmR = nb.right - br.left, endN = rtl ? nmL : nmR;
     const ne = f.querySelector(':scope > .pg-ell'), c1 = ne ? endN : null, c0 = old.cv != null ? old.cv : null;
-    const ce0 = c0 != null ? c0 : (old.ne != null ? old.ne : endN), ce1 = c1 != null ? c1 : endN;
+    /* (والستارةُ التي لم تكن تبدأ من آخر السطر الأوّل — لا من طرف الاسم البعيد: كانت «…» تُرى وحدها في فراغ السطر ثمّ تمشي إليه) */
+    const line1End = arr => { const y0 = Math.min(...arr.map(w => w.y)); const l1 = arr.filter(w => Math.abs(w.y - y0) < 3); return l1.length ? (rtl ? Math.min(...l1.map(w => w.x - (w.wd || 0))) : Math.max(...l1.map(w => w.x + (w.wd || 0)))) : null; };
+    const toBox = x => rtl ? br.width + x : x;   /* (‎pkWRel‎ في ‎rtl‎ يقيس من يمين المربّع) */
+    const o1 = line1End(old.w), n1 = line1End(nw);
+    const ce0 = c0 != null ? c0 : (o1 != null ? toBox(o1) : endN), ce1 = c1 != null ? c1 : (n1 != null ? toBox(n1) : endN);
     const curtain = c0 != null || c1 != null;
     const extra = [];
     const end = () => { fin(); };
@@ -14017,6 +14021,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const N = items.length, D = T + 120, step = Math.min(28, 160 / N), EZ = 'cubic-bezier(.3, .7, .2, 1)';
     const runs = items.map(([el, dx, dy], i) => {
       if (Math.abs(dx) <= .5 && Math.abs(dy) <= .5) return null;
+      /* (وما ينتهي خلف الستارة يمشي على سطره القديم أوّلًا ومعًا — فيدخل خلفها قبل أن يطلع، ولا يعبر فوق كلماتٍ باقية) */
+      const behind = i < nw.length && !nw[i].v;
+      if (behind) { const T3 = (x, y) => ({ left: x + 'px', top: y + 'px' }); return el.animate(Math.abs(dy) < 1 ? [T3(dx, 0), T3(0, 0)] : [T3(dx, dy), Object.assign(T3(0, dy), { offset: .7 }), T3(0, 0)], { duration: D, easing: EZ, fill: 'backwards' }); }
       const up = dy > 0;   /* كانت تحت مكانها الجديد: تمشي ثمّ تطلع؛ وإلّا تنزل ثمّ تمشي */
       const T2 = el.classList.contains('pg-w') ? (x, y) => ({ left: x + 'px', top: y + 'px' }) : (x, y) => ({ transform: `translate(${x}px, ${y}px)` });
       const kf = Math.abs(dy) < 1 ? [T2(dx, 0), T2(0, 0)]
