@@ -28232,14 +28232,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   function pkFxSlot(card, html0, at, dur) {
     const slot = card.querySelector('.cx-acttools');
     if (!slot || html0 == null || slot.innerHTML === html0) return [];
-    const out = [];
-    const old = slot.cloneNode(false); old.innerHTML = html0; old.classList.add('cx-acttools--old'); old.removeAttribute('data-pkid');
-    old.setAttribute('aria-hidden', 'true'); old.inert = true;
-    slot.after(old);
-    const a1 = old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur * .3, easing: 'ease-out', fill: 'forwards' });
-    a1.finished.then(() => old.remove(), () => old.remove());
-    out.push(slot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur * .3, delay: dur * at, easing: 'ease-out', fill: 'backwards' }));
-    return out;
+    /* (طلبُ صاحب الموقع: «لما المس مساحة الملخص بدل المصادر، الازرار حقت مساحة المصادر تحت تنسحب انسحاب غريب، ينبغي تختفي وتظهر ازرار مساحة
+       الملخص ببساطة») كانت نسخةُ القديمة تُلحق بالتذييل في سَيله فتتقاسم سطرَه مع الجديدة: تنضغطان وتنزاحان حتى تذوب القديمة. فلا نسخة:
+       القديمةُ تغيب في الحال، والجديدةُ تظهر بتلاشٍ قصير في مكانها */
+    return [slot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.min(180, dur * .3), easing: 'ease-out', fill: 'backwards' })];
   }
   /* الجهةُ (فعليًّا: يسارٌ أو يمين) التي تواجه فيها المنطقةُ ‎a‎ المنطقةَ ‎b‎ */
   const pkFxSide = (a, b) => a.getBoundingClientRect().left < b.getBoundingClientRect().left ? 'r' : 'l';
