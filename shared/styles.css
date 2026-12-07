@@ -20993,3 +20993,7 @@ html[data-theme="dark"] #cm-body .pk-hideall:hover { background: linear-gradient
 /* (طلبُ صاحب الموقع: «بوضع التحرير، ما يحتاج تظهر كبسولات الاكتمال على المجلدات») — لا دائرةَ ولا هلالَ ولا قوسَ توسيعٍ في شريط مجلدات التحرير */
 #cm-body .pk--edit .pk-fstrip .pg-face > .pg-cnt,
 #cm-body .pk--edit .pk-fstrip .pg-box > .pg-tgb { display: none !important; }
+/* لوحُ الملخّص بلا خريطةٍ مصغّرة ولا أزرار تكبيرٍ عليه (طلبُ صاحب الموقع) — التكبيرُ في كبسولة التذييل (‎.pk-kczoom‎) */
+#cm-body .pk-split .kt-view--tree .kcv > :is(.kcv-ui, .kcv-map) { display: none !important; }
+#cm-body .pk-kczoom { display: none; }
+#cm-body .post:has(.pk-split .kt-view--tree .kcv) .pk-kczoom { display: inline-flex; margin-inline-start: 8px; }

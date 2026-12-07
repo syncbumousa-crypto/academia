@@ -11167,6 +11167,22 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      في الخانة اليسرى من تذييل المصادر، بشكل زرّ المصدر. يظهر والمصادرُ بالعرض العادي وحدَه (‎.bk-scroll‎ على المساهمة)،
      وكلُّ ضغطةٍ عشرةٌ في المئة، ونقرُ النسبة يردّها ‎100%‎. والنسبةُ تتبع كلَّ تقريبٍ آخر (القرصة و‎Ctrl‎ والعجلة — ‎bkScrZv‎) */
   const PK_ZM_IC = (plus) => `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5${plus ? 'M10.5 8v5' : ''}"/></svg>`;
+  /* ===== (طلبُ صاحب الموقع: «مساحة الملخص حقت الcanvas … شيل المربع اللي يبين وين مكاني، وشيل مربع + − التكبير، وخلّ تحت ضمن ازرار المساحة
+     بالتذييل كبسولة الـ+− حقت التكبير والتصغير») كبسولةُ تكبير لوح الملخّص في التذييل — بثوب كبسولة الكتاب (‎.pk-bkzoom‎)، تُرى ما دام في المساهمة لوح ===== */
+  const pkKcZoomHTML = () => `<span class="pk-bkzoom pk-kczoom" role="group" aria-label="${esc(T().bkZoom || 'التكبير')}">`
+    + `<button type="button" data-kcvf="out" title="${esc(T().bkZoomOut || 'تصغير')}" aria-label="${esc(T().bkZoomOut || 'تصغير')}">${PK_ZM_IC(false)}</button>`
+    + `<button type="button" class="pk-bkzoom__v" data-kcvf="one" title="100%">100%</button>`
+    + `<button type="button" data-kcvf="in" title="${esc(T().bkZoomIn || 'تكبير')}" aria-label="${esc(T().bkZoomIn || 'تكبير')}">${PK_ZM_IC(true)}</button></span>`;
+  /* نسبةُ اللوح في كبسولته (من ‎kcvApply‎ بعد كلّ تكبيرٍ أو عجلة) */
+  const pkKcZoomSync = cv => { const po = cv.closest('.post'), v = po && po.querySelector('.pk-kczoom .pk-bkzoom__v'), V = kcvView(cv); if (v && V) v.textContent = Math.round(V.z * 100) + '%'; };
+  document.addEventListener('click', e => {
+    const z = e.target.closest && e.target.closest('#cm-body [data-kcvf]'); if (!z) return;
+    e.preventDefault(); e.stopPropagation();
+    const po = z.closest('.post'), cv = po && po.querySelector('.kt-view--tree .kcv'), V = cv && kcvView(cv); if (!V) return;
+    const k = z.dataset.kcvf;
+    if (k === 'one') kcvZoom(cv, 1, cv.clientWidth / 2, cv.clientHeight / 2);
+    else kcvZoom(cv, V.z * (k === 'in' ? 1.2 : 1 / 1.2), cv.clientWidth / 2, cv.clientHeight / 2);
+  }, true);
   function pkBkZoomHTML(id) {
     let z = 1;
     try { const b = Object.values(pkSrcBk).find(b => b && b.scroll && pkSrcBase(hlSidOf(b)) === id); if (b) z = b.scrZ || 1; } catch (e) {}
@@ -11211,7 +11227,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     }
     /* وفي النشر (قراءة): الكتابُ أدواتُه، وما سواه «إخفاء الكل» — لا إضافةَ ولا مقسوم */
     if (pub && a === 'bank') return pkBankNoSel();   /* ولا «إخفاء الكل» في بنك المنشورة (طلبُ صاحب الموقع) — وأزرارُ التحديد باهتةً ما لم يُحدَّد شيء */
-    if (pub) return `<button type="button" class="pk-hideall" data-pkhideall>${esc(T().pkHideAll)}</button>`;
+    if (pub) return `<button type="button" class="pk-hideall" data-pkhideall>${esc(T().pkHideAll)}</button>` + pkKcZoomHTML();
     /* ومقسومُ «قائمة · رحلة» يخصّ شجرةَ البنك وحدها: في الخانة مع أدواته، ولا يظهر إلّا والبنكُ نشِط (طلبُ صاحب الموقع) */
     /* والمقسومُ يسارَ «+» (بعده في الترتيب)، ولا يظهر إلّا وفي البنك شيء (طلبُ صاحب الموقع) */
     if (a === 'bank' && !((cardDataRaw(cmCode) || {}).qb || []).length) return pkAddPill('data-actqb="c"', T().pkAddFirstQ) + cxJrKebab(cardData(cmCode));
@@ -11220,7 +11236,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* والملخّصُ بلا مجلدات (الاستقبال): «+» يضيف مجلدًا مباشرةً بلا خيارين (طلبُ صاحب الموقع) */
     if (!pub && !((cardDataRaw(cmCode) || {}).deck || []).length) return pkAddPill('data-actkf', T().pkAddFirstFold);
     return pkPlus([['data-actkf', PK_ACT_IC.fold, T().pkPlusKF, T().pkPlusKFh], ['data-cxmidadd', PK_ACT_IC.card, T().pkPlusKC, T().pkPlusKCh], ['data-ktaddh', PK_ACT_IC.head, T().pkPlusKH, T().pkPlusKHh]], T().pkAddMore)
-      + pkLnKebab(cardDataRaw(cmCode)) + `<span class="kt-rt" data-ktrt>${ktRtHTML()}</span>`;
+      + pkLnKebab(cardDataRaw(cmCode)) + `<span class="kt-rt" data-ktrt>${ktRtHTML()}</span>` + pkKcZoomHTML();
   }
   /* ===== لغةُ محتوى الملخّص (طلبُ صاحب الموقع) =====
      زرٌّ في تذييل التحرير يعيّن لغةَ ما في المستطيلات والبطائق والمربّعات. ولكلّ لغةٍ محتواها: الحاليّةُ في حقلَي البطاقة
@@ -16643,6 +16659,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     cv.style.backgroundSize = `${20 * V.z}px ${20 * V.z}px`;
     cv.style.backgroundPosition = `${V.x}px ${V.y}px`;
     const zl = cv.querySelector('.kcv-zl'); if (zl) zl.textContent = Math.round(V.z * 100) + '%';
+    pkKcZoomSync(cv);
     kcvMapSoon(cv);
   }
   /* حدودُ ما في العالم (لملاءمة الكلّ) — من مواضع البطائق وقاماتها، بلا ‎getBoundingClientRect‎ المتأثّر بالتكبير */
