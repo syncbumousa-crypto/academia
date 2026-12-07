@@ -32254,9 +32254,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       let T = 0; while (T < all.length - 1 && P + T * (h0 + g) + h0 <= s0 + 1) T++;
       b.frz = { wrap, pgs, f0, h0, g, P, T, off: (s0 - (P + T * (h0 + g))) / h0, zx };
       sc.style.visibility = 'hidden';
-      /* وطبقتُها (حبّةُ العدد وشريطا التمرير) تخفت لا تختفي */
-      const ov = b.scrOv; if (b.ovFx) b.ovFx.cancel();
-      b.ovFx = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out', fill: 'forwards' });
+      /* (طلبُ صاحب الموقع: «الbar اللي بمساحة المصادر يختفي ثم يرجع … ابي يبقى موجود ويتحرك مع المساحة») طبقتُها (حبّةُ العدد وشريطا
+         التمرير) كانت تخفت مع التجميد وتظهر بعد الفكّ — فلا تخفت الآن: تتبع مربّعَ المساحة الحيَّ كلَّ إطارٍ مع اللقطة (‎bkScrFrzFrame‎)،
+         وقصُّها على رسمة المساحة (برسمتها المثبّتة القديمة) يصير مستطيلًا مدوّرًا على المربّع الحيّ حتى الفكّ، فيردّه ‎bkScrFit‎ */
+      const ov = b.scrOv; if (b.ovFx) { b.ovFx.cancel(); b.ovFx = null; }
+      ov.style.clipPath = 'inset(0 round 14px)';
       bkFrzSet.add(b);
       clearTimeout(b.frzT); b.frzT = setTimeout(() => bkScrThaw(b), 3000);   /* (أمانٌ: لا تبقى مجمَّدةً إن انقطعت الحركة) */
       bkScrFrzFrame(b);
@@ -32276,6 +32278,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const left = r.left - pr.left - par.clientLeft, top = r.top - pr.top - par.clientTop, bb = { width: r.width, height: r.height };
     const fw = Math.max(120, Math.floor(Math.min(r.width - 48, (r.height - 42 - 24) * (b.ar || 1 / Math.SQRT2)))), k = fw / z.f0, h = z.h0 * k;   /* (‎bkScrFitCalc‎ على المربّع الحيّ) */
     Object.assign(z.wrap.style, { left: left + 'px', top: top + 'px', width: bb.width + 'px', height: bb.height + 'px' });
+    if (b.scrOv) Object.assign(b.scrOv.style, { inset: 'auto', left: left + 'px', top: top + 'px', width: bb.width + 'px', height: bb.height + 'px' });   /* وطبقةُ الشريطين معها */
     const S = Math.max(0, z.P + z.T * (h + z.g) + z.off * h);
     let x = (bb.width - fw) / 2;
     if (z.zx) {   /* (المكبَّرة: عرضُها وموضعُها الأفقيّ كما ستضعها القائمة) */
@@ -32302,7 +32305,6 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (b.scr) b.scr.style.visibility = '';
       bkScrTone(b);
       z.wrap.remove();
-      bkScrThawOv(b);
     }));
   }
   function bkScrThawOv(b) {

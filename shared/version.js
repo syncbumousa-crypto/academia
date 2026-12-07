@@ -1,1 +1,1 @@
-window.AC_VER = 1765;
+window.AC_VER = 1766;
