@@ -20858,3 +20858,6 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
 .pk-fstrip.pk-lg .pg-nm > .pg-w--off { visibility: hidden; }
 .pk-fstrip.pk-lg .pg-face.pg-wfx > .pg-nm > .pg-w--off { visibility: visible; }   /* (وهي تسير تُرى حتى تذوب) */
 .pk-fstrip.pk-lg .pg-nm > .pg-ell::before { content: '\2026'; }
+/* (والاسمُ المختصرُ بالكلمة لا يُقصّ وكلماتُه تسير: حافّتُه الجديدةُ قصيرة، فكانت الكلماتُ الذاهبةُ إلى «…» تُبتر عندها — نصفُ كلمةٍ
+   مرّةً أخرى. ولا كلمةَ مقطوعةً فيه تُخفى، والذاهبةُ تذوب في طريقها) */
+.pk-fstrip.pk-lg .pg-box > .pg-face.pg-wfx > .pg-nm.pg-nm--wt { clip-path: none; }

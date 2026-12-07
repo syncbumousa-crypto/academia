@@ -14052,7 +14052,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     });
     flowOut.forEach(([el, x0, y0, x1, y1], k) => {
       /* (وتذوب كلُّها قبل أن تبلغ السطرَ الذي تدخل «…» فيه — كانت تمرّ فوق كلماته الباقية نصفَ ظاهرة فيختلط الكلام) */
-      const kf = Math.abs(y1 - y0) < 1 ? [W2(x0, y0, 1), Object.assign(W2((x0 + x1) / 2, y1, 0), { offset: .5 }), W2(x1, y1, 0)] : [W2(x0, y0, 1), Object.assign(W2(x0, y1, 0), { offset: .5 }), W2(x1, y1, 0)];
+      const kf = Math.abs(y1 - y0) < 1 ? [W2(x0, y0, 1), Object.assign(W2(x0 + (x1 - x0) * .35, y1, 0), { offset: .4 }), W2(x1, y1, 0)] : [W2(x0, y0, 1), Object.assign(W2(x0, y1, 0), { offset: .4 }), W2(x1, y1, 0)];
       outs.push(el.animate(kf, { duration: D * .8, delay: k * Math.min(20, 120 / flowOut.length), easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'both' }));
     });
     /* الخافيةُ تذوب حالًا، والظاهرةُ بعد أن تصل آخرُ كلمةٍ سائرة (بتأخّرها) */
