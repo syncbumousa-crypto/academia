@@ -13796,13 +13796,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const rad = getComputedStyle(b).borderTopLeftRadius || '0px';
       /* (والقصُّ يتّسع بقدر ظلّ المربّع: كان ‎inset(0)‎ يقصّ ظلَّه ما دامت الحركة ثمّ يعود دفعةً — «فجاة يختفي وفجاة يرجع») */
       /* (قِيس حيًّا 2026-12-07: كان القصُّ في الجهة التي تكبر يبدأ بعد حافّتها القديمة بقدر الظلّ — ‎18px‎ تحتها و‎10px‎ بجانبها —
-         فيظهر من المربّع نفسِه ذلك القدرُ في أوّل إطار: المفتوحُ ‎38 → 56‎ وإخوتُه ‎38 → 47‎ دفعةً ثمّ يكملون. فالجهةُ التي تكبر تُقصّ
-         على حافّتها القديمة تمامًا، وظلُّها يتبعها حين يُفتح القصّ؛ والجهاتُ الأخرى بهامش ظلّها كما كانت) */
-      /* (وثَمّ: ما يطول من المربّعات لا يُقصّ من أسفله — طولُه يأتيه من صفّه (الإخوةُ تمتدّ بقامة المفتوح، والمفتوحُ بجوفه)، وجوفُه
-         ينبسط من لا شيء بحركته في ‎pkStripAnim‎؛ والقامةُ التي قيست هنا قبل ذلك ليست قامتَه في أوّل إطار، فقصُّه بها أظهره ‎24px‎
-         بدل ‎38px‎) */
-      const M = 10, MB = 18, sx0 = ix ? ix : -M, sy0 = -MB;
-      const clip0 = `inset(-${M}px ${rtl ? -M : sx0}px ${sy0}px ${rtl ? sx0 : -M}px round ${rad})`, clip1 = `inset(-${M}px -${M}px -${MB}px -${M}px round ${rad})`;
+         فيظهر من المربّع نفسِه ذلك القدرُ في أوّل إطار: المفتوحُ ‎38 → 56‎ وإخوتُه ‎38 → 47‎ دفعةً ثمّ يكملون.
+         ثمّ إنّ قامتَه في أوّل إطارٍ ليست التي قيست هنا: الإخوةُ تنكسر أسماؤهم على أسطرٍ حين يضيقون فيطولون، ويتبدّل ذلك حتى يستقرّ
+         الضبط — فالقصُّ بالفرق المقيس هنا أظهر المربّعَ ‎24px‎ بدل ‎38px‎. فالجهةُ التي تكبر تُقصّ بقدرها القديم نفسِه من صدرها
+         (‎calc(100% − القديم)‎) مهما كانت قامتُه حينها، ثمّ يُفتح القصُّ إلى هامش الظلّ؛ والجهاتُ الأخرى بهامش ظلّها كما كانت) */
+      const M = 10, MB = 18;
+      const sx0 = ix ? `calc(100% - ${o.width.toFixed(1)}px)` : `-${M}px`, sy0 = iy ? `calc(100% - ${o.height.toFixed(1)}px)` : `-${MB}px`;
+      const clip0 = `inset(-${M}px ${rtl ? `-${M}px` : sx0} ${sy0} ${rtl ? sx0 : `-${M}px`} round ${rad})`, clip1 = `inset(-${M}px -${M}px -${MB}px -${M}px round ${rad})`;
       const tr0 = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, org = rtl ? 'right top' : 'left top';
       b.animate([{ transformOrigin: org, transform: tr0, clipPath: (gx || gy) ? clip0 : 'none' }, { transformOrigin: org, transform: 'none', clipPath: (gx || gy) ? clip1 : 'none' }], { duration: T, easing: E });
       if (Math.abs(sx - 1) > .01 || Math.abs(sy - 1) > .01)
