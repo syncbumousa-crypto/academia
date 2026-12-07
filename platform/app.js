@@ -13991,7 +13991,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       runs.push(el.animate(kf, { duration: D, delay: base + k * sIn, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'backwards' }));
     });
     flowOut.forEach(([el, x0, y0, x1, y1], k) => {
-      const kf = Math.abs(y1 - y0) < 1 ? [W2(x0, y0, 1), W2(x1, y1, 0)] : [W2(x0, y0, 1), Object.assign(W2(x0, y1, .5), { offset: .5 }), W2(x1, y1, 0)];
+      /* (وتذوب كلُّها قبل أن تبلغ السطرَ الذي تدخل «…» فيه — كانت تمرّ فوق كلماته الباقية نصفَ ظاهرة فيختلط الكلام) */
+      const kf = Math.abs(y1 - y0) < 1 ? [W2(x0, y0, 1), Object.assign(W2((x0 + x1) / 2, y1, 0), { offset: .5 }), W2(x1, y1, 0)] : [W2(x0, y0, 1), Object.assign(W2(x0, y1, 0), { offset: .5 }), W2(x1, y1, 0)];
       outs.push(el.animate(kf, { duration: D * .8, delay: k * Math.min(20, 120 / flowOut.length), easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'both' }));
     });
     /* الخافيةُ تذوب حالًا، والظاهرةُ بعد أن تصل آخرُ كلمةٍ سائرة (بتأخّرها) */
