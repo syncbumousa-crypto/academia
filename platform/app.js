@@ -13772,7 +13772,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      سطرها القديم حتى تحاذي مكانها ثمّ تطلع إليه (أو تنزل أوّلًا ثمّ تمشي) — فلا تعبر فوق كلامٍ آخر. والأقربُ إلى جهة سيرها
      تنطلق أوّلًا بفارقٍ يسير فتُرى موجة، والدائرةُ معها بآخرها */
   const pkNmW = nm => String(nm || '').split(/(\s+)/).map(w => /^\s*$/.test(w) ? w : '<span class="pg-w">' + esc(w) + '</span>').join('');
-  const pkWRel = (el, br, rtl, nb) => { const r = el.getBoundingClientRect(); return { x: rtl ? r.right - br.right : r.left - br.left, y: r.top - br.top,
+  const pkWRel = (el, br, rtl, nb) => { const r = el.getBoundingClientRect(); return { x: rtl ? r.right - br.right : r.left - br.left, y: r.top - br.top, wd: r.width,
     v: !nb || (r.left >= nb.left - 1 && r.right <= nb.right + 1 && r.bottom <= nb.bottom + 1) }; };   /* (‎v‎: ظاهرةٌ في الاسم — لا خلف «…» ولا تحت آخر سطرٍ مقصوص) */
   const pkReduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function pkFlipRecord(id) {
@@ -13851,19 +13851,32 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const cnt = f.querySelector(':scope > .pg-cnt'), nr = cnt && old.r && cnt.offsetParent ? pkWRel(cnt, br, rtl) : null;
     /* والاسمُ لا يقصّ ما دامت الحركة (فلا تُبتر كلمةٌ وهي تمرّ خارجه): ما كان خفيًّا قبلُ وبعدُ يبقى خفيًّا، وما يخفى أو يظهر يذوب */
     const fades = [];
+    /* ===== وما كان خلف «…» يخرج منه إلى سطره، وما يختفي يدخل فيه (بلاغُ صاحب الموقع: «كان فيه ترانزشن ديناميكي للنصوص … ما عاد
+       صار يحصل») =====
+       الاسمُ المغلقُ في صفٍّ بلا مفتوحٍ سطرٌ واحدٌ يُختصر بـ«…»، وحين يُفتح أخوه تنكسر أسطرُه. كانت الكلماتُ الظاهرةُ تسافر لأنّ المربّعَ
+       يضيق (‎260 → 219‎) فتتبدّل أماكنُها، وما كان خلف «…» يذوب ظاهرًا مكانه. فلمّا ثبت عرضُ الإخوة (فتحُ مجلدٍ لا يغيّر عرضَ
+       إخوته) لم يبقَ للظاهرة مسير — وما خلف «…» كان يذوب فقط، بل كان يُلغى ذوبانُه لأنّه لا سائرةَ (‎!live.length → end()‎) فيظهر
+       دفعة. فالآن: الكلمةُ التي تظهر تنطلق من موضع «…» القديم (آخرِ ظاهرةٍ في سطرها) إلى مكانها وهي تظهر، والتي تختفي تمضي إلى
+       موضع «…» الجديد وهي تذوب — فيُرى الكلامُ ينساب من سطرٍ إلى سطر */
+    const lastV = arr => { let k = -1; arr.forEach((w, i) => { if (w.v) k = i; }); return k; };
+    const endPt = (arr, k) => k < 0 ? null : { x: rtl ? arr[k].x - (arr[k].wd || 0) : arr[k].x + (arr[k].wd || 0), y: arr[k].y };
+    const oE = endPt(old.w, lastV(old.w)), nE = endPt(nw, lastV(nw));
+    const flowIn = [], flowOut = [], outs = [];
     ws.forEach((w, i) => { const a = old.w[i].v, z = nw[i].v; if (a && z) return;
+      if (!a && z && oE && old.w[i].wd != null) { flowIn.push([w, oE.x - nw[i].x, oE.y - nw[i].y]); return; }
+      if (a && !z && nE) { flowOut.push([w, old.w[i].x - nw[i].x, old.w[i].y - nw[i].y, nE.x - nw[i].x, nE.y - nw[i].y]); return; }
       /* (والظاهرةُ الآن تنتظر حتى تصل السائرةُ إلى أماكنها — كانت تمرّ فوقها وهي تظهر) */
       fades.push([w, a, z]); });
     const items = ws.map((w, i) => [w, old.w[i].x - nw[i].x, old.w[i].y - nw[i].y]).filter((_, i) => old.w[i].v && nw[i].v);   /* (ما خفي في إحدى الحالتين لا يسافر: يذوب في مكانه) */
     if (nr) items.push([cnt, old.r.x - nr.x, old.r.y - nr.y]);
     const live = items.filter(([, dx, dy]) => Math.abs(dx) > .5 || Math.abs(dy) > .5);
     const end = () => {
-      f.classList.remove('pg-wfx'); fades.forEach(a => a.cancel && a.cancel());
+      f.classList.remove('pg-wfx'); fades.forEach(a => a.cancel && a.cancel()); outs.forEach(a => a.cancel());
       const st = f.closest('.pk-fstrip'); if (st && st.isConnected && !st.querySelector('.pg-wfx')) pkCntEnd(st);   /* وصلت: تُوضع الدائرةُ على آخرها الحقيقيّ */
     };
-    if (!live.length) { end(); return; }
+    if (!live.length && !flowIn.length && !flowOut.length) { end(); return; }
     /* أيُّها ينطلق أوّلًا: الأقربُ إلى جهة السير (آخرُ الكلمات إن سارت نحو آخر السطر، وأوّلُها إن سارت نحو أوّله) */
-    const toEnd = (items[items.length - 1][1] > 0) === rtl;   /* ‎dx‎ موجبٌ في ‎rtl‎ = جاءت من اليمين، أي تسير نحو آخر السطر (يسارًا) */
+    const toEnd = items.length ? (items[items.length - 1][1] > 0) === rtl : true;   /* ‎dx‎ موجبٌ في ‎rtl‎ = جاءت من اليمين، أي تسير نحو آخر السطر (يسارًا) */
     const N = items.length, D = T + 120, step = Math.min(28, 160 / N);
     const runs = items.map(([el, dx, dy], i) => {
       if (Math.abs(dx) <= .5 && Math.abs(dy) <= .5) return null;
@@ -13876,12 +13889,23 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const order = toEnd ? (N - 1 - i) : i;
       return el.animate(kf, { duration: D, delay: order * step, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'backwards' });
     }).filter(Boolean);
+    /* الخارجةُ من «…» تنطلق بعد آخر سائرةٍ بفارقها (موجةٌ واحدة)، والداخلةُ فيه أوّلًا */
+    const W2 = (x, y, o) => ({ left: x + 'px', top: y + 'px', opacity: o });
+    const sIn = Math.min(28, 160 / Math.max(1, flowIn.length)), base = runs.length ? Math.min(N, 6) * step * .5 : 0;
+    flowIn.forEach(([el, dx, dy], k) => {
+      const kf = Math.abs(dy) < 1 ? [W2(dx, 0, 0), W2(0, 0, 1)] : [W2(dx, dy, 0), Object.assign(W2(dx, 0, .35), { offset: .38 }), W2(0, 0, 1)];
+      runs.push(el.animate(kf, { duration: D, delay: base + k * sIn, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'backwards' }));
+    });
+    flowOut.forEach(([el, x0, y0, x1, y1], k) => {
+      const kf = Math.abs(y1 - y0) < 1 ? [W2(x0, y0, 1), W2(x1, y1, 0)] : [W2(x0, y0, 1), Object.assign(W2(x0, y1, .5), { offset: .5 }), W2(x1, y1, 0)];
+      outs.push(el.animate(kf, { duration: D * .8, delay: k * Math.min(20, 120 / flowOut.length), easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'both' }));
+    });
     /* الخافيةُ تذوب حالًا، والظاهرةُ بعد أن تصل آخرُ كلمةٍ سائرة (بتأخّرها) */
     const arrive = runs.reduce((t, a) => Math.max(t, (a.effect.getTiming().delay || 0) + D), 0);
     const fa = fades.map(([w, a, z]) => w.animate(a ? [{ opacity: 1 }, { opacity: 0 }] : z ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0 }, { opacity: 0 }],
       { duration: a ? D * .5 : z ? 180 : arrive, delay: a || !z ? 0 : Math.max(0, arrive - 120), easing: 'ease-out', fill: 'both' }));
     fades.length = 0; fades.push(...fa);
-    Promise.all([...runs, ...fades].map(a => a.finished.catch(() => {}))).then(end);
+    Promise.all([...runs, ...fades, ...outs].map(a => a.finished.catch(() => {}))).then(end);
   }
   window.addEventListener('resize', () => { if (pkLab()) pkFitSoon(); });
   /* ===== ويُسأل عن الخطوط بعد الإقلاع لا في أثنائه =====
