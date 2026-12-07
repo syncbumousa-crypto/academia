@@ -10588,7 +10588,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* أدنى عرض اللوح المفتوح: مجموعُ أدنى أبنائه (‎PK_KID_MIN‎، أو ما اتّسع له أحدُهم لكبسولته) وفُرَجُهم وحشوتُه */
   function pkTrayMin(w) {
     const ks = [...w.querySelectorAll(':scope > .pg-in > .pg-row > .pg-box')]; if (!ks.length) return;
-    const sum = ks.reduce((t, b) => t + Math.max(PK_KID_MIN, b._capGrow === 1 ? parseFloat(b.style.minWidth) || 0 : 0), 0) + 6 * (ks.length - 1) + 12 + 2;   /* (+2: كسورُ البكسل لا تُظهر شريطَ تمرير) */
+    /* (طلبُ صاحب الموقع: «يحشرون انفسهم … توصل لمراحل تصير فيها عنوانها كله غير مرئي») أدنى الابن: اسمُه كاملًا إن قصر،
+       وإلّا ‎PK_KID_CAP‎ يُرى منها أوّلُه — لا ‎96‎ لكلٍّ. والابنُ المفتوحُ أدناه أدنى لوحه (يُحسب الأعمقُ أوّلًا) */
+    const kmin = b => b.classList.contains('is-wide') ? (parseFloat((b.style.minWidth.match(/[\d.]+px/) || ['0'])[0]) || PK_KID_MIN)
+      : Math.min(PK_KID_CAP, parseFloat(getComputedStyle(b).getPropertyValue('--pk-need')) || PK_KID_MIN);
+    const sum = ks.reduce((t, b) => t + Math.max(PK_KID_MIN, kmin(b), b._capGrow === 1 ? parseFloat(b.style.minWidth) || 0 : 0), 0) + 6 * (ks.length - 1) + 12 + 2;   /* (+2: كسورُ البكسل لا تُظهر شريطَ تمرير) */
     w._kidMin = 1; w.style.minWidth = 'min(' + Math.ceil(sum) + 'px, 100%)';
   }
   function pkCapGrow(c) {
@@ -13486,7 +13490,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
           الصفَّ من أوّله، ولا يضيع ما اختير خلف التمرير.
      يُحسب بعد كلّ رسمٍ للشريط وعند تغيّر النافذة وبعد تحميل الخطّ */
   const PK_TW_W = 12;
-  const PK_KID_MIN = 96;   /* أدنى عرضٍ لمجلدٍ في جوف مفتوح: صدرُه وأيقونتُه ودائرتُه وحرفٌ و«…» (‎CSS‎ مثلُه) */   /* ما يزيده المثلّثُ في حشوة الوجه (‎.has-tw‎) */
+  const PK_KID_MIN = 96;
+  const PK_KID_CAP = 150;   /* أدنى المجلد في جوف مفتوح: اسمُه كاملًا حتى هذا العرض (‎CSS‎ مثلُه) */   /* أدنى عرضٍ لمجلدٍ في جوف مفتوح: صدرُه وأيقونتُه ودائرتُه وحرفٌ و«…» (‎CSS‎ مثلُه) */   /* ما يزيده المثلّثُ في حشوة الوجه (‎.has-tw‎) */
   let pkFitRaf = 0;
   const pkFitSoon = () => { if (!pkFitRaf) pkFitRaf = requestAnimationFrame(() => { pkFitRaf = 0; document.querySelectorAll('#cm-body .pk-lg').forEach(pkFit); }); };
   let pkFitRo = null;
@@ -13679,7 +13684,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     strip.querySelectorAll('.pg-box.is-flat').forEach(w => w.classList.remove('is-flat'));
     /* (طلبُ صاحب الموقع) اللوحُ المفتوحُ على قدر اسمه (جوفُه لا يزيد عرضَه: ‎contain: inline-size‎)، ولا يضيق عمّا يسع أبناءه
        بأدنى قدرهم (‎PK_KID_MIN‎ لكلٍّ) — فإن كان اسمُه أقصر من ذلك اتّسع له، وإلّا امتدّ أبناؤه في اسمه أو اختُصرت أسماؤهم بـ«…» */
-    strip.querySelectorAll('.pg-box').forEach(w => {
+    [...strip.querySelectorAll('.pg-box')].reverse().forEach(w => {   /* (الأعمقُ أوّلًا: أدنى اللوح من أدنى ألواحه) */
       if (!w.classList.contains('is-wide')) { if (w._kidMin) { w._kidMin = 0; if (!w._capGrow) w.style.removeProperty('min-width'); } return; }
       pkTrayMin(w);
     });
