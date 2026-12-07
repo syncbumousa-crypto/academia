@@ -49187,23 +49187,40 @@ void main() {
     spSend(f, { t: 'ac:load', entry: r.page && files[r.page] != null ? r.page : 'index.html', files,
       ctx: { theme: pkDark() ? 'dark' : 'light', lang: state.lang || 'ar', title: state.lang === 'en' ? 'Summary space' : 'مساحة الملخّص', view: pkVwOf(r.id), zoom: r.zoom || 1, scroll: ((s.scroll || {})[r.page || 'index.html']) || 0 } });
   }
-  /* ===== الحارس: نبضُ المشغّل كلَّ ثانيتين؛ انقطاعُه ⇐ الإطارُ يُزال ولافتةٌ مكانه ===== */
-  var spWatchT = 0;
+  /* ===== الحارس =====
+     كان يُزيل الإطارَ إذا انقطع نبضُه ٧ ثوانٍ — فيقتل صفحاتٍ سليمة: المتصفّحُ يُبطئ مؤقّتات الإطارات من نطاقٍ آخر
+     وهي خارج النظر أو التبويبُ في الخلفية، والصفحاتُ الكبيرةُ تأخذ ثوانيَ لتُحلَّل أوّلَ مرّة. فصار:
+       · لا يُحكم إلّا والتبويبُ ظاهرٌ والإطارُ نفسُه في النظر (‎IntersectionObserver‎)، ومهلةُ ١٠ ثوانٍ بعد كلّ عودة
+       · أيُّ رسالةٍ من الإطار نبضٌ (لا ‎ac:hb‎ وحدها)
+       · المهلة: ٢٠ ثانيةً لصفحةٍ حيّة، و٦٠ ثانيةً قبل أوّل نبض (التحميلُ الأوّل للصفحات الثقيلة)
+       · وأوّلُ توقّفٍ يُعاد تحميلُه بصمت؛ لا تظهر اللافتةُ إلّا إن توقّف ثانيةً خلال دقيقتين */
+  let spWatchT = 0, spHidAt = 0;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') spHidAt = Date.now(); });
+  const spIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+    const r = SP_FR.get(e.target); if (!r) return; const was = r.vis; r.vis = e.isIntersecting; if (r.vis && !was) r.back = Date.now();
+  })) : null;
   function spWatch() {
+    for (const [f, r] of SP_FR) if (spIO && !r.io && f.isConnected) { r.io = 1; r.vis = true; spIO.observe(f); }
     if (spWatchT) return;
     spWatchT = setInterval(() => {
-      let live = 0;
+      let live = 0; const now = Date.now();
       for (const [f, r] of SP_FR) {
-        if (!f.isConnected) { SP_FR.delete(f); continue; }
+        if (!f.isConnected) { if (spIO) spIO.unobserve(f); SP_FR.delete(f); continue; }
         live++;
-        const last = r.hb || r.t0, lim = r.hb ? 7000 : 20000;
-        if (Date.now() - last > lim) spStop(f, r);
+        if (spIO && !r.io) { r.io = 1; r.vis = true; spIO.observe(f); }
+        if (document.visibilityState !== 'visible' || r.vis === false) continue;
+        if (now - Math.max(spHidAt, r.back || 0) < 10000) continue;
+        const last = r.hb || r.t0, lim = r.hb ? 20000 : 60000;
+        if (now - last > lim) spStop(f, r);
       }
       if (!live) { clearInterval(spWatchT); spWatchT = 0; }
     }, 2000);
   }
+  const spStops = new Map();   /* ‏‎key|page‎ ⇐ وقتُ آخر توقّف */
   function spStop(f, r) {
-    const box = f.closest('.pk-sp__box'); SP_FR.delete(f); f.remove();
+    const box = f.closest('.pk-sp__box'), k = r.key + '|' + (r.page || ''), t = spStops.get(k) || 0;
+    if (spIO) spIO.unobserve(f); SP_FR.delete(f); f.remove(); spStops.set(k, Date.now());
+    if (Date.now() - t > 120000) { spMountAll(); return; }   /* أوّلُ توقّف: إعادةُ تحميلٍ صامتة */
     const st = box && box.querySelector('.pk-sp__stop'); if (st) st.hidden = false;
   }
   /* ===== الجسر ===== */
@@ -49292,7 +49309,8 @@ void main() {
     /* حدُّ المعدّل هنا (لا في المشغّل: الصفحةُ تشارك المشغّلَ أصلَه فقد تعبث به) */
     const now = Date.now(); if (now - r.nt > 1000) { r.nt = now; r.n = 0; }
     if (++r.n > 80) { if (++r.bad > 5) spStop(f, r); return; }
-    if (d.t === 'ac:hb') { r.hb = now; return; }
+    r.hb = now;   /* أيُّ رسالةٍ نبض */
+    if (d.t === 'ac:hb') return;
     if (d.t === 'ac:runner') { r.hb = now; spLoad(f, r); return; }
     if (d.t === 'ac:page') { r.page = String(d.page || '').slice(0, 200); return; }
     if (d.t === 'ac:scroll') { const s = SP.get(r.key); if (s) (s.scroll || (s.scroll = {}))[r.page || 'index.html'] = Math.max(0, +d.y || 0); return; }
