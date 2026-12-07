@@ -13716,9 +13716,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const cs = getComputedStyle(row), gap = parseFloat(cs.columnGap) || 0;
       const room = row.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - gap * (kids.length - 1);
       const lo = kids.map(b => {
-        const v = parseFloat(b.style.getPropertyValue('--pk-need'));
-        if (v && !b.classList.contains('is-wide')) return Math.min(v, 260);
-        /* (المفتوحُ لا قدرَ محفوظًا له: اسمُه في سطرٍ = مجموعُ أسطره، وما حوله كما يُحسب للمغلق) */
+        /* (قدرُ الاسم في سطرٍ = مجموعُ أسطره، وما حوله كما يُحسب للمغلق — لا ‎--pk-need‎: ذاك يُقاس من عرض الاسم الحاليّ، فإن كان
+           منكسرًا قاس أقلَّ من قدره، فضاق مغلقٌ ‎260 → 249‎ حين فُتح غيرُه) */
         const nm = b.querySelector(':scope > .pg-face > .pg-nm'), cn = b.querySelector(':scope > .pg-face > .pg-cnt');
         if (!nm || !nm.firstChild) return 260;
         const rg = document.createRange(); rg.selectNodeContents(nm);
