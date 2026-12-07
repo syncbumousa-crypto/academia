@@ -21034,3 +21034,18 @@ html[data-theme="dark"] #cm-body .pk-kcmenu > button { color: #e7ecee; }
 @keyframes pkKcIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 #cm-body .kcv.is-spacepan, #cm-body .kcv.is-spacepan * { cursor: grab !important; }
 #cm-body .kcv.is-panning, #cm-body .kcv.is-panning * { cursor: grabbing !important; }
+/* ═══ (ROADMAP-CANVAS2 ٤) إبرازُ كرتٍ وروابطه عند التمرير — والباقي يخفت ═══ */
+#cm-body .kcv .kcv-card, #cm-body .kcv .kcv-link, #cm-body .kcv .kcv-lab { transition: opacity .16s ease; }
+#cm-body .kcv.is-focus .kcv-card:not(.is-hl), #cm-body .kcv.is-focus .kcv-zone,
+#cm-body .kcv.is-focus .kcv-link:not(.is-hl), #cm-body .kcv.is-focus .kcv-lab:not(.is-hl), #cm-body .kcv.is-focus .kcv-stub { opacity: .32; }
+#cm-body .kcv.is-focus .kcv-link.is-hl .kcv-line { stroke: var(--u-gold, #c9a25c); }
+#cm-body .kcv.is-ro .kcv-card { cursor: zoom-in; }
+/* ═══ (ROADMAP-CANVAS2 ٣) نقاطُ الوصل أكبرُ وأسهلُ إصابةً، ومجالُها أوسعُ من رسمها ═══ */
+#cm-body .kcv .kcv-port { width: 16px; height: 16px; margin: -8px; border-width: 2.5px; }
+#cm-body .kcv .kcv-port::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+#cm-body .kcv .kcv-port:hover { box-shadow: 0 0 0 5px color-mix(in srgb, var(--u-gold, #c9a25c) 28%, transparent); }
+#cm-body .kcv .kcv-link .kcv-hit { stroke-width: 16px; }
+#cm-body .pk-kcundo > button svg { width: 15px; height: 15px; }
+#cm-body .pk-kcundo + .pk-kczoom { margin-inline-start: 6px; }
+/* ═══ (ROADMAP-CANVAS2 ٥) سُمكُ الوصلات ثابتٌ على الشاشة مهما كان التكبير (كـMiro) ═══ */
+#cm-body .kcv .kcv-link .kcv-line, #cm-body .kcv .kcv-tmp, #cm-body .kcv .kcv-stub .kcv-line { vector-effect: non-scaling-stroke; }

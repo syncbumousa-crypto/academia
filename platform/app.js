@@ -11172,8 +11172,14 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const PK_KC_FIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg>';
   const PK_KC_DD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   /* (ROADMAP-CANVAS2 ١ — شريطُ Miro في التذييل) ملاءمة · − · النسبة · + · ⌄ — والقائمة: الخريطةُ المصغّرة (‎M‎) · ‎50/100/200%‎ · ملاءمةُ الكلّ */
-  const pkKcZoomHTML = () => { const en = state.lang === 'en';
-    return `<span class="pk-bkzoom pk-kczoom" role="group" aria-label="${esc(T().bkZoom || 'التكبير')}">`
+  const PK_KC_UN = r => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${r ? ' style="transform:scaleX(-1)"' : ''}><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`;
+  /* (ROADMAP-CANVAS2 ٢) في التحرير: تراجعٌ وإعادةٌ في التذييل، كبسولةٌ مستقلّة قبل التكبير */
+  const pkKcUndoHTML = () => { const en = state.lang === 'en';
+    return `<span class="pk-bkzoom pk-kczoom pk-kcundo" role="group">`
+      + `<button type="button" data-kcvf="undo" title="${en ? 'Undo (Ctrl+Z)' : 'تراجع (Ctrl+Z)'}" aria-label="${en ? 'Undo' : 'تراجع'}">${PK_KC_UN(state.lang !== 'en')}</button>`
+      + `<button type="button" data-kcvf="redo" title="${en ? 'Redo (Ctrl+Shift+Z)' : 'إعادة (Ctrl+Shift+Z)'}" aria-label="${en ? 'Redo' : 'إعادة'}">${PK_KC_UN(state.lang === 'en')}</button></span>`; };
+  const pkKcZoomHTML = ed => { const en = state.lang === 'en';
+    return (ed ? pkKcUndoHTML() : '') + `<span class="pk-bkzoom pk-kczoom" role="group" aria-label="${esc(T().bkZoom || 'التكبير')}">`
     + `<button type="button" data-kcvf="fit" title="${en ? 'Fit to screen (Shift+1)' : 'ملاءمة الشاشة (Shift+1)'}" aria-label="${en ? 'Fit to screen' : 'ملاءمة الشاشة'}">${PK_KC_FIT}</button>`
     + `<button type="button" data-kcvf="out" title="${esc(T().bkZoomOut || 'تصغير')}" aria-label="${esc(T().bkZoomOut || 'تصغير')}">${PK_ZM_IC(false)}</button>`
     + `<button type="button" class="pk-bkzoom__v" data-kcvf="one" title="100%">100%</button>`
@@ -11194,6 +11200,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const k = z.dataset.kcvf, menu = z.closest('.pk-kczoom') && z.closest('.pk-kczoom').querySelector('.pk-kcmenu');
     if (k === 'menu') { pkKcMenu(z.closest('.pk-kczoom'), menu.hidden); return; }
     pkKcMenu(z.closest('.pk-kczoom'), false);
+    if (k === 'undo' || k === 'redo') { kcvUndo(cv, k === 'redo'); return; }
     if (k === 'map') { kcvMapToggle(cv); return; }
     if (k === 'fit') { kcvFitTo(cv); return; }
     if (k === 'one') kcvZoomTo(cv, 1);
@@ -11226,8 +11233,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }
   /* ملاءمةُ الكلّ بنعومة: تُحسب الغايةُ (‎kcvFit‎) ثمّ يُنتقل إليها */
   function kcvFitTo(cv) {
-    const V = kcvView(cv); if (!V) return kcvFit(cv);
-    const a = { x: V.x, y: V.y, z: V.z }; kcvFit(cv); const b = Object.assign({}, kcvView(cv));
+    const V = kcvView(cv); if (!V) return kcvFit(cv, false, true);
+    const a = { x: V.x, y: V.y, z: V.z }; kcvFit(cv, false, true); const b = Object.assign({}, kcvView(cv));
     if (bkReduce()) return; PKCV.set(cv.dataset.kcv, Object.assign(kcvView(cv), a)); kcvApply(cv);
     cancelAnimationFrame(cv._zr); const W = kcvView(cv), t0 = performance.now(), D = 260, e = t => 1 - Math.pow(1 - t, 3);
     const f = now => { const k = e(Math.min(1, (now - t0) / D)); W.z = Math.exp(Math.log(a.z) + (Math.log(b.z) - Math.log(a.z)) * k);
@@ -11236,6 +11243,41 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }
   /* الخريطةُ المصغّرة تُفتح وتُطوى (‎M‎ أو القائمة) — مخفيّةٌ أصلًا */
   function kcvMapToggle(cv) { cv.classList.toggle('show-map'); kcvMap(cv); }
+  /* (ROADMAP-CANVAS2 ٤) القارئ: تمريرُ المؤشّر على كرتٍ يُبرز روابطَه وجيرانَه ويُخفت الباقي — قراءةُ الخريطة علاقةً علاقة */
+  let kcvHl = null;
+  const kcvHlOff = () => { if (!kcvHl) return; const cv = kcvHl.cv; kcvHl = null;
+    cv.classList.remove('is-focus'); cv.querySelectorAll('.is-hl').forEach(x => x.classList.remove('is-hl')); };
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType === 'touch') return;
+    const c = e.target.closest && e.target.closest('#cm-body .kcv .kcv-card');
+    const cv = c && c.closest('.kcv');
+    if (!c || cv.classList.contains('is-dragging') || cv.classList.contains('is-panning') || cv.classList.contains('is-linking')) { if (!(e.target.closest && e.target.closest('#cm-body .kcv .kcv-card'))) kcvHlOff(); return; }
+    const id = c.dataset.kcard; if (kcvHl && kcvHl.cv === cv && kcvHl.id === id) return;
+    kcvHlOff();
+    const ls = [...cv.querySelectorAll('.kcv-link')].filter(g => g.dataset.a === id || g.dataset.b === id);
+    if (!ls.length) return;   /* كرتٌ بلا روابط: لا إخفاتَ لشيء */
+    kcvHl = { cv, id }; cv.classList.add('is-focus'); c.classList.add('is-hl');
+    ls.forEach(g => { g.classList.add('is-hl'); const o = g.dataset.a === id ? g.dataset.b : g.dataset.a;
+      const n = cv.querySelector('.kcv-card[data-kcard="' + CSS.escape(o) + '"]'); if (n) n.classList.add('is-hl');
+      const lb = cv.querySelector('.kcv-lab[data-klab="' + CSS.escape(g.dataset.klink) + '"]'); if (lb) lb.classList.add('is-hl'); });
+  });
+  document.addEventListener('pointerdown', kcvHlOff, true);
+  /* (٤) نقرٌ مزدوج على كرتٍ في المنشور يقرّبه إلى منتصف النظر (‎100%‎ على الأقلّ)، ومزدوجٌ على الفراغ يُلائم الكلّ */
+  document.addEventListener('dblclick', e => {
+    const cv = e.target.closest && e.target.closest('#cm-body .kcv.is-ro'); if (!cv) return;
+    const V = kcvView(cv); if (!V) return;
+    const c = e.target.closest('.kcv-card');
+    if (!c) { if (!e.target.closest('.kcv-link, .kcv-lab, .kcv-map')) kcvFitTo(cv); return; }
+    e.preventDefault(); try { window.getSelection().removeAllRanges(); } catch (er) {}
+    const r = kcvRect(c), z = Math.max(1, Math.min(KCV.ZMAX, Math.min((cv.clientWidth - 80) / r.w, (cv.clientHeight - 80) / r.h, 1.6)));
+    const a = { x: V.x, y: V.y, z: V.z }, b = { z, x: cv.clientWidth / 2 - (r.x + r.w / 2) * z, y: cv.clientHeight / 2 - (r.y + r.h / 2) * z };
+    if (bkReduce()) { Object.assign(V, b); return kcvApply(cv); }
+    cancelAnimationFrame(cv._zr); const t0 = performance.now(), D = 320, ez = t => 1 - Math.pow(1 - t, 3);
+    const f = now => { const k = ez(Math.min(1, (now - t0) / D)); V.z = Math.exp(Math.log(a.z) + (Math.log(b.z) - Math.log(a.z)) * k);
+      const cx = (cv.clientWidth / 2 - a.x) / a.z + ((r.x + r.w / 2) - (cv.clientWidth / 2 - a.x) / a.z) * k, cy = (cv.clientHeight / 2 - a.y) / a.z + ((r.y + r.h / 2) - (cv.clientHeight / 2 - a.y) / a.z) * k;
+      V.x = cv.clientWidth / 2 - cx * V.z; V.y = cv.clientHeight / 2 - cy * V.z; kcvApply(cv); if (k < 1) cv._zr = requestAnimationFrame(f); };
+    cv._zr = requestAnimationFrame(f);
+  });
   function pkBkZoomHTML(id) {
     let z = 1;
     try { const b = Object.values(pkSrcBk).find(b => b && b.scroll && pkSrcBase(hlSidOf(b)) === id); if (b) z = b.scrZ || 1; } catch (e) {}
@@ -11289,7 +11331,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* والملخّصُ بلا مجلدات (الاستقبال): «+» يضيف مجلدًا مباشرةً بلا خيارين (طلبُ صاحب الموقع) */
     if (!pub && !((cardDataRaw(cmCode) || {}).deck || []).length) return pkAddPill('data-actkf', T().pkAddFirstFold);
     return pkPlus([['data-actkf', PK_ACT_IC.fold, T().pkPlusKF, T().pkPlusKFh], ['data-cxmidadd', PK_ACT_IC.card, T().pkPlusKC, T().pkPlusKCh], ['data-ktaddh', PK_ACT_IC.head, T().pkPlusKH, T().pkPlusKHh]], T().pkAddMore)
-      + pkLnKebab(cardDataRaw(cmCode)) + `<span class="kt-rt" data-ktrt>${ktRtHTML()}</span>` + pkKcZoomHTML();
+      + pkLnKebab(cardDataRaw(cmCode)) + `<span class="kt-rt" data-ktrt>${ktRtHTML()}</span>` + pkKcZoomHTML(true);
   }
   /* ===== لغةُ محتوى الملخّص (طلبُ صاحب الموقع) =====
      زرٌّ في تذييل التحرير يعيّن لغةَ ما في المستطيلات والبطائق والمربّعات. ولكلّ لغةٍ محتواها: الحاليّةُ في حقلَي البطاقة
@@ -16730,15 +16772,17 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     cv.querySelectorAll('.kcv-stub').forEach(g => { const c = cv.querySelector('.kcv-card[data-kcard="' + CSS.escape(g.dataset.c) + '"]'); if (c) y0 = Math.min(y0, c.offsetTop - 62); });   /* والسهمُ القصيرُ فوق بطاقته */
     return x0 === Infinity ? null : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   };
-  function kcvFit(cv, keep100) {
+  function kcvFit(cv, keep100, mid) {
     const b = kcvBox(cv), cw = cv.clientWidth, ch = cv.clientHeight, P = KCV.PAD;
     if (!b) { PKCV.set(cv.dataset.kcv, { x: cw - P, y: P, z: 1 }); return kcvApply(cv); }
     let z = Math.min(1, (cw - 2 * P) / b.w, (ch - 2 * P) / b.h);
     if (keep100 && z >= 1) z = 1;
     z = Math.max(KCV.ZMIN, Math.min(KCV.ZMAX, z));
     /* من اليمين ومن الأعلى (الموقعُ من اليمين)، ويتوسّط إن صغر عن النظر */
-    const x = b.w * z < cw - 2 * P ? cw - P - (b.x + b.w) * z : (cw - b.w * z) / 2 - b.x * z;
-    PKCV.set(cv.dataset.kcv, { x, y: P - b.y * z, z });
+    const x = !mid && b.w * z < cw - 2 * P ? cw - P - (b.x + b.w) * z : (cw - b.w * z) / 2 - b.x * z;
+    /* (ROADMAP-CANVAS2 ١) والملاءمةُ المطلوبة (زرٌّ أو ‎Shift 1‎) تتوسّط النظرَ كـMiro */
+    const y = mid && b.h * z < ch - 2 * P ? (ch - b.h * z) / 2 - b.y * z : P - b.y * z;
+    PKCV.set(cv.dataset.kcv, { x, y, z });
     kcvApply(cv);
   }
   /* الترتيب: أوّلًا مواضعُ كلِّ مجموعةٍ نسبةً إلى أصل مجلدها (المرتّبُ آليًّا أعمدةٌ تمتدّ يسارًا من الأصل كما كان)،
@@ -16873,10 +16917,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     cv.focus({ preventScroll: true });
     e.preventDefault();
     kcvLinkSel(null);
-    if (e.shiftKey && !cv.classList.contains('is-ro')) {   /* ‎Shift‎ + سحبُ الفراغ: إطارُ تحديد */
+    if (!cv.classList.contains('is-ro')) {   /* (ROADMAP-CANVAS2 ٢) في التحرير سحبُ الفراغ إطارُ تحديدٍ كـMiro (والإزاحةُ: العجلة · المسافة · الزرّ الأوسط) — ‎Shift‎ يضيف إلى التحديد */
       const r = cv.getBoundingClientRect(), m = document.createElement('div');
       m.className = 'kcv-marq'; cv.appendChild(m);
-      KCVP.s = { cv, marq: m, r, sx: e.clientX, sy: e.clientY, pid: e.pointerId, base: new Set(KCVS.get(cv.dataset.kcv) || []) };
+      KCVP.s = { cv, marq: m, r, sx: e.clientX, sy: e.clientY, pid: e.pointerId, base: new Set(e.shiftKey ? KCVS.get(cv.dataset.kcv) || [] : []) };
       return;
     }
     KCVP.s = { cv, sx: e.clientX, sy: e.clientY, vx: V.x, vy: V.y, pid: e.pointerId };
@@ -16913,7 +16957,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const t = KCVP.s; if (!t) return;
     if (e && e.pointerId != null && e.pointerId !== t.pid) return;
     KCVP.s = null; t.cv.classList.remove('is-panning');
-    if (t.marq) { t.marq.remove(); return; }
+    if (t.marq) { t.marq.remove(); if (t.ex == null || Math.hypot(t.ex - t.sx, t.ey - t.sy) < 3) kcvSelect(t.cv, new Set()); return; }
     if (!t.moved) kcvSelect(t.cv, new Set());   /* نقرُ الفراغ يُلغي التحديد */
   };
   document.addEventListener('pointerup', kcvPanEnd);
@@ -17102,16 +17146,17 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const r = cv.getBoundingClientRect(), V = kcvView(cv);
     kcvAddAt(cv, (e.clientX - r.left - V.x) / V.z - KCV.W / 2, (e.clientY - r.top - V.y) / V.z - 20);
   });
-  function kcvAddAt(cv, x, y) {
+  function kcvAddAt(cv, x, y, from) {
     const v = cv.closest('.kt-view'), host = ktHost(v.dataset.ktf);
     if (!host) return;
     kcvUndoPush(cv);
     kcvCommit(cv, new Set());   /* يثبت ما رُتّب آليًّا قبل أن يُضاف جديدٌ فيُعاد الترتيب */
-    /* وفي منطقةِ مجلدٍ داخليّ: يُضاف إليه، وموضعُه نسبةً إلى أصله */
-    const zf = kcvZoneAt(cv, x + KCV.W / 2, y + 20), zn = zf && findNode(host.arr, zf.dataset.kzone);
+    /* وفي منطقةِ مجلدٍ داخليّ: يُضاف إليه، وموضعُه نسبةً إلى أصله — إلّا كرتًا وُلد من وصلة: يبقى في مجلد أصله لتصحّ الوصلة */
+    const zf = from ? null : kcvZoneAt(cv, x + KCV.W / 2, y + 20), zn = zf && findNode(host.arr, zf.dataset.kzone);
     const arr = zn ? (zn.n.ch || (zn.n.ch = [])) : host.arr, ox = zf ? +zf.dataset.ox || 0 : 0, oy = zf ? +zf.dataset.oy || 0 : 0;
     const nn = { id: newId(), t: 'c', f: '', b: '', pos: { x: kcvSnap(x - ox), y: kcvSnap(y - oy) } };
     arr.push(nn);
+    if (from) (host.holder.links || (host.holder.links = [])).push({ id: newId(), a: from, b: nn.id });
     KCVS.set(cv.dataset.kcv, new Set([nn.id]));
     KCVS.edit = { id: nn.id, fld: 'f' }; KCVS.fresh = nn.id;
     save(); renderCmSection();
@@ -17267,7 +17312,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (!KCVL.raf) KCVL.raf = requestAnimationFrame(() => {
       KCVL.raf = 0; const t = KCVL.s; if (!t) return;
       const V = kcvView(t.cv), r = t.cv.getBoundingClientRect();
-      const P = [(t.ex - r.left - V.x) / V.z, (t.ey - r.top - V.y) / V.z];
+      const P = [(t.ex - r.left - V.x) / V.z, (t.ey - r.top - V.y) / V.z]; t.P = P;
       const hit = document.elementFromPoint(t.ex, t.ey), tc = hit && hit.closest('.kcv-card');
       const ok = tc && tc !== t.card && tc.closest('.kcv') === t.cv ? tc : null;
       if (t.target !== ok) { if (t.target) t.target.classList.remove('is-target'); t.target = ok; if (ok) ok.classList.add('is-target'); }
@@ -17280,7 +17325,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const s = KCVL.s; if (!s) return;
     KCVL.s = null; s.tmp.remove(); s.cv.classList.remove('is-linking');
     if (s.target) s.target.classList.remove('is-target');
-    if (!s.target) return;
+    if (!s.target) {
+      /* (ROADMAP-CANVAS2 ٣) إفلاتُ الوصلة في الفراغ يولّد كرتًا جديدًا موصولًا هناك (كـMiro) — والسحبُ القصير يُلغى */
+      const P = s.P, ra = kcvRect(s.card); if (!P) return;
+      const A = kcvAnchor(ra, s.side); if (Math.hypot(P[0] - A[0], P[1] - A[1]) < 60) return;
+      const W = KCV.W, sd = s.side, x = sd === 'r' ? P[0] : sd === 'l' ? P[0] - W : P[0] - W / 2, y = sd === 't' ? P[1] - 70 : sd === 'b' ? P[1] : P[1] - 30;
+      return kcvAddAt(s.cv, x, y, s.card.dataset.kcard);
+    }
     const a = s.card.dataset.kcard, b = s.target.dataset.kcard;
     const host = ktHost(s.cv.closest('.kt-view').dataset.ktf); if (!host) return;
     const L = host.holder.links || (host.holder.links = []);
