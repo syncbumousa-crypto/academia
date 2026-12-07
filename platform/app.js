@@ -13817,7 +13817,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const br = b.getBoundingClientRect(); m.set(f.dataset.pkf, br);
       const rtl = getComputedStyle(b).direction === 'rtl', cnt = f.querySelector(':scope > .pg-cnt');
       const nm = f.querySelector(':scope > .pg-nm'), nb = nm && nm.getBoundingClientRect();
-      wm.set(f.dataset.pkf, { w: [...f.querySelectorAll(':scope > .pg-nm > .pg-w')].map(w => pkWRel(w, br, rtl, nb)), r: cnt && cnt.offsetParent ? pkWRel(cnt, br, rtl) : null });
+      const tw = b.querySelector(':scope > .pg-tw'), fi = f.querySelector(':scope > .pk-fi');
+      wm.set(f.dataset.pkf, { w: [...f.querySelectorAll(':scope > .pg-nm > .pg-w')].map(w => pkWRel(w, br, rtl, nb)), r: cnt && cnt.offsetParent ? pkWRel(cnt, br, rtl) : null,
+        tw: tw && tw.offsetParent ? pkWRel(tw, br, rtl) : null, fi: fi && fi.offsetParent ? pkWRel(fi, br, rtl) : null, cl: cnt && cnt.offsetParent ? cnt.cloneNode(true) : null });
     });
     PKF.prev.set(id, m); PKF.words.set(id, wm);
     queueMicrotask(() => pkFlipPlay(id));
@@ -13846,6 +13848,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const par = b.parentElement.closest('.pg-box');
       if (par && moved.has(par)) { if (!o) b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 90, easing: 'ease-out', fill: 'backwards' }); return; }
       if (!o) { b.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: 90, easing: E, fill: 'backwards' }); return; }
+      pkInnerFly(f, b, wm.get(f.dataset.pkf), E, T);
       const rtl = getComputedStyle(b).direction === 'rtl', dx = rtl ? o.right - n.right : o.left - n.left, dy = o.top - n.top;
       let sx = o.width / n.width, sy = o.height / n.height;
       if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(sx - 1) < .01 && Math.abs(sy - 1) < .01) return;
@@ -13873,6 +13876,34 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         f.animate([{ transformOrigin: org, transform: `scale(${1 / sx}, ${1 / sy})` }, { transformOrigin: org, transform: 'none' }], { duration: T, easing: E });
       pkWordsFly(f, b, wm.get(f.dataset.pkf), rtl, E, T);
     });
+  }
+  /* ===== وما في الوجه غيرُ الكلمات يمضي إلى مكانه كذلك (طلبُ صاحب الموقع: «لما اوسع مجلد معين، العناصر اللي بداخله يتغير مكانها شوي،
+     والتغير ذا يصير بقفز») =====
+     قِيس حيًّا: المفتوحُ يكسب حول وجهه هامشًا فينزل المثلّثُ والأيقونةُ ‎6px‎ ويميلان ‎2px‎ دفعةً، والكلماتُ وحدها تسافر؛ ودائرةُ
+     المجلد (لكلّ ما فيه) تختفي حالًا إن لم تكن له بطائقُ مباشرة وهو مفتوح. فالمثلّثُ والأيقونةُ ينزلقان من مكانهما القديم بحركة المربّع،
+     والدائرةُ التي ذهبت تبقى نسختُها لحظةً في مكانها وتذوب، والتي جاءت تظهر بعد أن تصل */
+  function pkInnerFly(f, b, old, E, T) {
+    if (!old || pkReduce()) return;
+    const br = b.getBoundingClientRect(), rtl = getComputedStyle(b).direction === 'rtl';
+    const slide = (el, o) => {
+      if (!el || !o || !el.offsetParent) return;
+      const n = pkWRel(el, br, rtl), dx = o.x - n.x, dy = o.y - n.y;
+      if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
+      el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: T, easing: E, composite: 'add' });
+    };
+    slide(b.querySelector(':scope > .pg-tw'), old.tw);
+    slide(f.querySelector(':scope > .pk-fi'), old.fi);
+    const cnt = f.querySelector(':scope > .pg-cnt');
+    if (old.r && old.cl && !(cnt && cnt.offsetParent)) {
+      const g = old.cl, fr = pkWRel(f, br, rtl);
+      g.classList.add('pg-cnt--ghost'); g.removeAttribute('title'); g.setAttribute('aria-hidden', 'true');
+      g.style.setProperty('position', 'absolute', 'important'); g.style.setProperty('top', (old.r.y - fr.y).toFixed(1) + 'px', 'important');
+      if (rtl) { g.style.setProperty('left', 'auto', 'important'); g.style.setProperty('right', (fr.x - old.r.x).toFixed(1) + 'px', 'important'); }
+      else { g.style.setProperty('right', 'auto', 'important'); g.style.setProperty('left', (old.r.x - fr.x).toFixed(1) + 'px', 'important'); }
+      g.style.pointerEvents = 'none'; g.style.margin = '0';
+      f.appendChild(g);
+      g.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.6' }], { duration: Math.round(T * .7), easing: 'ease-out', fill: 'forwards' }).finished.then(() => g.remove(), () => g.remove());
+    } else if (cnt && cnt.offsetParent && !old.r) cnt.animate([{ opacity: 0, scale: '.6' }, { opacity: 1, scale: '1' }], { duration: 200, delay: Math.round(T * .6), easing: 'ease-out', fill: 'backwards' });
   }
   function pkWordsFly(f, b, old, rtl, E, T) {
     if (!old || !old.w.length) return;
