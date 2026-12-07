@@ -20807,3 +20807,12 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
   transition: min-width .46s cubic-bezier(.22, 1, .36, 1) .34s, background-color .16s ease;
 }
 @media (prefers-reduced-motion: reduce) { .pk-fstrip.pk-lg .pg-box.is-wide > .pg-in > .pg-row > .pg-box:not(.is-wide) { transition: none; } }
+/* ===== والدائرةُ في الاسم ذي السطر الواحد تتبعه في السطر نفسِه (‎CSS‎ لا قياس) =====
+   كانت ‎absolute‎ يضعها ‎pkCntEnd‎ بقياس — فإذا تغيّر عرضُ المربّع (كبسولةُ أخيه تنفتح فيضيق، أو هو يتّسع لكبسولته) بقيت حيث قيست:
+   خارجَ المربّع أو بعيدةً عن الاسم حتى يُعاد القياس. والاسمُ هنا على قدره (‎flex: 0 1 auto‎) ويُختصر بـ«…»، فالدائرةُ بعده في التدفّق
+   بفسحة ‎10px‎ (‎PK_CNT_GAP‎) تلحقه في كلّ عرضٍ بلا قياس. أمّا إخوةُ المفتوح (أسماؤهم أسطر) فيبقون على القياس */
+.pk-fstrip.pk-lg .pg-row:not(:has(> .pg-box.is-wide)) > .pg-box:not(.is-wide) > .pg-face > .pg-nm { margin-inline-end: 0; }
+.pk-fstrip.pk-lg .pg-row:not(:has(> .pg-box.is-wide)) > .pg-box:not(.is-wide) > .pg-face > .pg-cnt {
+  position: relative !important; left: auto !important; right: auto !important; top: auto !important;
+  flex: none; margin: 3px 0 0 !important; margin-inline-start: 2px !important; align-self: flex-start;   /* (وفسحةُ الوجه ‎gap: 8‎ قبلها = ‎10‎) */
+}

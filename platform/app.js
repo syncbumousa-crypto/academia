@@ -13645,7 +13645,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     strip.querySelectorAll('.pg-box:not(.is-wide)').forEach(b => {
       const nm = b.querySelector(':scope > .pg-face > .pg-nm');
       const cn = b.querySelector(':scope > .pg-face > .pg-cnt');
-      if (nm && nm.scrollWidth) b.style.setProperty('--pk-need', Math.ceil(nm.scrollWidth + (parseFloat(getComputedStyle(nm).marginInlineEnd) || 0) + 16 + 8 + 32 + 4 + (cn ? cn.offsetWidth + 8 : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)) + 'px');
+      if (nm && nm.scrollWidth) b.style.setProperty('--pk-need', Math.ceil(nm.scrollWidth + (parseFloat(getComputedStyle(nm).marginInlineEnd) || 0) + 16 + 8 + 32 + 4 + (cn ? cn.offsetWidth + PK_CNT_GAP : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)) + 'px');
     });
     /* ومراجعةٌ بعد القياس: اسمٌ ما زال مقصوصًا ومربّعُه دون السقف (‎220‎) — خطٌّ وصل بعد القياس، أو في الوجه ما لم يُحسب —
        يُزاد حدُّه بقدر ما نقص بالضبط. فلا يُرى «مجلـ…» إلّا في اسمٍ أطولَ من السقف */
