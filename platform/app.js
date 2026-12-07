@@ -10783,12 +10783,16 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       + `<button type="button" class="x3-tgb" style="left:${A.m[0].toFixed(1)}px;top:${A.m[1].toFixed(1)}px" aria-expanded="false" aria-label="${lb}" title="${lb}"></button></span>`;
   }
   /* الهلالُ على صندوق دائرته (موضعُها يختلف بين القائمة والرحلة والمستويات) */
+  /* (بلاغُ صاحب الموقع: «لما اقفل مساحات ثانية وتتوسع المساحة … القوس حق الاكمال وتوسيع الكبسولة ما يتحركن معها بل يبقون عالقين ثم … ينتقلون»)
+     كان يُوضع بالبكسل من اليسار بعد الرسم — والمساحةُ تتّسع فتتحرّك الدائرةُ (مثبّتةً من جهة البدء) ويبقى هو. فيأخذ مثبّتَها نفسَه
+     (‎inset-inline-start · top‎ المحسوبين) فيتحرّكان معًا في كلّ إطار بلا قياس */
   const pkTreeRimFit = () => document.querySelectorAll('#cm-body .x3-st > .x3-rimw').forEach(w => {
     const d = w.previousElementSibling; if (!d || !d.classList.contains('x3-dot')) return;
-    w.style.left = d.offsetLeft + 'px'; w.style.top = d.offsetTop + 'px'; w.style.insetInlineStart = 'auto';
-    /* (ودوائرُ المستويات الفرعيّة أصغر — ‎15.5‎ لا ‎18‎: الهلالُ وقوسُه يُصغَّران بقدرها فيبقيان عليها) */
-    const k = (parseFloat(getComputedStyle(d).width) || 18) / 18;
-    w.style.transformOrigin = '0 0'; w.style.transform = Math.abs(k - 1) > .01 ? `scale(${k.toFixed(4)})` : '';
+    const cs = getComputedStyle(d), rtl = cs.direction === 'rtl';
+    w.style.left = w.style.right = ''; w.style.insetInlineStart = cs.insetInlineStart; w.style.top = cs.top;
+    /* (ودوائرُ المستويات الفرعيّة أصغر — ‎15.5‎ لا ‎18‎: الهلالُ وقوسُه يُصغَّران بقدرها من جهة البدء فيبقيان عليها) */
+    const k = (parseFloat(cs.width) || 18) / 18;
+    w.style.transformOrigin = rtl ? '100% 0' : '0 0'; w.style.transform = Math.abs(k - 1) > .01 ? `scale(${k.toFixed(4)})` : '';
   });
   function pkStgFloat(dot) {
     const r = dot.getBoundingClientRect(), en = state.lang === 'en', c = dot.dataset.stg.split(',').map(Number);
