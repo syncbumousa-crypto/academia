@@ -13702,27 +13702,39 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       pkTrayMin(w);
     });
     a = pkPT('fit.trayMin', a);
-    /* ===== صفٌّ يمرّ أفقيًّا لا يعصر مغلقاتِه (بلاغُ صاحب الموقع: فتح كلَّ المجلدات إلّا واحدًا فانحشر ذاك في ‎160px‎ — اسمُه ثلاثةُ
-       أسطرٍ مقصوص، ودائرتُه خارج مربّعه، والصفُّ يمرّ أصلًا) =====
-       الألواحُ المفتوحةُ لا تضيق (‎flex-shrink: 0‎)، والمغلقُ بينها يضيق حتى ‎160px‎ ليتّسع الصفّ — فإن كان الصفُّ لا يسعها ولو ضاق
-       المغلقُ إلى أدناه فعَصْرُه لا يمنع المرور، إنّما يُفسد اسمَه. فيُحسب ذلك بالأرقام (عرضُ الألواح لا يتبع المغلق، فلا يتذبذب الحكم):
-       إن لم تسعها أدنى المغلقات أخذ كلُّ مغلقٍ قدرَ اسمه في سطرٍ (حتى ‎260px‎ كالصفّ العاديّ) ومرّ الصفّ */
-    let fullChg = false;
-    strip.querySelectorAll('.pg-row').forEach(row => {
+    /* ===== فتحُ مجلدٍ لا يغيّر عرضَ إخوته (طلبُ صاحب الموقع: «توسيعه … المنطقي فقط يكون له تأثير انهم يزيدون طول عمودي») =====
+       كانت الألواحُ المفتوحةُ تأخذ قدرَ رؤوسها والمغلقاتُ تقتسم ما بقي — فتضيق الإخوةُ كلّما فُتح مجلد (‎260 → 219‎، وحتى ‎160‎ فتنكسر
+       أسماؤها وتخرج دوائرُها). فالآن في الصفّ الذي فيه مفتوح: كلُّ مربّعٍ — مفتوحًا أو مغلقًا — بالعرض الذي كان له والصفُّ كلُّه مغلق
+       (يُحسب بالأرقام كما يقسمه ‎CSS‎ هناك: نصيبٌ سواء، ومن كان أدناه — قدرُ اسمه حتى ‎260‎ — أخذ أدناه وقُسم الباقي على غيره).
+       فلا يتغيّر في الصفّ إلّا القامة؛ والمفتوحُ لا يضيق عمّا يسع أبناءه (‎pkTrayMin‎) — فإن زاد مرّ الصفّ أفقيًّا ولا يُعصر أحد.
+       (صفُّ الشريط الأعلى وحده: صفوفُ الألواح تقسم عرضَها على قدر الأسماء — ‎flex: 1 1 auto‎) */
+    let wChg = false;
+    const setW = (b, v) => { if (b.style.getPropertyValue('--pk-w') !== v) { wChg = true; if (v) b.style.setProperty('--pk-w', v); else b.style.removeProperty('--pk-w'); } };
+    strip.querySelectorAll(':scope > .pg-row').forEach(row => {
       const kids = [...row.children].filter(b => b.classList.contains('pg-box'));
-      const open = kids.filter(b => b.classList.contains('is-wide')), shut = kids.filter(b => !b.classList.contains('is-wide'));
-      let full = false;
-      if (open.length && shut.length && row.offsetParent) {
-        const cs = getComputedStyle(row), gap = parseFloat(cs.columnGap) || 0;
-        const room = row.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-        const need = b => parseFloat(b.style.getPropertyValue('--pk-need')) || 260;
-        const sum = open.reduce((t, b) => t + Math.max(b.offsetWidth, parseFloat(b.style.minWidth) || 0), 0)
-          + shut.reduce((t, b) => t + Math.min(need(b), 160), 0) + gap * (kids.length - 1);
-        full = sum > room + 1;
+      if (!kids.some(b => b.classList.contains('is-wide')) || !row.offsetParent) { kids.forEach(b => setW(b, '')); return; }
+      const cs = getComputedStyle(row), gap = parseFloat(cs.columnGap) || 0;
+      const room = row.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - gap * (kids.length - 1);
+      const lo = kids.map(b => {
+        const v = parseFloat(b.style.getPropertyValue('--pk-need'));
+        if (v && !b.classList.contains('is-wide')) return Math.min(v, 260);
+        /* (المفتوحُ لا قدرَ محفوظًا له: اسمُه في سطرٍ = مجموعُ أسطره، وما حوله كما يُحسب للمغلق) */
+        const nm = b.querySelector(':scope > .pg-face > .pg-nm'), cn = b.querySelector(':scope > .pg-face > .pg-cnt');
+        if (!nm || !nm.firstChild) return 260;
+        const rg = document.createRange(); rg.selectNodeContents(nm);
+        const tw = [...rg.getClientRects()].reduce((t, r) => t + r.width, 0);
+        return Math.min(260, Math.ceil(tw + 28 + 16 + 8 + 32 + 4 + (cn ? 18 + PK_CNT_GAP : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)));
+      });
+      /* قسمةُ ‎flex: 1 1 0‎ بحدٍّ أدنى: من زاد أدناه عن النصيب ثبت عليه، ويُعاد النصيبُ على الباقين حتى لا يزيد أحد */
+      const w = kids.map(() => 0), free = new Set(kids.map((_, k) => k));
+      for (let left = room, go = true; go && free.size;) {
+        go = false; const share = left / free.size;
+        free.forEach(k => { if (lo[k] > share) { w[k] = lo[k]; left -= lo[k]; free.delete(k); go = true; } });
+        if (!go) free.forEach(k => { w[k] = share; });
       }
-      if (row.classList.contains('pg-row--full') !== full) { row.classList.toggle('pg-row--full', full); fullChg = true; }
+      kids.forEach((b, k) => setW(b, Math.max(0, w[k]).toFixed(1) + 'px'));
     });
-    if (fullChg) pkCntEnd(strip);
+    if (wChg) pkCntEnd(strip);   /* (الدوائرُ قيست قبل العرض الجديد) */
     strip.querySelectorAll('.pg-box.is-wide').forEach(w => {
       /* ‎offsetWidth‎ لا ‎getBoundingClientRect‎: هذا عرضُ التخطيط، وذاك يقيس اللوحَ وهو في منتصف حركته (مصغَّرًا) */
       if (w.offsetParent && w.parentElement.clientWidth < 360) w.classList.add('is-flat');   /* (يُسطَّح في الصفّ الضيّق — اللوحُ نفسُه صار على قدر اسمه) */
