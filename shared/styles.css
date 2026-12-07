@@ -20857,7 +20857,8 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
 .pk-fstrip.pk-lg .pg-face > .pg-nm.pg-nm--wt { text-overflow: clip !important; }
 .pk-fstrip.pk-lg .pg-nm > .pg-w--off { visibility: hidden; }
 .pk-fstrip.pk-lg .pg-face.pg-wfx > .pg-nm > .pg-w--off { visibility: visible; }   /* (وهي تسير تُرى حتى تذوب) */
-.pk-fstrip.pk-lg .pg-nm > .pg-ell::before { content: '\2026'; }
+.pk-fstrip.pk-lg .pg-face > .pg-ell { flex: none; margin-inline-start: -8px; line-height: 1.7; padding-block: 1px; pointer-events: none; }   /* (الوجهُ بفسحة ‎8px‎: «…» لاصقةٌ بحدّ القصّ) */
+.pk-fstrip.pk-lg .pg-face > .pg-ell::before { content: '\2026'; }
 /* (والاسمُ المختصرُ بالكلمة لا يُقصّ وكلماتُه تسير: حافّتُه الجديدةُ قصيرة، فكانت الكلماتُ الذاهبةُ إلى «…» تُبتر عندها — نصفُ كلمةٍ
    مرّةً أخرى. ولا كلمةَ مقطوعةً فيه تُخفى، والذاهبةُ تذوب في طريقها) */
-.pk-fstrip.pk-lg .pg-box > .pg-face.pg-wfx > .pg-nm.pg-nm--wt { clip-path: none; }
+/* (والاسمُ المقصوصُ وكلماتُه تسير: ستارتُه تُحرَّك من ‎pkWordsFly‎) */
