@@ -1793,7 +1793,7 @@
       cxBarNC: n => `${n} ${n === 1 ? 'بطاقة محدَّدة' : n === 2 ? 'بطاقتان محدَّدتان' : (n <= 10 ? 'بطائق محدَّدة' : 'بطاقة محدَّدة')}`,
       cxBarNF: n => `${n} ${n === 1 ? 'مجلد محدَّد' : n === 2 ? 'مجلدان محدَّدان' : (n <= 10 ? 'مجلدات محدَّدة' : 'مجلدًا محدَّدًا')}`,
       cxBarSum: 'ذاكر الملخّص', cxBarDel: 'حذف المحدَّد', cxBarClear: 'إلغاء التحديد',
-      cxBarTest: 'اختبر نفسك', cxBarLink: 'شارك الرابط',
+      cxBarTest: 'اختبر نفسك', cxBarLink: 'شارك الرابط', cxBarNone: 'لم يتم تحديد أسئلة بعد',
       /* ولفظٌ للسلّة حين تخفت في «رحلتي»: الفصلُ مرآةُ موضوعٍ في «المادة» لا يُحذف
          من ههنا — فيُقال ذلك ولا يُترك زرٌّ خافتٌ بلا علّة */
       cxBarDelCh: 'الفصول لا تحذف من هنا',
@@ -2216,7 +2216,7 @@
       cxBarNC: n => `${n} card${n === 1 ? '' : 's'} selected`,
       cxBarNF: n => `${n} folder${n === 1 ? '' : 's'} selected`,
       cxBarSum: 'Study the summary', cxBarDel: 'Delete selection', cxBarClear: 'Clear selection',
-      cxBarTest: 'Test yourself', cxBarLink: 'Share a link',
+      cxBarTest: 'Test yourself', cxBarLink: 'Share a link', cxBarNone: 'No questions selected yet',
       cxBarDelCh: 'Chapters cannot be deleted here',
       pkGoT: 'Select the whole pack — then study or test',
       pkGoV: 'Open the course and start from its first',
@@ -8370,6 +8370,16 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      فالنصّان لا يتطابقان وإن كان الشيءُ واحدًا، فيُعاد البناءُ في كلّ مرّة.
      فتُحفظ البصمةُ في متغيّرٍ عندنا: نصُّنا يُقارن بنصِّنا */
   let cxBarSig = '';
+  /* ===== (طلبُ صاحب الموقع: «بوضع النشر، لما المستخدم يضغط مساحة البنك ويكون لسى ما حدد شي، الازرار هذي تكون موجودة تحت بس 0:0 ومكتوب لم يتم
+     تحديد اسئلة بعد. وتكون باهتة وما يمدي يضغط عليها») — أزرارُ التحديد نفسُها في تذييل البنك المنشور: العدّادان صفران، ومكانَ «إلغاء التحديد»
+     الخبر، والفعلان معطَّلان؛ فإذا حُدِّد شيءٌ كتب ‎cxBarPaint‎ فوقها في الخانة نفسِها، وإذا خلا التحديدُ عادت ===== */
+  const pkBankNoSel = () => `<span class="cx-ftsel is-empty" aria-disabled="true"><span class="cx-ftsel__sep" aria-hidden="true"></span><span class="cx-selbar__body cx-ftsel__body">`
+    + `<span class="cx-selbar__c"><i>${PK_IC.folder}</i><b>0</b></span><span class="cx-selbar__c"><i>${PK_IC.card}</i><b>0</b></span>`
+    + `<span class="cx-selbar__sep"></span><span class="cx-selbar__none">${esc(T().cxBarNone)}</span><span class="cx-selbar__sep"></span>`
+    + `<span class="cx-selbar__acts"><button type="button" class="cx-selbar__b cx-selbar__b--act cx-selbar__b--pri" disabled tabindex="-1">${CX_BAR_IC.test}<em>${esc(T().cxBarTest)}</em></button></span>`
+    + `<span class="cx-selbar__sep"></span><button type="button" class="cx-selbar__b cx-selbar__b--act" disabled tabindex="-1">${CX_BAR_IC.link}<em>${esc(T().cxBarLink)}</em></button></span></span>`;
+  const pkBankNoSelPut = () => document.querySelectorAll('#cm-body .post.pk-act--bank:not(.pk--edit) .cx-acttools').forEach(sl => {
+    if (!sl.querySelector(':scope > .cx-ftsel') && !sl.children.length) sl.insertAdjacentHTML('beforeend', pkBankNoSel()); });
   function cxBarPaint(deck) {
     const bar = $('#cx-selbar');
     if (!bar) return;
@@ -8387,7 +8397,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const slot = cxRoadSel ? null : cxSelRo ? pubSlot() : cmView.mode === 'edit' ? document.querySelector('#cm-body .pk--edit .cx-acttools') : null;
     const inFoot = !!slot;
     const ftOff = () => document.querySelectorAll('#cm-body .cx-ftsel').forEach(x => x.remove());
-    const off = () => { ftOff(); if (!bar.hidden) { bar.hidden = true; bar.innerHTML = ''; cxBarSig = ''; } };
+    const off = () => { ftOff(); pkBankNoSelPut(); if (!bar.hidden) { bar.hidden = true; bar.innerHTML = ''; cxBarSig = ''; } };
     if (!live || !cxSel.size) { off(); return; }
     const d = deck || cxDeck();
     const nc = cxSelLeaves(d).length, nf = cxSelFolders(d);
@@ -8461,6 +8471,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (!slot) return;
       let ft = slot.querySelector(':scope > .cx-ftsel');
       if (!ft) { ft = document.createElement('span'); ft.className = 'cx-ftsel'; slot.appendChild(ft); }
+      if (ft.classList.contains('is-empty')) { ft.classList.remove('is-empty'); ft.removeAttribute('aria-disabled'); ft.dataset.sig = ''; }
       const fh = `<span class="cx-ftsel__sep" aria-hidden="true"></span>` + html.replace('<div class="cx-selbar__body">', '<span class="cx-selbar__body cx-ftsel__body">').replace(/<\/div>\s*$/, '</span>');
       if (ft.dataset.sig !== fh) { ft.dataset.sig = fh; ft.innerHTML = fh; }
       return;
@@ -11197,7 +11208,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       return `<div class="cx-ftr2 chtools cx-srctools">${hd}</div><div class="cx-ftc"></div><div class="cx-ftl2">${pkActMode()}${pkBkZoomHTML(id)}</div>`;
     }
     /* وفي النشر (قراءة): الكتابُ أدواتُه، وما سواه «إخفاء الكل» — لا إضافةَ ولا مقسوم */
-    if (pub && a === 'bank') return '';   /* ولا «إخفاء الكل» في بنك المنشورة (طلبُ صاحب الموقع) */
+    if (pub && a === 'bank') return pkBankNoSel();   /* ولا «إخفاء الكل» في بنك المنشورة (طلبُ صاحب الموقع) — وأزرارُ التحديد باهتةً ما لم يُحدَّد شيء */
     if (pub) return `<button type="button" class="pk-hideall" data-pkhideall>${esc(T().pkHideAll)}</button>`;
     /* ومقسومُ «قائمة · رحلة» يخصّ شجرةَ البنك وحدها: في الخانة مع أدواته، ولا يظهر إلّا والبنكُ نشِط (طلبُ صاحب الموقع) */
     /* والمقسومُ يسارَ «+» (بعده في الترتيب)، ولا يظهر إلّا وفي البنك شيء (طلبُ صاحب الموقع) */

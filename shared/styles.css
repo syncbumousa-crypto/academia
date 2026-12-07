@@ -20961,3 +20961,7 @@ html[data-theme="dark"] #cm-body .pk-bank.is-ro .x3.cx-ro .x3-sub.has-rail::befo
 /* (ومعها: أيقونةُ البنك فوق شجرته — تمرّ الصفوفُ تحتها ولا تغطّيها كما في الملخّص) */
 #cm-body .pk--icx .pk-bank > .pk-blkh { z-index: 4; }
 #cm-body .pk--icx .pk-bank > .pk-blkh .pk-blkh__ic { position: relative; z-index: 4; }
+/* أزرارُ تحديد البنك المنشور قبل أن يُحدَّد شيء (‎pkBankNoSel‎): باهتةٌ لا تُلمس، والخبرُ مكانَ «إلغاء التحديد» */
+#cm-body .cx-ftsel.is-empty { opacity: .42; pointer-events: none; user-select: none; }
+#cm-body .cx-ftsel.is-empty .cx-ftsel__body { animation: none; }
+#cm-body .cx-selbar__none { font-size: 13px; font-weight: 700; color: var(--u-mut, #93a0a4); white-space: nowrap; padding: 0 4px; }
