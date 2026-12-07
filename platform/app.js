@@ -10588,7 +10588,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* أدنى عرض اللوح المفتوح: مجموعُ أدنى أبنائه (‎PK_KID_MIN‎، أو ما اتّسع له أحدُهم لكبسولته) وفُرَجُهم وحشوتُه */
   function pkTrayMin(w) {
     const ks = [...w.querySelectorAll(':scope > .pg-in > .pg-row > .pg-box')]; if (!ks.length) return;
-    const sum = ks.reduce((t, b) => t + Math.max(PK_KID_MIN, b._capGrow === 1 ? parseFloat(b.style.minWidth) || 0 : 0), 0) + 6 * (ks.length - 1) + 12;
+    const sum = ks.reduce((t, b) => t + Math.max(PK_KID_MIN, b._capGrow === 1 ? parseFloat(b.style.minWidth) || 0 : 0), 0) + 6 * (ks.length - 1) + 12 + 2;   /* (+2: كسورُ البكسل لا تُظهر شريطَ تمرير) */
     w._kidMin = 1; w.style.minWidth = 'min(' + Math.ceil(sum) + 'px, 100%)';
   }
   function pkCapGrow(c) {
