@@ -188,6 +188,15 @@ const TOOLS = [
     annotations: { readOnlyHint: true } },
 ];
 const GUIDE_URI = 'academia://guide';
+/* شعارُ المسلخ (مواصفات MCP ‎2025-11-25‎ — ‎Implementation.icons‎): يعرضه من يدعمه من العملاء */
+const MARK = 'https://acdemia.com/assets/icons/mark/';
+const ICONS = [
+  { src: MARK + 'mark-light.svg', mimeType: 'image/svg+xml', sizes: ['any'], theme: 'light' },
+  { src: MARK + 'mark-light-512.png', mimeType: 'image/png', sizes: ['512x512'], theme: 'light' },
+  { src: MARK + 'mark-light-192.png', mimeType: 'image/png', sizes: ['192x192'], theme: 'light' },
+  { src: MARK + 'mark-white.svg', mimeType: 'image/svg+xml', sizes: ['any'], theme: 'dark' },
+  { src: MARK + 'mark-white-512.png', mimeType: 'image/png', sizes: ['512x512'], theme: 'dark' },
+];
 /* قوالبُ جاهزة يختارها المستخدمُ من المساعد (م٧) */
 const PROMPTS = [
   { name: 'chapter_map', title: 'خريطة شابتر', description: 'Build a chapter concept map in the summary space (FIN250 style) with linked questions',
@@ -373,7 +382,7 @@ async function rpc(msg, who) {
   const err = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
   if (method === 'initialize') return ok({ protocolVersion: (params && params.protocolVersion) || PROTO,
     capabilities: { tools: { listChanged: false }, resources: { listChanged: false }, prompts: { listChanged: false }, extensions: { 'io.modelcontextprotocol/ui': {} } },
-    serverInfo: { name: 'almaslakh', title: 'Almaslakh', version: '2.0.0' },
+    serverInfo: { name: 'almaslakh', title: 'Almaslakh', version: '2.0.0', websiteUrl: 'https://acdemia.com/Almaslakh/', icons: ICONS },
     instructions: 'Almaslakh (المسلخ / Academia) is a study site. find_course gives a course code. The summary area of the user\'s contribution can be a programmed space: a small website you build with space_list / space_read / space_commit (git-like commits, full freedom: any HTML/CSS/JS, YouTube, libraries; isolated so it cannot break the site) linked to Academia features through data-ac-* marks. Read the resource academia://guide before building. bank_write writes questions of all four types (choice, two_sided, cloze, occlusion) linked to parts of the page. Everything is a draft until the user publishes. Write in the language of the material (Arabic first by default).' });
   if (method === 'ping') return ok({});
   if (method === 'tools/list') return ok({ tools: TOOLS });
