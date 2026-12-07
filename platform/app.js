@@ -14541,28 +14541,51 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      على المُركِّب، فيبقى ناعمًا ولو تباطأ الرسم. ويُحفظ آخرُ موضعٍ نسبةً إلى المساهمة باسمها، فإن أُعيد بناءُ الرسمة بدأت الجديدةُ منه */
   const pkEsLast = new Map();
   const pkEsKey = e => { const p = e.closest('.post'), k = p && p.querySelector('[data-pkid]'); return k ? k.dataset.pkid + '|' + (e.className.match(/pk-es--\w+/) || [''])[0] : null; };
-  const pkEsAt = e => {   /* (وسطُ الرسمة كما تُرى، ووسطُها في التخطيط بلا انتقالها) نسبةً إلى المساهمة */
-    const a = e.firstElementChild, p = e.closest('.post'); if (!a || !p) return null;
-    const r = a.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (!r.width) return null;
-    const m = new DOMMatrixReadOnly(getComputedStyle(a).transform === 'none' ? undefined : getComputedStyle(a).transform);
-    const vx = r.left + r.width / 2 - pr.left, vy = r.top + r.height / 2 - pr.top;
-    return { vx, vy, lx: vx - m.m41, ly: vy - m.m42 };
-  };
-  const pkEsRO = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(en => {
-    const e = en.target, k = pkEsKey(e); if (!k || !e.isConnected) return;
-    const at = pkEsAt(e); if (!at) return;
-    const prev = pkEsLast.get(k);
-    pkEsLast.set(k, { x: at.lx, y: at.ly });
-    if (!prev || bkReduce()) return;
-    /* ما كان يُرى: موضعُها السابقُ في التخطيط وانتقالُها الجاري — فتبدأ منه (والمبنيّةُ للتوّ من موضع سابقتها) */
-    const dx = prev.x - at.lx + (at.vx - at.lx), dy = prev.y - at.ly + (at.vy - at.ly); if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
-    /* (والانتقالُ الجديد لا يُطبَّق إلّا في الإطار التالي: فيُوضع موضعُ البداية في الإطار نفسِه نمطًا ثابتًا، ويُرفع حين يجري الانتقال) */
+  /* وسطُ الرسمة في التخطيط (لا تُحرَّك هي بل أبناؤها) نسبةً إلى المساهمة — فلا يغيّره التمرير */
+  const pkEsAt = e => { const p = e.closest('.post'); if (!p) return null; const r = e.getBoundingClientRect(), pr = p.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2 - pr.left, y: r.top + r.height / 2 - pr.top } : null; };
+  /* حركاتُ المساحات الجارية في قسمة المساهمة (عروضُها تنتقل بـ‎WAAPI‎) */
+  const pkEsAnims = e => { const sp = e.closest('.pk-split'); return sp ? sp.getAnimations({ subtree: true }).filter(a => { try { const t = a.effect && a.effect.getComputedTiming(); return a.playState !== 'finished' && t && isFinite(t.endTime) && a.effect.target && (a.effect.target === sp || a.effect.target.parentElement === sp); } catch (x) { return false; } }) : []; };
+  const pkEsGlide = (e, dx, dy, dur, ez) => {
     const t = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
     [...e.children].forEach(ch => {
       (ch._esA || { cancel() {} }).cancel(); ch.style.transform = t;
-      ch._esA = ch.animate([{ transform: t }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+      ch._esA = ch.animate([{ transform: t }, { transform: 'none' }], { duration: dur, easing: ez });
       requestAnimationFrame(() => { if (ch.style.transform === t) ch.style.removeProperty('transform'); });
     });
+  };
+  /* تُرصد الرسمةُ حين يتغيّر حجمُها. فإن كانت مساحاتُ القسمة تتحرّك: يُقاس موضعُها الأخير (الحركاتُ تُقدَّم إلى آخرها لحظةً
+     ثمّ تُردّ — قبل أيّ طلاء)، فتنطلق إليه من حيث كانت بانتقالٍ واحدٍ على المُركِّب (‎transform‎) بزمن الحركة الباقي؛ وفي كلّ إطارٍ
+     يُعوَّض ما يزيحه التخطيطُ الجاري عن الأخير (‎translate‎ — خاصّيّةٌ مستقلّة) فيلغيه — فلا تتبع العرضَ المتغيّر ولا قفزاتِه بل خطًّا
+     واحدًا ناعمًا. وبلا حركةٍ (أُعيد بناؤها فقط) تنطلق من موضع سابقتها */
+  const pkEsRO = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(en => {
+    const e = en.target, k = pkEsKey(e); if (!k || !e.isConnected || e._esRun) return;
+    const at = pkEsAt(e); if (!at) return;
+    /* ما كان يُرى في الإطار السابق: موضعُها حينها وانتقالُها الجاري (والمبنيّةُ للتوّ: موضعُ سابقتها) */
+    const ch0 = e.firstElementChild, tf = ch0 ? getComputedStyle(ch0).transform : 'none', m = tf && tf !== 'none' ? new DOMMatrixReadOnly(tf) : { m41: 0, m42: 0 };
+    const prev = pkEsLast.get(k), cur = e._esSeen ? (e._esAt && { x: e._esAt.x + m.m41, y: e._esAt.y + m.m42 }) : prev;
+    e._esSeen = 1;
+    const settle = () => { const a2 = pkEsAt(e); if (a2) { e._esAt = a2; pkEsLast.set(k, a2); } };
+    if (!cur || bkReduce()) { settle(); return; }
+    const an = pkEsAnims(e);
+    if (!an.length) {
+      settle(); const dx = cur.x - at.x, dy = cur.y - at.y;
+      if (Math.abs(dx) >= .5 || Math.abs(dy) >= .5) pkEsGlide(e, dx, dy, 340, 'cubic-bezier(.22, 1, .36, 1)');
+      return;
+    }
+    const ct = an.map(a => a.currentTime), end = Math.max(...an.map(a => a.effect.getComputedTiming().endTime));
+    let fin = null; try { an.forEach(a => { a.currentTime = a.effect.getComputedTiming().endTime - .01; }); fin = pkEsAt(e); } finally { an.forEach((a, i) => { a.currentTime = ct[i]; }); }
+    if (!fin) { settle(); return; }
+    const left = Math.max(120, end - Math.min(...ct.map(x => x || 0)));
+    e._esRun = 1;
+    const comp = () => { const now = pkEsAt(e); if (!now) return; const cx = fin.x - now.x, cy = fin.y - now.y; [...e.children].forEach(ch => { ch.style.translate = `${cx.toFixed(1)}px ${cy.toFixed(1)}px`; }); };
+    comp();
+    pkEsGlide(e, cur.x - fin.x, cur.y - fin.y, left, 'cubic-bezier(.2, .8, .2, 1)');
+    const loop = () => {
+      if (!e.isConnected) return;
+      if (pkEsAnims(e).length) { comp(); requestAnimationFrame(loop); return; }
+      [...e.children].forEach(ch => ch.style.removeProperty('translate')); e._esRun = 0; settle();
+    };
+    requestAnimationFrame(loop);
   })) : null;
   function pkEsWatch() { if (pkEsRO) document.querySelectorAll('#cm-body .pk-es').forEach(e => { if (!e._esObs) { e._esObs = 1; pkEsRO.observe(e); } }); }
   const PK_UP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
