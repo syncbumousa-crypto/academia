@@ -29,7 +29,13 @@ The summary area of a contribution can be a **programmed space**: a small websit
 - The page fills the summary area (width changes when the user opens/closes the sources and bank areas — make it responsive). It scrolls inside itself.
 - The reader sees everything at a glance. Do not hide content behind "click to start" buttons.
 - Dark mode: <html data-theme="dark"> is set for you; style [data-theme="dark"] too. Language: Arabic first (dir="rtl"), English terms in small type where useful.
-- Fonts: "IBM Plex Sans Arabic" is a good default (load it from Google Fonts).
+- Fonts: "IBM Plex Sans Arabic" is a good default (load it from Google Fonts with &display=swap).
+
+## Speed (the page must stay light — readers open it next to the book and the bank)
+- Pan/zoom boards: use <ac-canvas>. If you must write your own: move one layer with transform (will-change: transform), batch input in requestAnimationFrame, never change background-size/background-position or layout on every wheel/pointer event, and on resize keep the reader's view — do not refit/reset.
+- No backdrop-filter; keep box-shadow and gradients modest on repeated elements (dozens of shadowed boxes repaint on every move).
+- Load at most one web font (with &display=swap); no large libraries unless the page truly needs them; images as files (space_upload_link), not huge data: URLs inside the HTML.
+- Do not run timers or animations that never stop.
 
 ## Ready-made components (academia-ui.js — loaded automatically)
 - <ac-formula> — symbols colored with their Arabic meaning under each:  <ac-formula>CY = {C|الكوبون السنوي|green} / {B0|سعر السند اليوم|gold} × 100</ac-formula>  — {symbol|meaning|color}; colors: blue green red gold purple ink; a/b fractions with (( a )/( b )); x^n powers.
@@ -39,6 +45,7 @@ The summary area of a contribution can be a **programmed space**: a small websit
 - <ac-youtube id="VIDEO_ID" start="90"></ac-youtube> — thumbnail first, player when near.
 - <ac-q key="bond.cy"></ac-q> — question-count badge that opens those bank questions.
 - <ac-page src="book" page="45">ص 45</ac-page> — opens the sources area at that page.
+- <ac-canvas width="3600"> … </ac-canvas> — a board the reader drags and zooms (wheel, trackpad pinch, touch, double-click the background to fit, Academia's footer zoom). Put a wide layout (maps, chapter boards) inside it; width is the sheet width in px. Use it instead of writing your own pan/zoom: it stays smooth with many boxes and keeps the reader's place when the area is resized.
 
 ## Bridge to Academia (no code needed — just marks)
 - (Folders: use space_folders, not marks.) data-ac-folder on a section only groups its data-ac-item parts for completion counting.

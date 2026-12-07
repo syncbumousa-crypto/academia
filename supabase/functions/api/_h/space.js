@@ -231,6 +231,12 @@ export function check(files, bankKeys) {
     for (const m of s.matchAll(/data-ac-page="([^"]*)"/g)) if (!/^[\w\-]+:\d+$/.test(m[1])) warn.push(`${p}: data-ac-page="${m[1]}" should look like "book:45" (source key : page).`);
     if (bankKeys) for (const m of s.matchAll(/data-ac-q="([^"]*)"/g)) if (!bankKeys.has(m[1])) warn.push(`${p}: data-ac-q="${m[1]}" has no questions in the bank yet (bank_write with links:["${m[1]}"]).`);
     for (const m of s.matchAll(/(?:src|href)="([^"#?:]+\.(?:css|js|png|jpe?g|svg|webp|gif|html?))"/gi)) { const r = normPath(m[1]); if (!/^(\/\/)/.test(m[1]) && !(r in files) && !Object.keys(files).some(f => f.endsWith('/' + r))) warn.push(`${p}: "${m[1]}" is not a file in this space.`); }
+    /* الخفّة (قيس على صفحة لوحٍ حقيقيّة: السحبُ كان يعيد رسمَ الصفحة كلّها مع كلّ حدث عجلة) */
+    if (/addEventListener\(\s*['"]wheel['"]/.test(s) && !/<ac-canvas/i.test(s)) warn.push(`${p}: your own wheel pan/zoom — prefer <ac-canvas width="…"> (smooth with many boxes, keeps the reader's place on resize). If you keep yours: move one layer with transform + will-change, batch in requestAnimationFrame, never change background-size/position per event, do not refit on resize.`);
+    if (/backgroundSize|background-size['"]?\s*\]?\s*=|style\.backgroundPosition/.test(s)) warn.push(`${p}: changing background-size/position from script repaints the whole page each time — draw the grid on a <canvas> or use <ac-canvas>.`);
+    if (/backdrop-filter/.test(s)) warn.push(`${p}: backdrop-filter is expensive inside a moving page — use a plain semi-opaque background.`);
+    { const n = (s.match(/box-shadow\s*:/g) || []).length + (s.match(/gradient\(/g) || []).length; if (n > 40) warn.push(`${p}: ${n} shadows/gradients — keep them for a few key boxes; plain borders are much lighter when the page moves.`); }
+    if (s.length > 300000) warn.push(`${p}: ${Math.round(s.length / 1024)}KB in one page — split chapters into pages (ch1.html, ch2.html …) and put big scripts/images in their own files.`);
     for (const m of s.matchAll(/youtube\.com\/(?:watch\?v=|embed\/)([\w-]{6,})/g)) if (!/youtube-nocookie\.com\/embed/.test(m[0])) { warn.push(`${p}: prefer https://www.youtube-nocookie.com/embed/${m[1]} for YouTube embeds.`); break; }
   }
   return warn;
