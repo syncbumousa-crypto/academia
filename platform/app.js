@@ -7554,13 +7554,20 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }
 
   /* نقطة إعادة الرسم الوحيدة: القسم النشط في نافذة واحدة أسفل الشريط الواحد */
+  /* موضعُ تمرير صفوف الشريط يبقى بعد إعادة البناء: يُحفظ لكلّ صفٍّ بمفتاحه (المساهمة + المجلدُ الذي هو جوفُه، أو الأعلى) ويُردّ قبل أيّ قياس */
+  const pkRowKey = row => { const st = row.closest('.pk-fstrip'), bx = row.parentElement && row.parentElement.closest('.pg-box'), f = bx && bx.querySelector(':scope > .pg-face'); return st ? st.dataset.pkid + '|' + (f ? f.dataset.pkf : '') : ''; };
+  const pkRowScrollKeep = () => { const m = new Map(); document.querySelectorAll('#cm-body .pk-fstrip .pg-row').forEach(r => { if (r.scrollLeft) m.set(pkRowKey(r), r.scrollLeft); }); return m; };
+  let pkRowSlLast = null;   /* (وما يُضبط في المهمّة نفسها بعد الرسم (‎pkFit‎) يردّه كذلك: عرضُ الصفّ تغيّر فربّما قُصر التمرير) */
+  const pkRowScrollPut = m => { if (m && m.size) document.querySelectorAll('#cm-body .pk-fstrip .pg-row').forEach(r => { const v = m.get(pkRowKey(r)); if (v != null && r.scrollLeft !== v) r.scrollLeft = v; }); };
   function renderCmSection() {
     /* (‎window.__pkProf = []‎ في الطرفيّة: تُسجَّل مدّةُ كلّ خطوةٍ من خطوات الرسم — لتتبّع القفزات) */
     const P = window.__pkProf, t = (k, f) => { if (!P) return f(); const a = performance.now(); try { return f(); } finally { P.push([k, Math.round(performance.now() - a)]); } };
     let stPre = null; try { stPre = t('stPre', pkStripPre); } catch (e) {}
     let capPre = null; try { capPre = t('capPre', pkCapPre); } catch (e) {}
-    let rimPre = null; try { rimPre = t('rimPre', pkRimPre); } catch (e) {}   /* (الكبسولاتُ المفتوحةُ تبقى مفتوحةً بعد أيّ رسم — طلبُ صاحب الموقع) */
+    let rimPre = null; try { rimPre = t('rimPre', pkRimPre); } catch (e) {}
+    let rowSl = null; try { rowSl = pkRowScrollKeep(); pkRowSlLast = rowSl; setTimeout(() => { if (pkRowSlLast === rowSl) pkRowSlLast = null; }, 0); } catch (e) {}   /* (الكبسولاتُ المفتوحةُ تبقى مفتوحةً بعد أيّ رسم — طلبُ صاحب الموقع) */
     try { return t('render0', renderCmSection0); } finally {
+      try { pkRowScrollPut(rowSl); } catch (e) {}
       [['far', cmFarWatch], ['splFit', pkSplFitAll], ['srcH', pkSrcHFit], ['hlAfter', hlAfterRender], ['prefetch', bk2Prefetch], ['lightNew', pkLightNew],
         ['stripAnim', () => pkStripAnim(stPre)], ['capPost', () => pkCapPost(capPre)], ['capKeep', pkCapKeepNow], ['rimAll', () => pkRimAll(rimPre)], ['esWatch', pkEsWatch]]
         .forEach(([k, f]) => { try { t(k, f); } catch (e) {} });
@@ -13825,14 +13832,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     });
     a = pkPT('fit.flat', a); pkTwPlace(strip); a = pkPT('fit.twPlace', a);
     if (pkTrunc(strip)) pkCntEnd(strip);   /* (الاسمُ قصُر إلى آخر كلمةٍ تامّة: تُوضع دائرتُه بعده) */
-    strip.querySelectorAll('.pg-row').forEach(row => {
-      if (!row.offsetParent || row.scrollWidth <= row.clientWidth + 1) return;
-      const t = row.querySelector(':scope > .pg-box.is-wide') || row.querySelector(':scope > .pg-box.is-sel');
-      if (!t || (t.getAnimations && t.getAnimations().length)) return;   /* في منتصف حركته يُقاس مزاحًا */
-      const rr = row.getBoundingClientRect(), br = t.getBoundingClientRect(), pad = 10;
-      if (br.left < rr.left + pad) row.scrollLeft -= rr.left + pad - br.left;
-      else if (br.right > rr.right - pad) row.scrollLeft += br.right - (rr.right - pad);
-    });
+    try { pkRowScrollPut(pkRowSlLast); } catch (e) {}
+    /* (طلبُ صاحب الموقع: «لما اكون باقصى اليسار … واضغط مجلد بعيد باليمين مو ظاهر كامل، الـbar يتحرك عشان يظهره — ما ابي هالشي») كان
+       الصفُّ يُمرَّر بعد كلّ ضبطٍ حتى يُرى المفتوحُ أو المختارُ كاملًا. فلا يُمرَّر الآن: يبقى حيث تركه صاحبُه (‎pkRowScrollKeep‎) */
   }
   /* عجلةُ الفأرة فوق صفٍّ يفيض: تمرّره أفقيًّا (نزولُ العجلة يمضي إلى آخره — يسارًا). وإن بلغ طرفَه
      تُركت العجلةُ للصفحة */
