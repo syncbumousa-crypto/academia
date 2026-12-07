@@ -20874,3 +20874,6 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
    على حافّته، واللافتةُ تُفسح له تحتها في الحالين */
 #cm-body .pk--pc > .post-yt > .post-ytmain > .pc-ban { margin-bottom: 14px; }
 #cm-body .pk--pc > .post-yt > .post-ytmain > .post-react { position: absolute; top: var(--rk-y, 136px); inset-inline-start: var(--rk-x, 0px); width: fit-content; margin: 0; z-index: 2; }
+/* (طلبُ صاحب الموقع: «المسافة تحت بين الزر بالتذييل والمساهمة اللي تحت قللها شوي») كان الإعجابُ سطرًا تحت التذييل فأُبقيت له حشوةٌ وهامش؛
+   فلمّا صار تحت الغلاف بقي الفراغُ وحده (‎8 + 6‎ تحت «إخفاء الكل» ثمّ هامشُ المساهمة التالية) — فيُطوى منه ‎12px‎ */
+#cm-body .pk--framepub { padding-bottom: 2px; margin-bottom: 0; }
