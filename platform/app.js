@@ -13696,7 +13696,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const pkTruncOff = root => {
     root.querySelectorAll('.pg-face:not(.pg-wfx) > .pg-nm.pg-nm--wt').forEach(nm => {   /* (والاسمُ الذي تسير كلماتُه يبقى كما هو حتى تصل) */
       nm.classList.remove('pg-nm--wt'); nm.style.removeProperty('max-width');
-      nm.querySelectorAll(':scope > .pg-ell').forEach(e => e.remove());
+      nm.querySelectorAll(':scope > .pg-ell, :scope > .pg-wpart').forEach(e => e.remove());
       nm.querySelectorAll(':scope > .pg-w--off').forEach(w => w.classList.remove('pg-w--off'));
     });
   };
@@ -13714,15 +13714,31 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       ws.forEach((w, i) => { const r = w.getBoundingClientRect(); if (rtl ? r.left >= edge + ell * k0 : r.right <= edge - ell * k0) k = i; });
       if (k < 0 || k === ws.length - 1) return null;
       const r = ws[k].getBoundingClientRect(), used = (rtl ? start - r.left : r.right - start) / k0;
-      return [nm, ws, k, Math.ceil(used + ell + 1 + (parseFloat(rtl ? cs.paddingRight : cs.paddingLeft) || 0) * 0)];
+      return [nm, ws, k, Math.ceil(used + ell + 1), rtl, k0, start, (rtl ? start - edge : edge - start) / k0];
     });
     let n = 0;
     plan.forEach(p => {
-      if (!p) return; const [nm, ws, k, wd] = p; n++;
-      nm.classList.add('pg-nm--wt'); nm.style.maxWidth = wd + 'px';
+      if (!p) return; const [nm, ws, k, wd0, rtl, k0, start, avail] = p; n++;
+      nm.classList.add('pg-nm--wt');
       for (let i = k + 1; i < ws.length; i++) ws[i].classList.add('pg-w--off');
       const e = document.createElement('span'); e.className = 'pg-ell'; e.setAttribute('aria-hidden', 'true');
-      ws[k].after(e);
+      /* ===== وما بقي من السطر بعد آخر كلمةٍ تامّة يأخذه أوّلُ ما يسعه من الكلمة التالية ثمّ «…» (طلبُ صاحب الموقع: «ليه يستقر على
+         المعلو ثم يصير المـ … ابي تخليه احسن واكثر ذكاء») =====
+         يُختصر الاسمُ هنا مرّةً واحدة — بقدر ما يسعه بالضبط — فما يُرى في آخر الحركة هو ما يبقى: لا «والمعلو» ثمّ «والم…».
+         والجزءُ حرفان فأكثر، ويبقى من الكلمة حرفان فأكثر؛ وإلّا فالكلمةُ كلُّها خلف «…» */
+      const far = el => { const r = el.getBoundingClientRect(); return (rtl ? start - r.left : r.right - start) / k0; };
+      const ch = Array.from(ws[k + 1].textContent || '');
+      let ok = 0;
+      if (ch.length >= 4) {
+        const part = document.createElement('span'); part.className = 'pg-wpart'; part.setAttribute('aria-hidden', 'true');
+        ws[k + 1].before(part); part.after(e);
+        const fits = m => { part.textContent = ch.slice(0, m).join(''); return far(e) <= avail - .5; };
+        let lo = 2, hi = ch.length - 2;
+        if (fits(lo)) { ok = lo; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (fits(mid)) { ok = lo = mid; } else hi = mid - 1; } part.textContent = ch.slice(0, ok).join(''); }
+        if (!ok) { part.remove(); e.remove(); }
+      }
+      if (!ok) ws[k].after(e);
+      nm.style.maxWidth = Math.ceil(ok ? far(e) + 1 : wd0) + 'px';
     });
     return n;
   }
@@ -13862,7 +13878,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const nm = f.querySelector(':scope > .pg-nm'), nb = nm && nm.getBoundingClientRect();
       const tw = b.querySelector(':scope > .pg-tw'), fi = f.querySelector(':scope > .pk-fi');
       wm.set(f.dataset.pkf, { w: [...f.querySelectorAll(':scope > .pg-nm > .pg-w')].map(w => pkWRel(w, br, rtl, nb)), r: cnt && cnt.offsetParent ? pkWRel(cnt, br, rtl) : null,
-        el: (() => { const e = nm && nm.querySelector(':scope > .pg-ell'); if (e) { const r = e.getBoundingClientRect(); return { x: (rtl ? r.left : r.right) - br.left, y: nb.top - br.top }; }
+        el: (() => { const e = nm && nm.querySelector(':scope > .pg-ell'); if (e) { const r = e.getBoundingClientRect(), pt = nm.querySelector(':scope > .pg-wpart'); return { x: (rtl ? r.left : r.right) - br.left, y: nb.top - br.top, t: pt ? pt.textContent : '' }; }
           return nm && nm.firstChild && getComputedStyle(nm).whiteSpace === 'nowrap' && nm.scrollWidth > nm.clientWidth + 1 ? { x: (rtl ? nb.left : nb.right) - br.left, y: nb.top - br.top } : null; })(),   /* (أين «…» قبل الرسم) */
         tw: tw && tw.offsetParent ? pkWRel(tw, br, rtl) : null, fi: fi && fi.getBoundingClientRect().width ? pkWRel(fi, br, rtl) : null,   /* (‎svg‎: لا ‎offsetParent‎ له) */ cl: cnt && cnt.offsetParent ? cnt.cloneNode(true) : null });
     });
@@ -13992,7 +14008,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const nmEl = f.querySelector(':scope > .pg-nm');
     if (old.el && !pkReduce()) {
       const cs = getComputedStyle(nmEl), g = document.createElement('span');
-      g.className = 'pg-ellg'; g.textContent = '\u2026'; g.setAttribute('aria-hidden', 'true');
+      g.className = 'pg-ellg'; g.textContent = (old.el.t || '') + '\u2026';   /* (ومعها ما كان قبلها من الكلمة المقطوعة) */ g.setAttribute('aria-hidden', 'true');
       Object.assign(g.style, { top: (old.el.y - f.offsetTop) + 'px', left: (old.el.x - f.offsetLeft) + 'px', lineHeight: cs.lineHeight, paddingTop: cs.paddingTop });
       if (!rtl) g.style.translate = '-100% 0';
       f.appendChild(g);
@@ -14058,6 +14074,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* الخافيةُ تذوب حالًا، والظاهرةُ بعد أن تصل آخرُ كلمةٍ سائرة (بتأخّرها) */
     const arrive = runs.reduce((t, a) => Math.max(t, (a.effect.getTiming().delay || 0) + D), 0);
     /* و«…» الجديدةُ تظهر في موضعها حين تكاد تصل الكلماتُ — والذاهبةُ إليها قد ذابت قبل أن تبلغ سطرها */
+    nmEl.querySelectorAll(':scope > .pg-wpart').forEach(pe => runs.push(pe.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: Math.max(0, Math.max(arrive, D) - 150), easing: 'ease-out', fill: 'backwards' })));
     { const ne = nmEl.querySelector(':scope > .pg-ell'); if (ne) runs.push(ne.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: Math.max(0, Math.max(arrive, D) - 150), easing: 'ease-out', fill: 'backwards' })); }
     const fa = fades.map(([w, a, z]) => w.animate(a ? [{ opacity: 1 }, { opacity: 0 }] : z ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0 }, { opacity: 0 }],
       { duration: a ? D * .5 : z ? 180 : arrive, delay: a || !z ? 0 : Math.max(0, arrive - 120), easing: 'ease-out', fill: 'both' }));
