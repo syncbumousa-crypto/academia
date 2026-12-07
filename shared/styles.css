@@ -20951,3 +20951,7 @@ html[data-theme="dark"] #cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.
   top: calc(var(--jr-t) - 1px); height: calc(var(--jr-h) + 2px); }
 html[data-theme="dark"] #cm-body .pk-bank.is-ro .x3.cx-ro .x3-sub.has-rail::before { border-color: #444c4f; }
 #cm-body .pk-bank.is-ro .x3.cx-ro .x3-sub.has-rail > .x3-st:is(:first-of-type, :last-of-type) > .x3-hd::before { content: none; }
+/* (بلاغُ صاحب الموقع: «لا يزال فيه طبقه مغطية عالنص خلف الزر») فجوةُ الأيقونة تنزل إلى ‎27px‎ (قامتُها ‎18‎ وفُسحتُها ‎9‎) واسمُ الصفّ الأوّل
+   يبدأ عند ‎18‎ — فإذا مُرِّرت الشجرةُ أفقيًّا دخل أعلاه في عمود الفجوة فقُصّ نصفُه كأنّ طبقةً تغطّيه. فيبدأ الصفُّ الأوّلُ تحت الفجوة (‎18 → 29‎):
+   لا يدخلها شيءٌ من صفٍّ إلّا كاملًا وهو يُمرَّر عموديًّا (كما تمرّ المجلداتُ تحت أيقونة الملخّص) */
+#cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr) { padding-top: 29px; }
