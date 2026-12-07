@@ -15774,6 +15774,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        حين تدخل أوّلُ منطقةٍ أو تخرج آخرُها، والمربّعُ المرقّطُ في وعاء الوسط نفسِه فيتحرّك معه ===== */
     /* المساهمةُ الفارغة تُفتح أوّلَ مرّةٍ بمساحاتها الثلاث — ثمّ يُترك لصاحبها ما يفتح ويغلق */
     const wrap = pkSplitOn(id) || pkBankOn(id) || (lab && PK_SPLIT_VIEWS.includes(v));   /* والضيّقةُ كذلك: قامةُ الوسط لا تتبدّل */
+    /* (ROADMAP-MCP2) مساحةٌ مبرمَجة: صفحتُها مكانَ العرض المنظَّم */
+    if (lab) { const sv = spAltView(id, ed, wrap, v, pack); if (sv != null) return sv; }
     /* والكتابُ يُمهَّد في وقت الفراغ (محرّكُه ‎three.js‎) إن كان للفصل ملفّ — فلا يدفع أوّلُ دخولٍ ثمنَ تحميله أثناء الحركة */
     if (lab && (cxMax || cxMaxPub) && chPdfMeta(cmCode, cmTabSel) && bk2Ok()) (window.requestIdleCallback || setTimeout)(() => { bk2Lib().catch(() => {}); });
     /* وقوسُ طرق العرض لا يظهر والملخّصُ بلا مفهوم — حتى تُضغط «إضافة مفهوم» (طلبُ صاحب الموقع) */
@@ -17835,7 +17837,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
                ولا تُعار ‎cx-ro‎: تلك تحمل مع الهندسة **حكمَ التحديد** (‎cxSelSync‎ تبحث
                عن ‎.x3.cx-ro‎ لتعرف شجرةَ النشر)، فلو لبستها الشروحُ لَالتبست الشجرتان
                في آلةٍ لا تخصّ الهندسة. فوسمٌ ثالثٌ يحمل الهندسةَ وحدَها -->
-          ${big && pkVwOf(p.id) !== 'folder' ? pkAltView(p.id, deck, false, p.data, isMine(p))
+          ${big && pkVwOf(p.id) !== 'folder' ? ((pkPostUid[p.id] = p.uid || actingAs()), (spPub[p.id] = p.data), pkAltView(p.id, deck, false, p.data, isMine(p)))
             : open ? (kind === 'c' && pkLab()
               ? ((p.data.qb || []).length
                 ? `<div class="x3 cx-ro${cxRoJr ? '' : ' cx-nojr'}${cxRoDot ? '' : ' cx-nodot'}">${x3Tree(p.data.qb, V.fold, 0, kind)}</div>`
@@ -28882,7 +28884,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
           ${pcEd ? pcBan(p, p.data.deck || [], !edRow && !!one, true) : ''}
           ${icx && !(pcEd && edRow) ? pkIcRow(p.id, !one) : ''}
           ${fr && !edRow ? cxHdLine() : ''}
-          ${vwAlt ? pkAltView(p.id, p.data.deck || [], true) : ''}
+          ${vwAlt ? ((pkPostUid[p.id] = actingAs()), pkAltView(p.id, p.data.deck || [], true)) : ''}
           ${pkBankOn(p.id) ? '' : '<div id="cm-cards"></div>'}
           ${fr && !edRow ? cxFtLine() : ''}
           ${cxFoot(d, p.id)}
@@ -49061,9 +49063,305 @@ void main() {
   renderTerms();
   bootAddCard();
   bootExamLink();
+  /* =====================================================================
+     المساحةُ المبرمَجة (ROADMAP-MCP2 م١ · م٢)
+     ---------------------------------------------------------------------
+     مساحةُ الملخّص صفحةٌ (مشروعُ ملفّات) يبرمجها Claude أو ChatGPT بإيداعات.
+     تُعرض في إطارٍ واحدٍ يملأ المساحة، من **المشغّل** على نطاقٍ منفصل (github.io)
+     — فلا ترى acdemia.com ولا تُسقطه. والإطارُ نفسُه مقيَّدٌ هنا بلا
+     ‎allow-top-navigation‎ ولا ‎allow-modals‎. وكلُّ ما تطلبه من الموقع يمرّ بـ«الجسر»
+     أدناه: مفحوصًا، محدودَ العدد، ولا يعطي إلّا ما يخصّ هذا القارئَ وهذه المساحة.
+     ===================================================================== */
+  var SP_RUNNER = 'https://syncbumousa-crypto.github.io/acdemia-space/run.html';
+  var SP_ORIGIN = 'https://syncbumousa-crypto.github.io';
+  var SP_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-pointer-lock allow-downloads allow-presentation';
+  var SP_ALLOW = 'fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; camera; microphone; geolocation';
+  var SP = new Map();          /* ‏‎uid|code‎ ⇐ {mode, head, pub, mine, files, commit, folders, items, cur, ver} */
+  var SP_FR = new Map();       /* الإطارُ الحيّ ⇐ {key, id, hb, t0, n, nt, page} */
+  var pkPostUid = {};          /* رقمُ المساهمة ⇐ صاحبُها (يُملأ عند رسمها) */
+  var spURL = (p, q) => postsURL('').replace(/posts$/, 'space/' + p) + (q ? '?' + new URLSearchParams(q) : '');
+  var spKey = id => { const u = pkPostUid[id] || actingAs(); return u && typeof cmCode !== 'undefined' && cmCode ? u + '|' + cmCode : ''; };
+  var spOf = id => SP.get(spKey(id)) || null;
+  async function spMeta(key, force) {
+    let s = SP.get(key);
+    if (s && !force && (s.loading || Date.now() - s.at < 15000)) return s;
+    if (!s) { s = { mode: 'org', at: 0 }; SP.set(key, s); }
+    s.loading = true;
+    try {
+      const [uid, code] = key.split('|');
+      const r = await apiFetch(spURL('meta', { code, uid }));
+      if (r.ok) { const j = await r.json(); Object.assign(s, { mode: j.mode || 'org', head: j.head || null, pub: j.pub || null, mine: !!j.mine }); }
+    } catch (e) {} finally { s.loading = false; s.at = Date.now(); }
+    return s;
+  }
+  async function spBundle(key, s) {
+    const want = s.mine ? s.head : s.pub; if (!want) return null;
+    if (s.commit === want && s.files) return s.files;
+    const [uid, code] = key.split('|');
+    const r = await apiFetch(spURL('bundle', { code, uid, v: s.mine ? 'draft' : 'pub' }));
+    if (!r.ok) return null;
+    const j = await r.json(); s.files = j.files || {}; s.commit = j.commit; s.ver = (s.ver || 0) + 1;
+    return s.files;
+  }
+  /* ===== تقدّمُ القارئ في المساحة (عنده هو) ===== */
+  var spProg = key => { const P = state.spProg || (state.spProg = {}); return P[key] || (P[key] = { done: [] }); };
+  function spFolderStat(s, key, fk) {
+    const items = (s.items && s.items[fk]) || [], done = new Set(spProg(key).done);
+    const n = items.length, d = items.filter(x => done.has(x.key)).length, min = items.reduce((a, x) => a + (+x.min || 0), 0);
+    return { n, d, min };
+  }
+  /* ===== الرسم: شريطُ المجلدات المعلنة + الإطار ===== */
+  function spStripHTML(id, key, s, ed) {
+    const fs = s.folders || [];
+    const ring = (d, n) => { const r = 7, C = 2 * Math.PI * r, f = n ? d / n : 0;
+      return `<svg class="pk-sp__ring" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="${r}" class="bg"/><circle cx="9" cy="9" r="${r}" class="fg" style="stroke-dasharray:${(C * f).toFixed(1)} ${C.toFixed(1)}"/></svg>`; };
+    const en = state.lang === 'en';
+    const caps = fs.map(f => { const st = spFolderStat(s, key, f.key);
+      return `<button type="button" class="pk-sp__f${s.cur === f.key ? ' is-on' : ''}" data-spf="${esc(f.key)}" data-spk="${esc(key)}">${ring(st.d, st.n)}<span class="pk-sp__fn">${esc(f.title || f.key)}</span>`
+        + (st.n ? `<span class="pk-sp__fm">${st.d}/${st.n}${st.min ? ' · ' + st.min + (en ? 'm' : 'د') : ''}</span>` : '') + `</button>`; }).join('');
+    const tools = ed && s.mine ? `<span class="pk-sp__tools">`
+      + (s.head && s.head !== s.pub ? `<button type="button" class="pk-sp__t" data-spact="publish" data-spk="${esc(key)}">${en ? 'Publish space' : 'انشر المساحة'}</button>` : s.pub ? `<span class="pk-sp__ok">${en ? 'Published' : 'منشورة'}</span>` : '')
+      + `<button type="button" class="pk-sp__t" data-spact="log" data-spk="${esc(key)}">${en ? 'History' : 'السجلّ'}</button></span>` : '';
+    return `<div class="pk-sp__strip" data-spk="${esc(key)}" data-pkid="${esc(id)}">${caps || `<span class="pk-sp__none">${en ? 'Programmed space' : 'مساحةٌ مبرمَجة'}</span>`}${tools}</div>`;
+  }
+  function spViewHTML(id, key, s, ed) {
+    return `<div class="kt-view pk-space" data-pkid="${esc(id)}" data-spk="${esc(key)}">${spStripHTML(id, key, s, ed)}`
+      + `<div class="pk-sp__box"><div class="pk-sp__mount" data-spk="${esc(key)}" data-pkid="${esc(id)}"></div>`
+      + `<div class="pk-sp__stop" hidden><span>${state.lang === 'en' ? 'This space stopped responding' : 'توقّفت هذه المساحة عن الاستجابة'}</span>`
+      + `<button type="button" data-spact="reload" data-spk="${esc(key)}">${state.lang === 'en' ? 'Reload' : 'أعد التحميل'}</button></div></div></div>`;
+  }
+  /* يُنادى من ‎pkAltView‎: مساحةٌ مبرمَجةٌ لها نسخة ⇐ تُرسم بدل العرض المنظَّم */
+  function spAltView(id, ed, wrap, v, pack) {
+    if (typeof cmCode === 'undefined' || !cmCode || isGuest() || !SRV_ON()) return null;
+    const key = spKey(id); if (!key) return null;
+    const s = SP.get(key);
+    if (!s || Date.now() - s.at > 15000) spMeta(key).then(n => { if (n.mode === 'prog' && (n.mine ? n.head : n.pub) && !document.querySelector(`#cm-body .pk-space[data-spk="${CSS.escape(key)}"]`)) renderCmSection(); });
+    if (!s || s.mode !== 'prog' || !(s.mine && ed ? s.head : s.pub)) return null;
+    queueMicrotask(spMountAll);
+    const midH = !pkMidOff[id] ? pkBlkH('mid', id, (s.folders || []).length) : '';
+    return midH + pkSplitWrap(id, v, ed, spViewHTML(id, key, s, ed), pack);
+  }
+  /* الإطارُ يُصنع بعد الرسم (لا في نصّ HTML): فيُسجَّل قبل أن يتكلّم */
+  function spMountAll() {
+    document.querySelectorAll('#cm-body .pk-sp__mount[data-spk]').forEach(m => {
+      if (m.querySelector('iframe')) return;
+      const key = m.dataset.spk, f = document.createElement('iframe');
+      f.className = 'pk-sp__frame'; f.setAttribute('sandbox', SP_SANDBOX); f.setAttribute('allow', SP_ALLOW);
+      f.setAttribute('title', state.lang === 'en' ? 'Summary space' : 'مساحة الملخّص'); f.setAttribute('loading', 'eager');
+      f.src = SP_RUNNER + '?v=' + (window.AC_VER || 1);
+      m.appendChild(f);
+      SP_FR.set(f, { key, id: m.dataset.pkid, hb: 0, t0: Date.now(), n: 0, nt: 0, bad: 0 });
+      spWatch();
+    });
+  }
+  var spFrameOf = src => { for (const [f, r] of SP_FR) { if (!f.isConnected) { SP_FR.delete(f); continue; } if (f.contentWindow === src) return [f, r]; } return [null, null]; };
+  var spSend = (f, m) => { try { f.contentWindow.postMessage(m, SP_ORIGIN); } catch (e) {} };
+  var spEv = (key, n, d) => { for (const [f, r] of SP_FR) if (r.key === key && f.isConnected) spSend(f, { t: 'ac:ev', n, d }); };
+  async function spLoad(f, r) {
+    const s = SP.get(r.key); if (!s) return;
+    const files = await spBundle(r.key, s); if (!files || !f.isConnected) return;
+    r.ver = s.ver;
+    spSend(f, { t: 'ac:load', entry: r.page && files[r.page] != null ? r.page : 'index.html', files,
+      ctx: { theme: pkDark() ? 'dark' : 'light', lang: state.lang || 'ar', title: state.lang === 'en' ? 'Summary space' : 'مساحة الملخّص' } });
+  }
+  /* ===== الحارس: نبضُ المشغّل كلَّ ثانيتين؛ انقطاعُه ⇐ الإطارُ يُزال ولافتةٌ مكانه ===== */
+  var spWatchT = 0;
+  function spWatch() {
+    if (spWatchT) return;
+    spWatchT = setInterval(() => {
+      let live = 0;
+      for (const [f, r] of SP_FR) {
+        if (!f.isConnected) { SP_FR.delete(f); continue; }
+        live++;
+        const last = r.hb || r.t0, lim = r.hb ? 7000 : 20000;
+        if (Date.now() - last > lim) spStop(f, r);
+      }
+      if (!live) { clearInterval(spWatchT); spWatchT = 0; }
+    }, 2000);
+  }
+  function spStop(f, r) {
+    const box = f.closest('.pk-sp__box'); SP_FR.delete(f); f.remove();
+    const st = box && box.querySelector('.pk-sp__stop'); if (st) st.hidden = false;
+  }
+  /* ===== الجسر ===== */
+  var spQb = id => { if (typeof cmCode === 'undefined') return []; const own = (pkPostUid[id] || actingAs()) === actingAs(); try { return own ? ((cardDataRaw(cmCode) || {}).qb || []) : ((spPub[id] || {}).qb || []); } catch (e) { return []; } };
+  var spPub = {};   /* رقمُ المساهمة المنشورة ⇐ بياناتُها (للبنك عند القارئ) */
+  var spQbFlat = id => { const out = []; const w = a => (a || []).forEach(n => { if (n.t === 'f') w(n.ch); else out.push(n); }); w(spQb(id)); return out; };
+  var SPK = s => String(s == null ? '' : s).slice(0, 120);
+  async function spCall(f, r, d) {
+    const s = SP.get(r.key) || {}, id = r.id, a = d.a;
+    const res = (ok, data, err) => spSend(f, { t: 'ac:res', id: d.id, ok, data, err });
+    switch (d.m) {
+      case 'folders.set': {
+        s.folders = (Array.isArray(a) ? a : []).slice(0, 60).map(x => ({ key: SPK(x && x.key), title: String((x && x.title) || '').slice(0, 80) })).filter(x => x.key);
+        if (!s.cur && s.folders[0]) s.cur = s.folders[0].key;
+        spPaintStrip(r.key); return res(true, true);
+      }
+      case 'folders.current': return res(true, s.cur || null);
+      case 'progress.items': {
+        const fk = SPK(a && a.folder); s.items = s.items || {};
+        s.items[fk] = (Array.isArray(a && a.items) ? a.items : []).slice(0, 500).map(x => ({ key: SPK(x && x.key), min: Math.max(0, Math.min(600, +(x && x.min) || 0)) })).filter(x => x.key);
+        spPaintStrip(r.key); return res(true, true);
+      }
+      case 'progress.done': {
+        const k = SPK(a && a.key); if (!k) return res(false, null, 'key');
+        const P = spProg(r.key), set = new Set(P.done); a.v ? set.add(k) : set.delete(k); P.done = [...set].slice(0, 2000); save();
+        spPaintStrip(r.key); spEv(r.key, 'progress', { done: P.done }); return res(true, true);
+      }
+      case 'progress.get': return res(true, { done: spProg(r.key).done });
+      case 'store.get': { const S = (state.spStore || {})[r.key] || {}; return res(true, S[SPK(a)] === undefined ? null : S[SPK(a)]); }
+      case 'store.set': {
+        const St = state.spStore || (state.spStore = {}), S = St[r.key] || (St[r.key] = {});
+        let v = a && a.v; try { if (JSON.stringify(v).length > 16000) return res(false, null, 'too big'); } catch (e) { return res(false, null, 'bad value'); }
+        S[SPK(a && a.k)] = v; if (JSON.stringify(S).length > 64000) { delete S[SPK(a && a.k)]; return res(false, null, 'store full'); }
+        save(); return res(true, true);
+      }
+      case 'bank.count': {
+        const keys = (Array.isArray(a) ? a : []).slice(0, 300).map(SPK), qs = spQbFlat(id), out = {};
+        keys.forEach(k => { out[k] = qs.filter(q => (q.lk || []).includes(k) || q.ak === k).length; });
+        return res(true, out);
+      }
+      case 'bank.open': case 'bank.quiz': {
+        const keys = (Array.isArray(a) ? a : [a]).slice(0, 50).map(SPK), qs = spQbFlat(id).filter(q => keys.some(k => (q.lk || []).includes(k) || q.ak === k));
+        if (!pkBank[id]) { pkBank[id] = true; renderCmSection(); }
+        requestAnimationFrame(() => setTimeout(() => {
+          const bank = document.querySelector(`#cm-body .pk-bank[data-pkid="${CSS.escape(id)}"]`) || document.querySelector('#cm-body .pk-bank');
+          const els = qs.map(q => bank && bank.querySelector(`[data-id="${CSS.escape(q.id)}"]`)).filter(Boolean);
+          if (els[0]) els[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+          els.forEach(el => { el.classList.add('pk-sp-flash'); setTimeout(() => el.classList.remove('pk-sp-flash'), 1800); });
+        }, 120));
+        return res(true, qs.length);
+      }
+      case 'source.list': {
+        const L = typeof pkSrcList === 'function' ? pkSrcList(id) : [];
+        return res(true, L.map((sid, i) => { const m = pkSrcMeta(sid) || {}; return { key: i ? 'book' + (i + 1) : 'book', name: m.name || m.title || '', pages: m.pages || 0 }; }));
+      }
+      case 'source.open': {
+        const L = typeof pkSrcList === 'function' ? pkSrcList(id) : [], k = String((a && a.src) || 'book');
+        const i = k === 'book' ? 0 : /^book\d+$/.test(k) ? (+k.slice(4) - 1) : L.indexOf(k), sid = L[Math.max(0, i)];
+        if (!sid) return res(false, null, 'no source');
+        const pg = Math.max(1, +(a && a.page) || 1);
+        const was = !!pkSplit[id]; pkSplit[id] = true;
+        if (pkSrcCurOf(id) !== sid) pkSrcGo(id, sid); else if (!was) renderCmSection();
+        requestAnimationFrame(() => pkLnkGo(sid, pg));
+        return res(true, true);
+      }
+      case 'timer.start': case 'timer.stop': {
+        const Tm = state.spTime || (state.spTime = {}), t = Tm[r.key] || (Tm[r.key] = { s: 0, on: 0 });
+        if (d.m === 'timer.start') { if (!t.on) t.on = Date.now(); } else if (t.on) { t.s += Math.min(4 * 3600, (Date.now() - t.on) / 1000 | 0); t.on = 0; save(); }
+        return res(true, Math.round(t.s / 60));
+      }
+      default: return res(false, null, 'unknown: ' + String(d.m).slice(0, 40));
+    }
+  }
+  function spPaintStrip(key) {
+    document.querySelectorAll(`#cm-body .pk-sp__strip[data-spk="${CSS.escape(key)}"]`).forEach(el => {
+      const s = SP.get(key); if (!s) return;
+      const w = document.createElement('div'); w.innerHTML = spStripHTML(el.dataset.pkid, key, s, !!el.closest('.pk--edit'));
+      el.replaceWith(w.firstElementChild);
+    });
+  }
+  window.addEventListener('message', e => {
+    if (e.origin !== SP_ORIGIN) return;
+    const [f, r] = spFrameOf(e.source); if (!f) return;
+    const d = e.data; if (!d || typeof d !== 'object' || typeof d.t !== 'string') return;
+    /* حدُّ المعدّل هنا (لا في المشغّل: الصفحةُ تشارك المشغّلَ أصلَه فقد تعبث به) */
+    const now = Date.now(); if (now - r.nt > 1000) { r.nt = now; r.n = 0; }
+    if (++r.n > 80) { if (++r.bad > 5) spStop(f, r); return; }
+    if (d.t === 'ac:hb') { r.hb = now; return; }
+    if (d.t === 'ac:runner') { r.hb = now; spLoad(f, r); return; }
+    if (d.t === 'ac:page') { r.page = String(d.page || '').slice(0, 200); return; }
+    if (d.t === 'ac:call' && typeof d.m === 'string' && typeof d.id === 'string') { spCall(f, r, d).catch(() => {}); return; }
+  });
+  /* الوضعُ الداكن يتبع الموقع */
+  new MutationObserver(() => { for (const [f, r] of SP_FR) if (f.isConnected) spSend(f, { t: 'ac:ev', n: 'theme', d: pkDark() ? 'dark' : 'light' }); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  /* أزرارُ الشريط */
+  document.addEventListener('click', async e => {
+    const fb = e.target.closest && e.target.closest('#cm-body .pk-sp__f[data-spf]');
+    if (fb) { const key = fb.dataset.spk, s = SP.get(key); if (s) { s.cur = fb.dataset.spf; spPaintStrip(key); spEv(key, 'folder', s.cur); } return; }
+    const b = e.target.closest && e.target.closest('#cm-body [data-spact]'); if (!b) return;
+    e.preventDefault();
+    const key = b.dataset.spk, s = SP.get(key), [, code] = key.split('|'), act = b.dataset.spact;
+    if (act === 'reload') { const box = b.closest('.pk-sp__box'); box.querySelector('.pk-sp__stop').hidden = true; spMountAll(); return; }
+    if (act === 'publish') { const r = await apiFetch(spURL('publish'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) }).catch(() => null);
+      if (r && r.ok) { const j = await r.json(); if (j.pub) { s.pub = j.pub; toast(state.lang === 'en' ? 'Space published' : 'نُشرت المساحة'); spPaintStrip(key); } } return; }
+    if (act === 'log') spLogOpen(b, key);
+    if (act === 'revert' || act === 'restore') {
+      const r = await apiFetch(spURL(act), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, commit: b.dataset.c }) }).catch(() => null);
+      const j = r && r.ok ? await r.json() : null;
+      if (j && j.ok) { document.getElementById('pk-sp-log')?.remove(); await spMeta(key, true); spRefresh(key); toast(state.lang === 'en' ? 'Done' : 'تمّ'); }
+    }
+    if (act === 'org') { await apiFetch(spURL('mode'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, mode: 'org' }) }).catch(() => {}); s.mode = 'org'; document.getElementById('pk-sp-log')?.remove(); renderCmSection(); }
+  });
+  /* السجلّ: الإيداعاتُ برسائلها وكاتبها، و«تراجع» و«ارجع لهذه» */
+  async function spLogOpen(btn, key) {
+    document.getElementById('pk-sp-log')?.remove();
+    const [, code] = key.split('|'), en = state.lang === 'en';
+    const r = await apiFetch(spURL('log', { code, n: 40 })).catch(() => null); if (!r || !r.ok) return;
+    const j = await r.json(), when = t => new Date(t * 1000).toLocaleString(en ? 'en' : 'ar', { dateStyle: 'short', timeStyle: 'short' });
+    const box = document.createElement('div'); box.id = 'pk-sp-log'; box.className = 'pk-sp__log';
+    box.innerHTML = `<div class="pk-sp__lh"><b>${en ? 'Space history' : 'سجلّ المساحة'}</b><button type="button" data-spact="org" data-spk="${esc(key)}">${en ? 'Back to organized view' : 'ارجع للعرض المنظَّم'}</button></div>`
+      + (j.commits || []).map((c, i) => `<div class="pk-sp__lc"><div><b>${esc(c.msg || '—')}</b><small>${esc(c.author || '')} · ${when(c.ts)}${i === 0 ? (en ? ' · current' : ' · الحاليّة') : ''}</small></div>`
+        + `<span><button type="button" data-spact="revert" data-spk="${esc(key)}" data-c="${esc(c.id)}">${en ? 'Undo' : 'تراجع'}</button>`
+        + (i ? `<button type="button" data-spact="restore" data-spk="${esc(key)}" data-c="${esc(c.id)}">${en ? 'Go back here' : 'ارجع لهذه'}</button>` : '') + `</span></div>`).join('');
+    document.body.appendChild(box);
+    const R = btn.getBoundingClientRect(); box.style.top = Math.min(innerHeight - 40, R.bottom + 6) + 'px'; box.style.insetInlineEnd = Math.max(8, innerWidth - R.right) + 'px';
+    setTimeout(() => document.addEventListener('pointerdown', function off(ev) { if (!box.contains(ev.target)) { box.remove(); document.removeEventListener('pointerdown', off, true); } }, true));
+  }
+  /* نسخةٌ جديدة ⇐ تُرسل للإطار الحيّ (لا إعادةُ رسمٍ للموقع) */
+  async function spRefresh(key) {
+    const s = SP.get(key); if (!s) return;
+    if (s.mode !== 'prog') { renderCmSection(); return; }
+    let any = false;
+    for (const [f, r] of SP_FR) if (r.key === key && f.isConnected) { any = true; s.commit = null; await spLoad(f, r); }
+    if (!any) renderCmSection();
+    spPaintStrip(key);
+  }
+  /* ===== الحيّ: صاحبُ المساحة يرى إيداعاتِ المساعد خلال ثوانٍ ===== */
+  setInterval(async () => {
+    if (document.visibilityState !== 'visible') return;
+    const keys = new Set([...SP_FR.values()].map(r => r.key));
+    /* والمساحةُ المنظَّمةُ المفتوحةُ لصاحبها تُسأل أيضًا: أوّلُ إيداعٍ يحوّلها */
+    if (typeof cmCode !== 'undefined' && cmCode && !isGuest() && SRV_ON() && document.querySelector('#cm-body .pk--edit')) keys.add(actingAs() + '|' + cmCode);
+    for (const key of keys) {
+      const s = SP.get(key); if (!s) continue;
+      const head0 = s.head, mode0 = s.mode;
+      await spMeta(key, true);
+      if (s.mine && (s.head !== head0 || s.mode !== mode0)) spRefresh(key);
+    }
+    if (keys.size) { mcpLast = 0; mcpInboxPull(); }
+  }, 4000);
   /* ===== ما كتبه المساعدُ الذكيُّ (Claude · ChatGPT) يُدمج في مساهماتي (ROADMAP-MCP) =====
      الموصّلُ لا يكتب في المساهمة (المتصفّحُ يدفع نسختَه فوقها) بل في صندوق وارد. فيُسحب هنا: تُجذب المادّةُ أوّلًا
      (فلا تُنشأ مساهمةٌ ثانيةٌ فوق ما على الخادم)، ثمّ يُلحق المجلدُ بالملخّص أو البنك موسومًا بمن كتبه، ثمّ يُعلَّم مدموجًا */
+  /* (ROADMAP-MCP2) أسئلةُ البنك بالأنواع الأربعة، بالمفاتيح: المفتاحُ الموجودُ يُحدَّث، والجديدُ يُضاف إلى مجلده، والمحذوفُ يُزال */
+  function spBankMerge(d, it) {
+    const qb = d.qb || (d.qb = []), all = [];
+    const walk = (a, par) => a.forEach((n, i) => { if (n.t === 'f') walk(n.ch || (n.ch = []), n); else all.push({ n, a, par }); });
+    walk(qb, null);
+    const li = o => '<ul>' + o.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+    const cloze = t => { let k = 0; return esc(String(t || '')).replace(/\{\{([^}]+?)\}\}/g, (m, x) => { k++; const [ans, hint] = x.split('::'); return `{{c${k}::${ans}${hint ? '::' + hint : ''}}}`; }); };
+    const shape = x => {
+      const base = { ak: x.key, lk: Array.isArray(x.lk) ? x.lk : [], ai: it.by || 'AI' };
+      if (x.ex) base.ex = String(x.ex);
+      if (x.type === 'choice') return Object.assign(base, { t: 'q', ctype: 'basic', f: esc(x.q || ''), ok: x.ok | 0, b: li(x.o || []) });
+      if (x.type === 'two_sided') return Object.assign(base, { t: 'c', ctype: 'basic', f: esc(x.q || ''), b: esc(x.b || '') });
+      if (x.type === 'cloze') return Object.assign(base, { t: 'c', ctype: 'cloze', f: cloze(x.t), b: '' });
+      if (x.type === 'occlusion') return Object.assign(base, { t: 'c', ctype: 'io', b: '',
+        f: `<img src="${esc(x.img)}">` + (x.bx || []).map((r, i) => `{{c${i + 1}::image-occlusion:rect:left=${(+r.l).toFixed(3)}:top=${(+r.t).toFixed(3)}:width=${(+r.w).toFixed(3)}:height=${(+r.h).toFixed(3)}}}<br>`).join('') });
+      return null;
+    };
+    (it.del || []).forEach(k => all.filter(e => e.n.ak === k).forEach(e => { const i = e.a.indexOf(e.n); if (i >= 0) e.a.splice(i, 1); }));
+    let fold = qb.find(n => n.t === 'f' && n.name === String(it.folder || '').slice(0, 160));
+    (it.items || []).forEach(x => {
+      const nn = shape(x); if (!nn) return;
+      const ex = all.find(e => e.n.ak === x.key && e.a.includes(e.n));
+      if (ex) { Object.keys(ex.n).forEach(k => { if (!['id', 'lang', 'ci'].includes(k)) delete ex.n[k]; }); Object.assign(ex.n, nn); return; }
+      if (!fold) { fold = { id: newId(), t: 'f', name: String(it.folder || '').slice(0, 160), ci: 0, open: true, ai: it.by || 'AI', ch: [] }; qb.push(fold); }
+      fold.ch.push(Object.assign({ id: newId() }, nn));
+    });
+  }
   let mcpPulling = false, mcpLast = 0;
   async function mcpInboxPull() {
     if (mcpPulling || isGuest() || !SRV_ON() || Date.now() - mcpLast < 60000) return;
@@ -49079,6 +49377,7 @@ void main() {
         if (!it.code || !Array.isArray(it.items)) continue;
         if (!codes.has(it.code)) { codes.add(it.code); try { await srvPull(it.code, true); } catch (e) {} }
         const d = cardDataRaw(it.code);
+        if (it.kind === 'qb2') { spBankMerge(d, it); done.push(it.id); continue; }
         const ch = it.kind === 'qb'
           ? it.items.map(x => Object.assign({ id: newId(), t: 'q', ctype: 'basic', f: String(x.q || ''), ok: x.ok | 0, b: li(x.o || []) }, x.ex ? { ex: String(x.ex) } : {}))
           : it.items.map(x => ({ id: newId(), t: 'c', ctype: 'basic', f: String(x.f || ''), b: String(x.b || '') }));   /* (نصٌّ كبطائق البذرة: يُهرَّب عند العرض) */
@@ -49088,6 +49387,7 @@ void main() {
       }
       if (!done.length) return;
       save();
+      for (const [f] of SP_FR) if (f.isConnected) spSend(f, { t: 'ac:ev', n: 'bank', d: null });   /* شاراتُ الأسئلة تُعاد */
       await apiFetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ done }) });
       toast(state.lang === 'en' ? `Your assistant added ${done.length} draft folder(s) to your contributions` : `أضاف مساعدك ${done.length} من المجلدات كمسودة في مساهماتك`);
       if (typeof cmCode !== 'undefined' && codes.has(cmCode) && typeof renderCmSection === 'function') renderCmSection();

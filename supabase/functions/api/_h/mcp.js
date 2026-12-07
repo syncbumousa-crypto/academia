@@ -20,8 +20,12 @@
    والموقعُ يدمجه حين يُفتح — مسوّدةً يراجعها صاحبُها ثمّ ينشر. */
 import { db } from '../_db.js';
 import { oops } from '../_err.js';
+import * as SP from './space.js';
+import { GUIDE } from './mcp_guide.js';
+import { PREVIEW_HTML, PREVIEW_META } from './mcp_preview.js';
 
 const SITE = 'https://syncbumousa-crypto.github.io/academia/Almaslakh/';
+const SITE_ROOT = 'https://acdemia.com/platform/';
 const CONNECT = SITE + 'connect.html';
 const ACCESS_TTL = 24 * 3600, REFRESH_TTL = 90 * 24 * 3600, CODE_TTL = 600;
 const PROTO = '2025-06-18';
@@ -114,7 +118,92 @@ const TOOLS = [
         explanation: { type: 'string' } }, required: ['question', 'options', 'answer'] } } },
       required: ['code', 'folder', 'questions'] },
     annotations: { readOnlyHint: false, destructiveHint: false } },
+  /* ===== ROADMAP-MCP2: المساحةُ المبرمَجة — مشروعُ ملفّاتٍ بإيداعاتٍ كـGitHub ===== */
+  { name: 'space_list', title: 'List the summary space files',
+    description: "List the files of the user's programmed summary space in a course (a small website: index.html, css, js, assets), its mode (prog = programmed page, org = the old organized cards view), the current head commit and the last commits. Call this first; pass head as parent to space_commit. Read the resource academia://guide once per conversation before building.",
+    inputSchema: { type: 'object', properties: { code: { type: 'string', description: 'Course code, e.g. "FIN 250"' } }, required: ['code'] },
+    annotations: { readOnlyHint: true } },
+  { name: 'space_read', title: 'Read a space file',
+    description: 'Read one file of the summary space (at head, or at an older commit). Text comes back as is; long files can be read by line range.',
+    inputSchema: { type: 'object', properties: { code: { type: 'string' }, path: { type: 'string', description: 'e.g. "index.html"' },
+      commit: { type: 'string', description: 'Optional older commit id' }, from_line: { type: 'integer', minimum: 1 }, to_line: { type: 'integer', minimum: 1 } }, required: ['code', 'path'] },
+    annotations: { readOnlyHint: true } },
+  { name: 'space_commit', title: 'Commit changes to the summary space',
+    description: "Change the summary space in ONE atomic commit, like a git commit: write files, edit parts of files, delete or move files. The space is a full web page shown inside the summary area of Academia (isolated on its own site): any HTML/CSS/JS, any library or website, YouTube embeds, etc. Link it to Academia with data-ac-* marks and window.academia (see academia://guide). parent must be the current head from space_list (null for the first commit); a stale parent is rejected so you never overwrite newer work. The change shows live on Academia within seconds (draft until the user publishes). Switches the summary area to the programmed mode. Returns warnings from an automatic check — fix them with another commit.",
+    inputSchema: { type: 'object', properties: {
+      code: { type: 'string' }, parent: { type: ['string', 'null'], description: 'Current head commit id, or null for the first commit' },
+      message: { type: 'string', description: 'What changed and why, like a git commit message' },
+      changes: { type: 'array', minItems: 1, maxItems: 200, items: { type: 'object', properties: {
+        path: { type: 'string' }, content: { type: 'string', description: 'Whole new text of the file' },
+        b64: { type: 'string', description: 'Base64 bytes for images, fonts, audio, video' },
+        edits: { type: 'array', items: { type: 'object', properties: { old: { type: 'string' }, new: { type: 'string' } }, required: ['old', 'new'] }, description: 'Replace exact unique text spans' },
+        delete: { type: 'boolean' }, move_to: { type: 'string' } }, required: ['path'] } } },
+      required: ['code', 'parent', 'message', 'changes'] },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false } },
+  { name: 'space_log', title: 'Space history',
+    description: 'The commits of the summary space, newest first: id, parent, message, author, time, size.',
+    inputSchema: { type: 'object', properties: { code: { type: 'string' }, n: { type: 'integer', minimum: 1, maximum: 200 } }, required: ['code'] },
+    annotations: { readOnlyHint: true } },
+  { name: 'space_diff', title: 'Compare two versions',
+    description: 'Which files differ between two commits (from → to; to defaults to head). Give path to get both versions of that file.',
+    inputSchema: { type: 'object', properties: { code: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, path: { type: 'string' } }, required: ['code', 'from'] },
+    annotations: { readOnlyHint: true } },
+  { name: 'space_revert', title: 'Undo a commit',
+    description: 'Make a new commit that undoes what one earlier commit changed (other later changes stay).',
+    inputSchema: { type: 'object', properties: { code: { type: 'string' }, commit: { type: 'string' } }, required: ['code', 'commit'] },
+    annotations: { readOnlyHint: false, destructiveHint: true } },
+  { name: 'space_restore', title: 'Go back to a version',
+    description: 'Make a new commit that brings the whole space back to how it was at one commit.',
+    inputSchema: { type: 'object', properties: { code: { type: 'string' }, commit: { type: 'string' } }, required: ['code', 'commit'] },
+    annotations: { readOnlyHint: false, destructiveHint: true } },
+  { name: 'space_mode', title: 'Switch the summary area mode',
+    description: 'prog: the summary area shows the programmed page. org: back to the organized cards view (files and history are kept).',
+    inputSchema: { type: 'object', properties: { code: { type: 'string' }, mode: { type: 'string', enum: ['prog', 'org'] } }, required: ['code', 'mode'] },
+    annotations: { readOnlyHint: false, destructiveHint: false } },
+  { name: 'space_check', title: 'Check the space',
+    description: 'Run the automatic check on the current space: missing files, broken data-ac-* marks, data-ac-q keys without questions, things that do not work inside the isolated frame.',
+    inputSchema: { type: 'object', properties: { code: { type: 'string' } }, required: ['code'] },
+    annotations: { readOnlyHint: true } },
+  { name: 'space_preview', title: 'Preview the space',
+    description: 'Show the current space live inside the chat (interactive) so you and the user can see it before opening Academia. Academia features (source pages, bank, progress) are simulated in the preview.',
+    inputSchema: { type: 'object', properties: { code: { type: 'string' }, page: { type: 'string', description: 'Default index.html' } }, required: ['code'] },
+    annotations: { readOnlyHint: true }, _meta: { ui: { resourceUri: 'ui://academia/space-preview' } } },
+  { name: 'bank_write', title: 'Write questions to the question bank',
+    description: "Add or update a folder of questions in the user's question bank, with any of the four Academia types: choice (multiple choice, 2-6 options), two_sided (front/back), cloze (text with {{answer}} or {{answer::hint}} blanks; each blank is a question), occlusion (an image URL plus rectangles to hide, as fractions 0-1 of the image). Give each question a stable key: writing the same key again updates it. links ties a question to parts of the summary page (the keys used in data-ac-item / data-ac-q), so the page shows the count and opens them. Applied as a draft the next time Academia is open (within seconds when it is).",
+    inputSchema: { type: 'object', properties: { code: { type: 'string' }, folder: { type: 'string' },
+      questions: { type: 'array', minItems: 1, maxItems: 300, items: { type: 'object', properties: {
+        key: { type: 'string' }, type: { type: 'string', enum: ['choice', 'two_sided', 'cloze', 'occlusion'] },
+        question: { type: 'string', description: 'choice: the question · two_sided: the front' },
+        options: { type: 'array', items: { type: 'string' } }, answer: { type: 'integer', minimum: 0, description: 'choice: 0-based index of the correct option' },
+        back: { type: 'string', description: 'two_sided: the back' }, text: { type: 'string', description: 'cloze: text with {{blanks}}' },
+        image: { type: 'string', description: 'occlusion: https image URL' },
+        boxes: { type: 'array', items: { type: 'object', properties: { left: { type: 'number' }, top: { type: 'number' }, width: { type: 'number' }, height: { type: 'number' } }, required: ['left', 'top', 'width', 'height'] } },
+        explanation: { type: 'string' }, links: { type: 'array', items: { type: 'string' } } }, required: ['key', 'type'] } },
+      delete_keys: { type: 'array', items: { type: 'string' }, description: 'Keys of questions to remove' } },
+      required: ['code', 'folder', 'questions'] },
+    annotations: { readOnlyHint: false, destructiveHint: true } },
+  { name: 'bank_read', title: 'Read the question bank',
+    description: "The user's question bank in a course: folders and questions with their type, key and links.",
+    inputSchema: { type: 'object', properties: { code: { type: 'string' } }, required: ['code'] },
+    annotations: { readOnlyHint: true } },
 ];
+const GUIDE_URI = 'academia://guide';
+/* قوالبُ جاهزة يختارها المستخدمُ من المساعد (م٧) */
+const PROMPTS = [
+  { name: 'chapter_map', title: 'خريطة شابتر', description: 'Build a chapter concept map in the summary space (FIN250 style) with linked questions',
+    arguments: [{ name: 'course', description: 'Course code', required: true }, { name: 'chapter', description: 'Chapter name or number', required: true }],
+    text: a => `Read academia://guide. In course ${a.course}, build (or extend) the summary space with a chapter map for "${a.chapter}": a root box, branches for the main topics, and children for each formula/idea. Use <ac-formula> with every symbol colored and its Arabic meaning under it, numbering like 1.1, 2.4, data-ac-folder for the chapter, data-ac-item with minutes for each part, and data-ac-q badges. Then write 2-4 questions per part with bank_write (mix the four types) linked to those keys. Commit in small steps, fix warnings, then space_preview.` },
+  { name: 'interactive_explainer', title: 'شرح تفاعلي', description: 'Add an interactive explainer (calculator, simulation, chart) for a concept',
+    arguments: [{ name: 'course', required: true }, { name: 'topic', required: true }],
+    text: a => `Read academia://guide. In course ${a.course}, add an interactive explainer for "${a.topic}" to the summary space (a new page or a section): controls the reader can move, a live result, and a short Arabic explanation. Link it with data-ac-item, then preview.` },
+  { name: 'video_summary', title: 'فيديو + ملخّص', description: 'Embed a YouTube video with a timestamped summary',
+    arguments: [{ name: 'course', required: true }, { name: 'video', description: 'YouTube URL', required: true }],
+    text: a => `Read academia://guide. In course ${a.course}, add <ac-youtube> for ${a.video} to the summary space with a timestamped Arabic summary beside it (each point a data-ac-item), and 5 questions with bank_write linked to those points.` },
+  { name: 'chapter_quiz', title: 'اختبار شابتر', description: 'Write a full chapter quiz in the bank with all question types, linked to the page',
+    arguments: [{ name: 'course', required: true }, { name: 'chapter', required: true }],
+    text: a => `In course ${a.course}, read the summary space (space_list/space_read) for "${a.chapter}" and write 20 questions with bank_write: choice, two_sided, cloze and occlusion, each linked to the data-ac-item keys it tests.` },
+];
+const PREVIEW_URI = 'ui://academia/space-preview';
 
 const T = s => String(s == null ? '' : s);
 async function clientName(cid) { const c = await db.prepare('SELECT name FROM mcp_clients WHERE id = ?').bind(cid).first(); return c ? c.name : ''; }
@@ -175,7 +264,107 @@ async function callTool(name, a, who) {
     return { ok: true, course: c.code, folder, added: items.length,
       note: `Saved as a draft in the user's contribution in ${c.code}. It appears the next time they open the course on Almaslakh (${SITE}), where they can review and publish it.` };
   }
+  /* ===== ROADMAP-MCP2 — المساحة ===== */
+  if (name.startsWith('space_')) {
+    const code = c.code, h = await SP.headOf(uid, code), head = h && h.head || null;
+    const view = `${SITE_ROOT}#space=${encodeURIComponent(code)}`;
+    if (name === 'space_list') {
+      const cm = head ? await SP.commitOf(head) : null, files = cm ? cm.tree : {};
+      const sizes = {}; if (cm) { const rs = await db.prepare('SELECT h, n FROM space_blobs WHERE h IN (' + (Object.values(files).map(() => '?').join(',') || "''") + ')').bind(...Object.values(files)).all(); (rs.results || []).forEach(r => { sizes[r.h] = r.n | 0; }); }
+      return { course: code, mode: (h && h.mode) || 'org', head, published: (h && h.pub) || null,
+        files: Object.keys(files).sort().map(p => ({ path: p, bytes: sizes[files[p]] || 0 })),
+        recent: (await SP.log(uid, code, 5)).map(x => ({ commit: x.id, message: x.msg, author: x.author, ts: x.ts })),
+        note: head ? 'Pass head as parent to space_commit.' : 'Empty space. Make the first commit with parent null (start with index.html). Read academia://guide first.' };
+    }
+    if (name === 'space_read') {
+      const cm = await SP.commitOf(a.commit ? T(a.commit) : head); if (!cm || cm.uid !== uid) return { error: 'No such version. Use space_list.' };
+      const p = SP.normPath(a.path); if (!(p in cm.tree)) return { error: `No file "${p}". Files: ${Object.keys(cm.tree).slice(0, 60).join(', ')}` };
+      const f = (await SP.filesOf(cm.tree, [p]))[p];
+      if (typeof f !== 'string') return { path: p, binary: true, bytes: Math.round((f.b64 || '').length * 0.75) };
+      const lines = f.split('\n'), a0 = Math.max(1, a.from_line | 0 || 1), b0 = Math.min(lines.length, a.to_line | 0 || lines.length);
+      const part = lines.slice(a0 - 1, b0).join('\n');
+      if (part.length > 200000) return { path: p, lines: lines.length, error: 'Too long to return at once; read a line range with from_line/to_line.' };
+      return { path: p, commit: cm.id, lines: lines.length, from_line: a0, to_line: b0, content: part };
+    }
+    if (name === 'space_commit') {
+      const r = await SP.commit(uid, code, a.parent == null ? null : T(a.parent), T(a.message), (await clientName(who.cid)) || 'Assistant', a.changes);
+      if (r.error) return r;
+      if (!h || h.mode !== 'prog') await SP.setMode(uid, code, 'prog');
+      const cm = await SP.commitOf(r.commit), files = await SP.filesOf(cm.tree);
+      return Object.assign(r, { mode: 'prog', warnings: SP.check(files, await bankKeys(uid, code)), view,
+        note: 'Live on Academia in the summary area (draft). The user publishes it with the contribution.' });
+    }
+    if (name === 'space_log') return { head, commits: (await SP.log(uid, code, a.n || 30)).map(x => ({ commit: x.id, parent: x.parent, message: x.msg, author: x.author, ts: x.ts, bytes: x.n | 0 })) };
+    if (name === 'space_diff') {
+      const A = await SP.commitOf(T(a.from)), B = await SP.commitOf(a.to ? T(a.to) : head);
+      if (!A || !B || A.uid !== uid || B.uid !== uid) return { error: 'No such version.' };
+      const out = { from: A.id, to: B.id, files: SP.treeDiff(A.tree, B.tree) };
+      if (a.path) { const p = SP.normPath(a.path); const fa = await SP.filesOf(A.tree, [p]), fb = await SP.filesOf(B.tree, [p]); out.path = p; out.before = fa[p] == null ? null : fa[p]; out.after = fb[p] == null ? null : fb[p]; }
+      return out;
+    }
+    if (name === 'space_revert') return await SP.revert(uid, code, T(a.commit), (await clientName(who.cid)) || 'Assistant');
+    if (name === 'space_restore') return await SP.restore(uid, code, T(a.commit), (await clientName(who.cid)) || 'Assistant');
+    if (name === 'space_mode') return await SP.setMode(uid, code, a.mode);
+    if (name === 'space_check' || name === 'space_preview') {
+      if (!head) return { error: 'Empty space.' };
+      const cm = await SP.commitOf(head), files = await SP.filesOf(cm.tree);
+      if (name === 'space_check') return { commit: head, warnings: SP.check(files, await bankKeys(uid, code)) };
+      const page = a.page && (SP.normPath(a.page) in files) ? SP.normPath(a.page) : 'index.html';
+      return { course: code, commit: head, page, files, view, note: 'Preview shown in the chat. Academia features are simulated here.' };
+    }
+  }
+  /* ===== البنك بالأنواع الأربعة — يدخل الواردَ والموقعُ يدمجه بالمفاتيح ===== */
+  if (name === 'bank_write') {
+    const folder = clip(a.folder, 160).trim(); if (!folder) return { error: 'folder is required' };
+    const items = [], bad = [];
+    (Array.isArray(a.questions) ? a.questions : []).slice(0, 300).forEach((x, i) => {
+      const key = clip(x && x.key, 120).trim(), type = T(x && x.type), lk = (Array.isArray(x && x.links) ? x.links : []).slice(0, 20).map(v => clip(v, 120)).filter(Boolean);
+      const ex = clip(x && x.explanation, 3000);
+      if (!key) return bad.push(`#${i + 1}: key is required`);
+      if (type === 'choice') {
+        const o = (Array.isArray(x.options) ? x.options : []).slice(0, 6).map(v => clip(v, 600));
+        if (!clip(x.question, 2000).trim() || o.length < 2) return bad.push(`${key}: choice needs question and 2-6 options`);
+        items.push({ key, type, q: clip(x.question, 2000), o, ok: Math.max(0, Math.min(o.length - 1, x.answer | 0)), ex, lk });
+      } else if (type === 'two_sided') {
+        if (!clip(x.question, 2000).trim()) return bad.push(`${key}: two_sided needs question (front) and back`);
+        items.push({ key, type, q: clip(x.question, 2000), b: clip(x.back, 6000), ex, lk });
+      } else if (type === 'cloze') {
+        const t = clip(x.text, 6000); if (!/\{\{[^}]+\}\}/.test(t)) return bad.push(`${key}: cloze text needs at least one {{blank}}`);
+        items.push({ key, type, t, ex, lk });
+      } else if (type === 'occlusion') {
+        const img = clip(x.image, 2000), bx = (Array.isArray(x.boxes) ? x.boxes : []).slice(0, 30).map(r => ({ l: +r.left, t: +r.top, w: +r.width, h: +r.height })).filter(r => [r.l, r.t, r.w, r.h].every(v => isFinite(v) && v >= 0 && v <= 1));
+        if (!/^https:\/\//.test(img) || !bx.length) return bad.push(`${key}: occlusion needs an https image and boxes (fractions 0-1)`);
+        items.push({ key, type, img, bx, ex, lk });
+      } else bad.push(`${key}: unknown type "${type}"`);
+    });
+    const del = (Array.isArray(a.delete_keys) ? a.delete_keys : []).slice(0, 300).map(v => clip(v, 120)).filter(Boolean);
+    if (!items.length && !del.length) return { error: 'nothing to write', problems: bad };
+    const busy = await db.prepare('SELECT COUNT(*) n FROM mcp_inbox WHERE uid = ? AND ts > ?').bind(uid, now() - 3600).first();
+    if (busy && (busy.n | 0) >= 120) return { error: 'Too many writes in the last hour. Try again later.' };
+    await db.prepare('INSERT INTO mcp_inbox (id, uid, code, kind, payload, ts, done) VALUES (?,?,?,?,?,?,0)')
+      .bind('mi' + rand(9), uid, c.code, 'qb2', JSON.stringify({ folder, items, del, by: await clientName(who.cid) }), now()).run();
+    return { ok: true, course: c.code, folder, written: items.length, deleted: del.length, problems: bad,
+      note: 'Applied to the question bank as a draft the next time Academia is open (within seconds if it is open now).' };
+  }
+  if (name === 'bank_read') {
+    const p = await db.prepare("SELECT data FROM posts WHERE uid = ? AND code = ? AND sec = 'cards'").bind(uid, c.code).first();
+    let d = {}; try { d = p ? JSON.parse(p.data) : {}; } catch (e) {}
+    const walk = (ns, dep = 0) => (ns || []).slice(0, 600).map(n => n.t === 'f' ? { folder: T(n.name), items: dep < 4 ? walk(n.ch, dep + 1) : [] }
+      : Object.assign({ key: n.ak || n.id, type: n.t === 'q' ? 'choice' : n.ctype === 'cloze' ? 'cloze' : n.ctype === 'io' ? 'occlusion' : 'two_sided',
+          question: clip(strip(n.f), 400) }, n.t === 'q' ? { options: opts(n.b), answer: n.ok } : n.ctype === 'basic' ? { back: clip(strip(n.b), 600) } : {}, n.lk ? { links: n.lk } : {}));
+    return { course: c.code, bank: walk(d.qb) };
+  }
   return { error: 'unknown tool' };
+}
+/* مفاتيحُ أسئلة البنك المربوطة (لفحص ‎data-ac-q‎): ما في المساهمة وما ينتظر في الوارد */
+async function bankKeys(uid, code) {
+  const ks = new Set();
+  const p = await db.prepare("SELECT data FROM posts WHERE uid = ? AND code = ? AND sec = 'cards'").bind(uid, code).first();
+  let d = {}; try { d = p ? JSON.parse(p.data) : {}; } catch (e) {}
+  const walk = ns => (ns || []).forEach(n => { if (n.t === 'f') walk(n.ch); else (n.lk || []).forEach(k => ks.add(k)); }); walk(d.qb);
+  const ib = await db.prepare("SELECT payload FROM mcp_inbox WHERE uid = ? AND code = ? AND kind = 'qb2' AND done = 0").bind(uid, code).all();
+  (ib.results || []).forEach(r => { try { (JSON.parse(r.payload).items || []).forEach(x => (x.lk || []).forEach(k => ks.add(k))); } catch (e) {} });
+  return ks;
 }
 
 async function rpc(msg, who) {
@@ -183,10 +372,26 @@ async function rpc(msg, who) {
   const ok = result => ({ jsonrpc: '2.0', id, result });
   const err = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
   if (method === 'initialize') return ok({ protocolVersion: (params && params.protocolVersion) || PROTO,
-    capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'almaslakh', title: 'Almaslakh', version: '1.0.0' },
-    instructions: 'Almaslakh (المسلخ) is a study site. Use find_course to get a course code, my_contribution to see what the user already has, then add_summary / add_questions to write summary cards and multiple-choice questions into their contribution as drafts. Write in the language of the material.' });
+    capabilities: { tools: { listChanged: false }, resources: { listChanged: false }, prompts: { listChanged: false }, extensions: { 'io.modelcontextprotocol/ui': {} } },
+    serverInfo: { name: 'almaslakh', title: 'Almaslakh', version: '2.0.0' },
+    instructions: 'Almaslakh (المسلخ / Academia) is a study site. find_course gives a course code. The summary area of the user\'s contribution can be a programmed space: a small website you build with space_list / space_read / space_commit (git-like commits, full freedom: any HTML/CSS/JS, YouTube, libraries; isolated so it cannot break the site) linked to Academia features through data-ac-* marks. Read the resource academia://guide before building. bank_write writes questions of all four types (choice, two_sided, cloze, occlusion) linked to parts of the page. Everything is a draft until the user publishes. Write in the language of the material (Arabic first by default).' });
   if (method === 'ping') return ok({});
   if (method === 'tools/list') return ok({ tools: TOOLS });
+  if (method === 'resources/list') return ok({ resources: [
+    { uri: GUIDE_URI, name: 'guide', title: 'Academia space guide', description: 'How to build the programmed summary space: workflow, components, data-ac-* marks, bridge API, questions.', mimeType: 'text/markdown' },
+    { uri: PREVIEW_URI, name: 'space-preview', title: 'Space preview', mimeType: 'text/html;profile=mcp-app', _meta: PREVIEW_META }] });
+  if (method === 'resources/read') {
+    const uri = params && params.uri;
+    if (uri === GUIDE_URI) return ok({ contents: [{ uri, mimeType: 'text/markdown', text: GUIDE }] });
+    if (uri === PREVIEW_URI) return ok({ contents: [{ uri, mimeType: 'text/html;profile=mcp-app', text: PREVIEW_HTML, _meta: PREVIEW_META }] });
+    return err(-32602, 'Unknown resource');
+  }
+  if (method === 'resources/templates/list') return ok({ resourceTemplates: [] });
+  if (method === 'prompts/list') return ok({ prompts: PROMPTS.map(({ name, title, description, arguments: args }) => ({ name, title, description, arguments: args })) });
+  if (method === 'prompts/get') {
+    const p = PROMPTS.find(x => x.name === (params && params.name)); if (!p) return err(-32602, 'Unknown prompt');
+    return ok({ description: p.description, messages: [{ role: 'user', content: { type: 'text', text: p.text((params && params.arguments) || {}) } }] });
+  }
   if (method === 'tools/call') {
     const name = params && params.name;
     if (!TOOLS.find(t => t.name === name)) return err(-32602, 'Unknown tool: ' + name);
@@ -310,7 +515,7 @@ export async function onRequest({ request, params }) {
       const s = await session(request); if (!s) return J({ error: 'auth' }, 401);
       if (m === 'GET') {
         const rs = await db.prepare('SELECT id, code, kind, payload, ts FROM mcp_inbox WHERE uid = ? AND done = 0 ORDER BY ts LIMIT 100').bind(s.uid).all();
-        return J({ items: (rs.results || []).map(r => { let p = {}; try { p = JSON.parse(r.payload); } catch (e) {} return { id: r.id, code: r.code, kind: r.kind, ts: r.ts, folder: p.folder, items: p.items || [], by: p.by || '' }; }) });
+        return J({ items: (rs.results || []).map(r => { let p = {}; try { p = JSON.parse(r.payload); } catch (e) {} return { id: r.id, code: r.code, kind: r.kind, ts: r.ts, folder: p.folder, items: p.items || [], del: p.del || [], by: p.by || '' }; }) });
       }
       if (m === 'POST') {
         const b = await form(request), ids = (Array.isArray(b.done) ? b.done : []).map(String).slice(0, 100);
