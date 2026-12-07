@@ -13523,6 +13523,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      **هامشٌ** لا حشوة: الحشوةُ داخل صندوق القصّ (‎overflow: hidden‎ يقصّ عند حافّة الحشوة، والنقاطُ «…» تُرسم عندها)، فكان الاسمُ
      الذي يزيد عن محتواه بأقلّ من ‎23px‎ يدخل الحشوةَ ظاهرًا بلا نقاط — تحت الدائرة */
   const PK_CNT_GAP = 10;
+  const PK_ARC_CLR = 1;   /* (فسحةُ قوس التوسيع من أسفل مستطيل السطر الذي فوقه — والمستطيلُ يشمل نزولَ الخطّ كلَّه، فالحرفُ أعلى منه) */
   function pkCntEnd(strip) {
     /* (ثمّ بطلبه) والدائرةُ خارجَ سطر الوجه (‎absolute‎): مكانُها محجوزٌ في آخر الاسم نفسِه (‎::after‎ بقدرها)، فلا تأكل من عرض
        الأسطر شيئًا ويمتلئ كلُّ سطرٍ بما يسعه، ثمّ توضع على ذلك المحجوز */
@@ -13551,7 +13552,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       let x = ((rtl ? end - gap * k - d * k : end + gap * k) - fr.left) / k;
       x = Math.max(2, Math.min(f.offsetWidth - d - 2, x));
       /* (ROADMAP-FOLDER-TOGGLES ق٣) وفوق الدائرة قوسُ التوسيع: لا تعلو عن ‎7px‎ فيبقى داخل المربّع */
-      return [c, x, Math.max(7, ((top + bot) / 2 - fr.top) / ky - d / 2)];
+      /* (بلاغُ صاحب الموقع: «فيه تداخل عمودي») وقوسُ التوسيع يعلو الدائرةَ ‎PK_RIM_O + 1.75‎: فإن كان فوقها حرفٌ من السطر الذي قبل
+         آخرِ سطر (في مدى القوس أفقيًّا) نزلت الدائرةُ حتى يبقى بين القوس وأسفل ذلك السطر ‎PK_ARC_CLR‎ — يُقاس بمستطيلات الحروف نفسِها */
+      let y = Math.max(7, ((top + bot) / 2 - fr.top) / ky - d / 2);
+      const bx0 = fr.left + x * k - 4 * k, bx1 = fr.left + (x + d) * k + 4 * k;
+      const above = ls.filter(r => r.bottom <= top + 2 && r.right > bx0 && r.left < bx1);
+      if (above.length) { const pb = (Math.max(...above.map(r => r.bottom)) - fr.top) / ky; y = Math.max(y, pb + PK_ARC_CLR + PK_RIM_O + 1.75); }
+      return [c, x, y];
     });
     pos.forEach(m => { if (m) { m[0].style.left = m[1].toFixed(1) + 'px'; m[0].style.top = m[2].toFixed(1) + 'px'; pkRimDraw(m[0]); } });
     /* والكبسولةُ تنفتح إلى الفراغ الذي بعد الدائرة إن اتّسع لها (‎is-gl‎)، فلا تغطّي الاسم؛ وإلّا غطّته كما كانت */
