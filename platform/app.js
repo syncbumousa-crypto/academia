@@ -16656,13 +16656,16 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const V = kcvView(cv), w = cv.querySelector('.kcv-world');
     if (!V || !w) return;
     w.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.z})`; w.style.visibility = '';
-    /* (طلبُ صاحب الموقع: «اذا المستخدم صغر فيها، النقاط اللي بالخلفية تصير قريبة من بعض وزحمة … ابي شي اشبه باللي يصير بـMiro») شبكةٌ
-       لا تكثف ولا تتباعد بلا حدّ: خطوتُها على الشاشة تبقى بين ‎16‎ و‎64px‎ — حين تبلغ حدًّا تنتقل إلى مستوًى أربعةُ أضعافه أو ربعُه. وطبقتان:
-       الكثيفةُ (‎g1‎) تتلاشى نحو الصغر وتظهر نحو الكبر، والمتباعدةُ (‎g2 = 4·g1‎) ثابتة — ونقاطُ هذه بعضُ نقاط تلك، فالانتقالُ بين المستويات لا يُرى.
-       وكلتاهما مثبّتتان بمبدأ العالم فتتحرّكان معه: وهمُ التكبير والتصغير بلا زحام */
-    { const s0 = 20 * V.z, k = Math.log(s0 / 16) / Math.log(4), f = k - Math.floor(k), g1 = 16 * Math.pow(4, f), g2 = g1 * 4;
-      cv.style.setProperty('--g1', g1.toFixed(2) + 'px'); cv.style.setProperty('--g2', g2.toFixed(2) + 'px'); cv.style.setProperty('--ga', (f * f * (3 - 2 * f)).toFixed(3));
-      cv.style.backgroundPosition = `${V.x}px ${V.y}px, ${V.x}px ${V.y}px`; }
+    /* ===== شبكةُ النقاط كـMiro (ROADMAP-CANVAS2 · المرحلة ٠ — بعد النظر في لوحة صاحب الموقع) =====
+       نقاطٌ مثبّتةٌ بالعالم بخطوة ‎20‎: تتباعد وتكبر مع التكبير بلا حدّ، ولا تكثف بالتصغير — حين تقلّ خطوتُها على الشاشة عن ‎14px‎
+       تتضاعف (‎×2‎). وطبقتان: ‎--g2‎ المستوى الظاهر، و‎--g1‎ نصفُه (المستوى الذي غادرناه) يذوب كلّما اقتربنا من الحدّ — فلا قفزة.
+       وقطرُ النقطة يزيد قليلًا مع التكبير (‎--gr‎) */
+    { const MIN = 14, base = 20 * V.z, n = base >= MIN ? 0 : Math.ceil(Math.log2(MIN / base)), C = base * Math.pow(2, n);
+      const t = n ? Math.max(0, Math.min(1, (C - MIN) / MIN)) : 0, r = Math.max(.9, Math.min(2, .7 + .5 * V.z));
+      cv.style.setProperty('--g2', C.toFixed(2) + 'px'); cv.style.setProperty('--g1', (C / 2).toFixed(2) + 'px');
+      cv.style.setProperty('--ga', (t * t * (3 - 2 * t)).toFixed(3)); cv.style.setProperty('--gr', r.toFixed(2) + 'px');
+      /* (والنقطةُ في وسط خليّتها: فتُزاح كلُّ طبقةٍ نصفَ خطوتها لتقع النقاطُ على مبدأ العالم ومضاعفاته — فتنطبق نقاطُ الطبقتين) */
+      cv.style.backgroundPosition = `${(V.x - C / 2).toFixed(2)}px ${(V.y - C / 2).toFixed(2)}px, ${(V.x - C / 4).toFixed(2)}px ${(V.y - C / 4).toFixed(2)}px`; }
     const zl = cv.querySelector('.kcv-zl'); if (zl) zl.textContent = Math.round(V.z * 100) + '%';
     pkKcZoomSync(cv);
     kcvMapSoon(cv);
