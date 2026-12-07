@@ -20747,3 +20747,32 @@ html[data-lang="en"] .pk-fstrip.pk-lg .pg-tw[aria-expanded="true"] > svg { trans
 .pk-fstrip.pk-lg .pg-tw:focus-visible { outline: 2px solid color-mix(in srgb, var(--c, #8a97a3) 75%, transparent); outline-offset: 0; opacity: .9; }
 html.pk-ptr .pk-fstrip .pg-tw:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) { .pk-fstrip.pk-lg .pg-tw > svg { transition: none; } }
+
+/* ===== الهلالُ أسمك، وفوق الدائرة قوسُ التوسيع (ROADMAP-FOLDER-TOGGLES · المراحل ٣–٥) =====
+   الهلالُ ‎3.5px‎ (و‎PK_RIM_O = 3.75‎ في ‎app.js‎: فسحة ‎2‎ + نصفُ السُّمك). وقوسُ التوسيع بسُمكه ونصفِ قطره، فيه نقطتان،
+   بألوان قوس التوسيع والتصغير جنب صورة البروفايل (‎.pk-max--curve‎): **أخضرُ** والكبسولةُ مطويّة، و**أحمرُ** وهي مفتوحة.
+   والقوسُ رسمٌ في الهلال؛ والزرُّ (‎.pg-tgb‎) أخٌ للوجه شفّافٌ فوق وسطه بهدفٍ ‎26px‎ */
+.pg-rim > path { stroke-width: 3.5px; }
+.pg-rim > .pg-tg { pointer-events: none; }
+.pg-tg > .pg-tg__b { fill: none; stroke: rgba(63, 154, 92, .26); stroke-width: 3.5px; stroke-linecap: round; transition: stroke .15s ease; }
+.pg-tg > circle { fill: #2f7d48; opacity: .85; transition: fill .15s ease, opacity .15s ease; }
+html[data-theme="dark"] .pg-tg > .pg-tg__b { stroke: rgba(108, 196, 138, .26); }
+html[data-theme="dark"] .pg-tg > circle { fill: #6cc48a; }
+.pg-cnt.is-peek > .pg-rim > .pg-tg > .pg-tg__b { stroke: rgba(192, 86, 75, .24); }
+.pg-cnt.is-peek > .pg-rim > .pg-tg > circle { fill: #b5483c; }
+html[data-theme="dark"] .pg-cnt.is-peek > .pg-rim > .pg-tg > .pg-tg__b { stroke: rgba(224, 123, 111, .26); }
+html[data-theme="dark"] .pg-cnt.is-peek > .pg-rim > .pg-tg > circle { fill: #e07b6f; }
+/* المرور والتركيز على الزرّ يُغمق قوسَه */
+.pg-box:has(> .pg-tgb:is(:hover, :focus-visible)) > .pg-face > .pg-cnt > .pg-rim > .pg-tg > .pg-tg__b { stroke: rgba(63, 154, 92, .46); }
+.pg-box:has(> .pg-tgb:is(:hover, :focus-visible)) > .pg-face > .pg-cnt > .pg-rim > .pg-tg > circle { opacity: 1; }
+.pg-box:has(> .pg-tgb:is(:hover, :focus-visible)) > .pg-face > .pg-cnt.is-peek > .pg-rim > .pg-tg > .pg-tg__b { stroke: rgba(192, 86, 75, .42); }
+html[data-theme="dark"] .pg-box:has(> .pg-tgb:is(:hover, :focus-visible)) > .pg-face > .pg-cnt > .pg-rim > .pg-tg > .pg-tg__b { stroke: rgba(108, 196, 138, .46); }
+html[data-theme="dark"] .pg-box:has(> .pg-tgb:is(:hover, :focus-visible)) > .pg-face > .pg-cnt.is-peek > .pg-rim > .pg-tg > .pg-tg__b { stroke: rgba(224, 123, 111, .42); }
+.pk-fstrip.pk-lg .pg-tgb {
+  position: absolute; z-index: 4; width: 26px; height: 26px; margin: -13px 0 0 -13px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; cursor: pointer; visibility: hidden; -webkit-tap-highlight-color: transparent; inset-inline-start: auto;
+}
+.pk-fstrip.pk-lg .pg-tgb.is-at { visibility: visible; }
+.pk-fstrip.pk-lg .pg-tgb:focus-visible { outline: 2px solid color-mix(in srgb, var(--c, #8a97a3) 75%, transparent); outline-offset: -4px; }
+html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
+@media (prefers-reduced-motion: reduce) { .pg-tg > .pg-tg__b, .pg-tg > circle { transition: none; } }

@@ -1836,7 +1836,7 @@
       cxsAgainBtn: 'مرة أخرى', cxsHard: 'صعب', cxsGood: 'جيد', cxsEasy: 'سهل',
       cxsNow: 'الآن', cxsDays: n => n === 1 ? 'يوم' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يوم`,
       pkCards: n => `${n} بطاقة`, pkMcq: n => `${n} سؤال اختيار من متعدّد`, pkFolders: n => `${n} مجلد`, pkVids: n => `${n} فيديو`,
-      pkExpand: 'توسيع', pkCollapse: 'تضييق', pkDur: 'المدة الإجمالية', pkTwOpen: 'افتح المجلد', pkTwShut: 'اطوِ المجلد',
+      pkExpand: 'توسيع', pkCollapse: 'تضييق', pkDur: 'المدة الإجمالية', pkTwOpen: 'افتح المجلد', pkTwShut: 'اطوِ المجلد', pkTgOpen: 'افتح مراحل الحفظ', pkTgShut: 'اطوِ مراحل الحفظ',
       vidTitlePh: 'عنوان الفيديو…', vidDurPh: 'المدة 12:40',
       pkTitlePh: 'العنوان', pkCover: 'صورة الغلاف — اضغط للرفع', pkFolderN: 'مجلد',
       vtDrag: 'اسحب لترتيبه أو نقله إلى مجلد',
@@ -2246,7 +2246,7 @@
       cxsAgainBtn: 'Again', cxsHard: 'Hard', cxsGood: 'Good', cxsEasy: 'Easy',
       cxsNow: 'now', cxsDays: n => `${n}d`,
       pkCards: n => `${n} cards`, pkMcq: n => `${n} multiple-choice questions`, pkFolders: n => `${n} folders`, pkVids: n => `${n} videos`,
-      pkExpand: 'Expand', pkCollapse: 'Collapse', pkDur: 'Total duration', pkTwOpen: 'Open folder', pkTwShut: 'Close folder',
+      pkExpand: 'Expand', pkCollapse: 'Collapse', pkDur: 'Total duration', pkTwOpen: 'Open folder', pkTwShut: 'Close folder', pkTgOpen: 'Show memory stages', pkTgShut: 'Hide memory stages',
       vidTitlePh: 'Video title…', vidDurPh: 'Duration 12:40',
       pkTitlePh: 'Title', pkCover: 'Cover image — click to upload', pkFolderN: 'Folder',
       vtDrag: 'Drag to reorder or move into a folder',
@@ -10455,18 +10455,44 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      بفسحة ‎2px‎ ونصفِ سُمكه. يبدأ من منتصف الطرف الأيمن (الأيسر في الإنجليزيّ) وينزل حوله ويمشي تحت ويصعد حول الآخر ويقف عند المنتصف.
      ‏‎pathLength = 100‎ فالامتلاءُ نسبةٌ لا طول: نصفٌ تحت الكرة نصفٌ تحت الكبسولة. ويقرأ الصندوقَ الحيّ في كلّ إطارٍ يتغيّر فيه
      (‎ResizeObserver‎ قبل الرسم) فيلحق الكبسولةَ بمنحناها نفسِه — لا منحنًى له */
-  const PK_RIM_O = 3;   /* (فسحة ‎2‎ + نصفُ السُّمك ‎1‎) */
+  const PK_RIM_O = 3.75;   /* (فسحة ‎2‎ + نصفُ السُّمك ‎1.75‎ — ROADMAP-FOLDER-TOGGLES ق٣: الهلالُ ‎3.5px‎) */
   const pkRimPath = (l, t, w, h, rtl) => {
     w = Math.max(w, h); const o = PK_RIM_O, r = h / 2 + o, cy = t + h / 2, b = t + h + o, f = n => +n.toFixed(2);
     return rtl ? `M${f(l + w + o)} ${f(cy)}A${f(r)} ${f(r)} 0 0 1 ${f(l + w - h / 2)} ${f(b)}H${f(l + h / 2)}A${f(r)} ${f(r)} 0 0 1 ${f(l - o)} ${f(cy)}`
       : `M${f(l - o)} ${f(cy)}A${f(r)} ${f(r)} 0 0 0 ${f(l + h / 2)} ${f(b)}H${f(l + w - h / 2)}A${f(r)} ${f(r)} 0 0 0 ${f(l + w + o)} ${f(cy)}`;
   };
+  /* ===== قوسُ التوسيع (ROADMAP-FOLDER-TOGGLES · المرحلة ٤) =====
+     قوسٌ بسُمك الهلال ونصفِ قطره، مداه ‎44°‎ وفيه نقطتان (كقوس التوسيع جنب صورة البروفايل). مطويّةً وسطُه ‎270°‎ (فوق الدائرة)،
+     ومفتوحةً ‎222°‎ (أعلى طرف الانفتاح)، و‎k‎ بينهما هو مقياسُ ‎pkStgTick‎ نفسُه: عرضُ الكبسولة الآن بين ‎18‎ و‎--pk-w‎ — فينزلق معها لا بعدها.
+     يُرسم في الهلال نفسِه (زخرفة)، والزرُّ الحقيقيُّ (‎.pg-tgb‎) أخٌ للوجه يوضع فوق وسطه */
+  const PK_TG = { span: 44, dots: [13, 32] };
+  const pkTgArc = (l, t, w, h, rtl, k) => {
+    w = Math.max(w, h); const r = h / 2 + PK_RIM_O, cy = t + h / 2, cx = l + h / 2, f = n => +n.toFixed(2);
+    const P = a => { const x = cx + r * Math.cos(a * Math.PI / 180), y = cy + r * Math.sin(a * Math.PI / 180); return [rtl ? x : 2 * l + w - x, y]; };
+    const mid = 270 - 48 * k, a0 = mid - PK_TG.span / 2, a1 = mid + PK_TG.span / 2, p0 = P(a0), p1 = P(a1);
+    return { d: `M${f(p0[0])} ${f(p0[1])}A${f(r)} ${f(r)} 0 0 ${rtl ? 1 : 0} ${f(p1[0])} ${f(p1[1])}`, dots: PK_TG.dots.map(x => P(a0 + x).map(f)), m: P(mid) };
+  };
+  /* وزرُّه: ‎aria-expanded‎ يتبع ‎is-peek‎ في كلّ طريق (النقر · لمحةُ الخمس · الطيُّ بموعده · إعادةُ الرسم) */
+  function pkTgSync(c) {
+    const f = c && c.parentElement, b = f && f.parentElement && f.parentElement.querySelector(':scope > .pg-tgb'); if (!b) return;
+    const on = c.classList.contains('is-peek'), v = on ? 'true' : 'false';
+    if (b.getAttribute('aria-expanded') !== v) { b.setAttribute('aria-expanded', v); const lb = on ? T().pkTgShut : T().pkTgOpen; b.setAttribute('aria-label', lb); b.title = lb; }
+  }
   function pkRimDraw(c, from) {
+    pkTgSync(c);
     const sv = c && c.querySelector(':scope > .pg-rim'), cap = sv && c.querySelector(':scope > .pg-cap'); if (!cap) return;
     const w = cap.offsetWidth, h = cap.offsetHeight; if (!w || !h) return;
-    const d = pkRimPath(cap.offsetLeft, cap.offsetTop, w, h, (c._rtl != null ? c._rtl : (c._rtl = getComputedStyle(c).direction === 'rtl')));
-    if (sv._d === d && from == null) return; sv._d = d;
+    const rtl = c._rtl != null ? c._rtl : (c._rtl = getComputedStyle(c).direction === 'rtl');
+    const d = pkRimPath(cap.offsetLeft, cap.offsetTop, w, h, rtl);
+    const g = sv.querySelector(':scope > .pg-tg'), pw = parseFloat(c.style.getPropertyValue('--pk-w')) || w;
+    const A = g && pkTgArc(cap.offsetLeft, cap.offsetTop, w, h, rtl, w > h + .5 ? Math.min(1, (w - h) / Math.max(1, pw - h)) : 0);
+    /* والزرُّ فوق وسط القوس: بإزاحة الوجه في المربّع والدائرةِ في الوجه (لا ‎getBoundingClientRect‎: حركةُ ‎FLIP‎ تُصغّر المربّع) */
+    const fc = c.parentElement, tb = A && fc && fc.parentElement && fc.parentElement.querySelector(':scope > .pg-tgb');
+    if (tb) { const x = fc.offsetLeft + c.offsetLeft + A.m[0], y = fc.offsetTop + c.offsetTop + A.m[1]; tb.style.left = x.toFixed(1) + 'px'; tb.style.top = y.toFixed(1) + 'px'; tb.classList.add('is-at'); }
+    const key = A ? d + A.d : d;
+    if (sv._d === key && from == null) return; sv._d = key;
     const [t, f] = sv.children; t.setAttribute('d', d); f.setAttribute('d', d);
+    if (A) { g.firstChild.setAttribute('d', A.d); [...g.querySelectorAll('circle')].forEach((x, i) => { x.setAttribute('cx', A.dots[i][0]); x.setAttribute('cy', A.dots[i][1]); }); }
     const p = Math.min(1, Math.max(0, +c.dataset.done || 0));
     if (from != null && Math.abs(from - p) > .001 && !bkReduce()) {   /* (المرحلة ٤: الامتلاءُ ينتقل من نسبته قبل الرسم) */
       f.style.transition = 'none'; f.style.strokeDasharray = (from * 100).toFixed(2) + ' 100'; f.style.opacity = from > 0 ? 1 : 0; void f.getBoundingClientRect();
@@ -10555,7 +10581,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      التقدّمُ ‎k‎ = عرضُها الآن بين الدائرة (‎18‎) وعرضِها المفتوح (‎--pk-w‎)، فلا ساعةَ مستقلّةً تسبقها أو تتأخّر عنها */
   const pkStgSet = new Set(); let pkStgRaf = 0;
   const pkStgRM = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const pkStgWake = c => { if (!c || !c.classList || !c.classList.contains('pg-cnt--stg')) return; c._stT = performance.now(); c._stN = 0; pkStgSet.add(c); if (!pkStgRaf) pkStgRaf = requestAnimationFrame(pkStgTick); };
+  const pkStgWake = c => { if (!c || !c.classList || !c.classList.contains('pg-cnt--stg')) return; pkTgSync(c); c._stT = performance.now(); c._stN = 0; pkStgSet.add(c); if (!pkStgRaf) pkStgRaf = requestAnimationFrame(pkStgTick); };
   const pkStgHex = h => { h = (h || '').trim(); if (h[0] !== '#') return [128, 128, 128]; if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
   function pkStgDraw(cap, k) {
     const cv = cap.querySelector(':scope > .pg-stc'); if (!cv) return;
@@ -10655,7 +10681,19 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     return x;
   }
   window.addEventListener('click', e => {
-    const c = e.target.closest && e.target.closest('.pg-cnt--stg');
+    /* (ROADMAP-FOLDER-TOGGLES · المرحلة ٥) في الشريط: قوسُ التوسيع وحده يفتح الكبسولةَ ويطويها، ونقرُ الدائرة يمرّ إلى الوجه فيختار.
+       وما سوى ذلك كما كان: الشرائطُ في المفتوحة تُصفّي، والطافيةُ فوق الشجرة تُفتح بالنقر */
+    const tgb = e.target.closest && e.target.closest('.pk-fstrip .pg-tgb');
+    const tgc = tgb && tgb.parentElement.querySelector(':scope > .pg-face > .pg-cnt--stg');
+    if (tgb) {
+      e.preventDefault(); e.stopImmediatePropagation(); if (!tgc) return;
+      if (tgc.classList.contains('is-peek')) pkStgShut(tgc);
+      else { pkCapPlace(tgc); tgc.classList.add('is-peek', 'is-stclk'); pkCapPeekOn = pkCapPeekOn.filter(y => y !== tgc); pkStgWake(tgc); pkStgAuto(tgc); }
+      return;
+    }
+    const c0 = e.target.closest && e.target.closest('.pg-cnt--stg');
+    const c = c0 && (c0.classList.contains('pk-stfloat') || !c0.closest('.pk-fstrip') || (c0.classList.contains('is-stdone') && e.target.closest('.pg-stb > b'))) ? c0 : null;
+    if (c0 && !c) return;   /* دائرةُ الشريط (أو كبسولتُها خارج شرائطها): يختار الوجهُ المجلد */
     const td = !c && e.target.closest && e.target.closest('.x3-dot--stg');
     /* (طلبُ صاحب الموقع) فتحُ دائرةٍ لا يطوي المفتوحةَ قبلها — النقرُ خارج الدوائر وحده يطويها */
     /* (طلبُ صاحب الموقع: «لما تكون الكبوسلات موسعة، ثم اقرر افتح قوس الكمية والعدد الكبسولات تنسحب وتضيق، الغي هذا الشي خلها تبقى
@@ -10900,7 +10938,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const pn = pin && pin.size ? ' pg-cnt--now is-peek is-stclk is-stdone' : '';
     const dx = ns ? pkDoneOf(ns, pkQtOf(ns)) : { p: ldx != null ? +ldx : 0, full: ldx != null && +ldx >= 1 };
     const da = ` data-done="${Math.min(1, Math.max(0, dx.p)).toFixed(4)}"${dx.full ? ' data-full="1"' : ''}`;
-    const rim = full ? '<svg class="pg-rim" aria-hidden="true" focusable="false"><path class="pg-rim__t" pathLength="100"/><path class="pg-rim__f" pathLength="100"/></svg>' : '';
+    const rim = full ? '<svg class="pg-rim" aria-hidden="true" focusable="false"><path class="pg-rim__t" pathLength="100"/><path class="pg-rim__f" pathLength="100"/>'
+      + '<g class="pg-tg"><path class="pg-tg__b"/><circle r="1"/><circle r="1"/></g></svg>' : '';   /* (وقوسُ التوسيع: ROADMAP-FOLDER-TOGGLES ق٤) */
     return `<span class="pg-cnt pg-cnt--stg${pn}${full && dx.full ? ' is-full' : ''}" title="${esc(title)}"${da}${pn ? ` style="--pk-w:${W}px"` : ''}>${rim}<span class="pg-ring">${dot}</span>`
       + `<span class="pg-cap pg-cap--stg"${Gfull ? ' data-fb="1"' : ' data-gold="1"'} data-w="${W}" data-s="${G.S.map(x => x.toFixed(4)).join(',')}" data-e="${G.E.map(x => x.toFixed(4)).join(',')}"><span class="pg-capsz"></span><canvas class="pg-stc" aria-hidden="true"></canvas><span class="pg-stb" style="--gt:${gt}">${bands}</span></span></span>`;
   }
@@ -13478,9 +13517,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const end = rtl ? Math.max(Math.min(...ln.map(r => r.left)), nb.left + 23 * k) : Math.min(Math.max(...ln.map(r => r.right)), nb.right - 23 * k);
       let x = ((rtl ? end - gap * k - d * k : end + gap * k) - fr.left) / k;
       x = Math.max(2, Math.min(f.offsetWidth - d - 2, x));
-      return [c, x, ((top + bot) / 2 - fr.top) / ky - d / 2];
+      /* (ROADMAP-FOLDER-TOGGLES ق٣) وفوق الدائرة قوسُ التوسيع: لا تعلو عن ‎7px‎ فيبقى داخل المربّع */
+      return [c, x, Math.max(7, ((top + bot) / 2 - fr.top) / ky - d / 2)];
     });
-    pos.forEach(m => { if (m) { m[0].style.left = m[1].toFixed(1) + 'px'; m[0].style.top = m[2].toFixed(1) + 'px'; } });
+    pos.forEach(m => { if (m) { m[0].style.left = m[1].toFixed(1) + 'px'; m[0].style.top = m[2].toFixed(1) + 'px'; pkRimDraw(m[0]); } });
     /* والكبسولةُ تنفتح إلى الفراغ الذي بعد الدائرة إن اتّسع لها (‎is-gl‎)، فلا تغطّي الاسم؛ وإلّا غطّته كما كانت */
     items.forEach(([, c]) => pkCapSide(c));
   }
@@ -13699,15 +13739,18 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const pkTwHTML = (k, parentKey, wide) => !pkLab() ? ''
     : '<button type="button" class="pg-tw" data-pktw="' + esc(k.id) + '" data-pkp="' + esc(parentKey) + '" aria-expanded="' + wide + '" aria-label="' + esc(wide ? T().pkTwShut : T().pkTwOpen) + '" title="' + esc(wide ? T().pkTwShut : T().pkTwOpen) + '">'
       + CX_TRI.replace('<svg ', '<svg aria-hidden="true" focusable="false" ') + '</button>';
+  /* وزرُّ قوس التوسيع (المرحلة ٥): أخٌ للوجه كذلك، شفّافٌ فوق القوس المرسوم في الهلال — يضعه ‎pkRimDraw‎ */
+  const pkTgbHTML = (k, cn) => !pkLab() || cn.indexOf('class="pg-rim"') < 0 ? ''
+    : '<button type="button" class="pg-tgb" data-pktg="' + esc(k.id) + '" aria-expanded="false" aria-label="' + esc(T().pkTgOpen) + '" title="' + esc(T().pkTgOpen) + '"></button>';
   function pkBoxHTML(nodes, open, parentKey, sel) {
     if (!nodes || !nodes.length) return '';
     return '<div class="pg-row">' + nodes.map(k => {
-      const has = k.kids && k.kids.length, wide = has && pkOpHas(open, parentKey, k.id);
+      const has = k.kids && k.kids.length, wide = has && pkOpHas(open, parentKey, k.id), cn = pkCntHTML(k, wide);
       return '<div class="pg-box' + (wide ? ' is-wide' : '') + (k.id === sel ? ' is-sel' : '') + (k.id === sel && k.id === pkSoloCur ? ' is-solo' : '') + (has && pkLab() ? ' has-tw' : '') + '"' + pkBoxAt(k, wide, open) + '>'
         + (has ? pkTwHTML(k, parentKey, wide) : '')
         + '<button type="button" class="pg-face" data-pkf="' + esc(k.id) + '" data-pkp="' + esc(parentKey) + '"' + (pkLab() ? ' title="' + esc(k.name) + '"' : '')
-        + (has ? ' aria-expanded="' + wide + '"' : '') + ' aria-pressed="' + (k.id === sel) + '">'
-        + (pkLab() ? pkFace(k) : '') + '<span class="pg-nm">' + pkNmW(k.name) + '</span>' + pkCntHTML(k, wide) + '</button>'
+        + (has ? ' data-pkkids="1"' : '') + ' aria-pressed="' + (k.id === sel) + '">'
+        + (pkLab() ? pkFace(k) : '') + '<span class="pg-nm">' + pkNmW(k.name) + '</span>' + cn + '</button>' + pkTgbHTML(k, cn)
         + (has ? '<div class="pg-in">' + pkBoxHTML(k.kids, open, k.id, sel) + '</div>' : '')
         + '</div>';
     }).join('') + '</div>';
@@ -13746,13 +13789,14 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (!nodes || !nodes.length) return '';
     return '<div class="pg-row">' + nodes.map(k => {
       const has = k.kids && k.kids.length, wide = has && pkOpHas(open, parentKey, k.id), isSel = k.id === sel;
-      const face = isSel && k.id !== '' && k.id === pkNaming
+      const nmg = isSel && k.id !== '' && k.id === pkNaming, cn = nmg ? '' : pkCntHTML(k, wide);
+      const face = nmg
         ? '<input class="pk-fnm" data-pkfn="' + esc(k.id) + '" value="' + esc(k.raw || '') + '" placeholder="' + esc(T().pkTitlePh) + '" aria-label="' + esc(T().pkFoldName) + '">'
-        : pkFace(k, true) + '<span class="pg-nm">' + pkNmW(k.name) + '</span>' + pkCntHTML(k, wide);
+        : pkFace(k, true) + '<span class="pg-nm">' + pkNmW(k.name) + '</span>' + cn;
       return '<div class="pg-box' + (wide ? ' is-wide' : '') + (isSel ? ' is-sel' : '') + (isSel && k.id === pkSoloCur ? ' is-solo' : '') + (has && pkLab() ? ' has-tw' : '') + '"' + pkBoxAt(k, wide, open) + '>'
         + (has ? pkTwHTML(k, parentKey, wide) : '')
         + '<div class="pg-face" role="button" tabindex="0"' + (k.id !== '' ? ' data-pkdrag="1"' : '') + ' data-pkf="' + esc(k.id) + '" data-pkp="' + esc(parentKey) + '" title="' + esc(k.name) + '"'
-        + (has ? ' aria-expanded="' + wide + '"' : '') + ' aria-pressed="' + isSel + '">' + face + '</div>'
+        + (has ? ' data-pkkids="1"' : '') + ' aria-pressed="' + isSel + '">' + face + '</div>' + pkTgbHTML(k, cn)
         + (has ? '<div class="pg-in">' + pkBoxEdHTML(k.kids, open, k.id, sel) + '</div>' : '')
         + '</div>';
     }).join('') + '</div>';
@@ -15140,9 +15184,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const af = pkFaceOf(document.activeElement);
       if (af && pkFocusKeep == null) pkFocusKeep = af.dataset.pkf;
       /* والمثلّثُ كالوجه: يُردّ إليه التركيزُ بعد الرسم */
-      const atw = document.activeElement && document.activeElement.closest && document.activeElement.closest('#cm-body .pk-lg .pg-tw[data-pktw]');
-      if (atw) { const k = atw.dataset.pktw; queueMicrotask(() => {
-        const nt = document.querySelector('#cm-body .pk-fstrip[data-pkid="' + CSS.escape(id) + '"] .pg-tw[data-pktw="' + CSS.escape(k) + '"]');
+      const atw = document.activeElement && document.activeElement.closest && document.activeElement.closest('#cm-body .pk-lg :is(.pg-tw[data-pktw], .pg-tgb[data-pktg])');
+      if (atw) { const tg = atw.classList.contains('pg-tgb'), k = tg ? atw.dataset.pktg : atw.dataset.pktw; queueMicrotask(() => {
+        const nt = document.querySelector('#cm-body .pk-fstrip[data-pkid="' + CSS.escape(id) + '"] ' + (tg ? '.pg-tgb[data-pktg="' : '.pg-tw[data-pktw="') + CSS.escape(k) + '"]');
         if (nt && document.activeElement !== nt) nt.focus({ preventScroll: true });
       }); }
       if (pkFocusKeep != null) queueMicrotask(() => {
@@ -33401,13 +33445,15 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (e.target.closest('#cm-body .pk-fnm, #cm-body .pk-fic')) return;   /* ووجهُ المجلد يفتح قائمتَه لا يختاره */   /* حقلُ الاسم يُكتب فيه — لا يُطوى ولا يُختار */
     /* نقرُ اسمِ المختار في المختبر: يُفتح حقلُ تسميته (والجذرُ لا يُسمّى) */
     /* والمجلدُ الذي فيه مجلداتٌ نقرُه يفتح ويُغلق (بطلب صاحب الموقع)، فتسميتُه بالنقر المزدوج */
-    const nm = e.target.closest('#cm-body .pk-fstrip--ed .pg-box.is-sel > .pg-face:not([aria-expanded]) > .pg-nm');
+    const nm = e.target.closest('#cm-body .pk-fstrip--ed .pg-box.is-sel > .pg-face:not([data-pkkids]) > .pg-nm');
     if (nm) {
       const f = nm.parentElement.dataset.pkf;
       if (f !== '') { e.preventDefault(); e.stopPropagation(); pkNaming = f; pkFocusNew = f; renderCmSection(); return; }
     }
     /* في المختبر: النقرُ في أيّ موضعٍ من اللوح المفتوح (لا على أحد أبنائه) نقرٌ عليه هو */
-    /* (ROADMAP-FOLDER-TOGGLES · المرحلة ١) المثلّثُ يفعل ما يفعله وجهُه حتى المرحلة ٢ */
+    /* ===== (ROADMAP-FOLDER-TOGGLES · المرحلة ٢) المثلّثُ يفتح ويطوي، والوجهُ يختار =====
+       ق١: الفتحُ بالمثلّث لا يختار · ق٢: طيُّ مجلدٍ فيه المختارُ ينقل الاختيارَ إليه · ق٣: نقرُ الوجه لا يطوي أبدًا
+       (والمختارُ المفتوحُ يبدّل «وحدَه») · ق٤: نقرُ اللوح يختار المجلدَ كلَّه ولا يطوي */
     const twb = e.target.closest('#cm-body .pk-fstrip [data-pktw]');
     const tray = !twb && !e.target.closest('#cm-body .pk-fstrip [data-pkf]') && e.target.closest('#cm-body .pk-lg .pg-box.is-wide');
     const pf = twb ? twb.parentElement.querySelector(':scope > .pg-face') : tray ? tray.querySelector(':scope > .pg-face') : e.target.closest('#cm-body .pk-fstrip [data-pkf]');
@@ -33423,20 +33469,24 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
          والنقرةُ الثالثةُ تطويه. وكلُّ اختيارٍ آخر يُنهي «وحدَه» */
       /* (طلبُ صاحب الموقع) ونقرُ اللوح خارج المربّعات يختار المجلدَ **كلَّه بمجلداته** — لا «وحدَه»:
          فإن كان «وحدَه» رجع كلَّه، وإن كان مختارًا كلَّه طُوي */
-      if (tray) {
-        /* (ثمّ بطلبه) والمختارُ كلُّه يُطوى بنقر لوحه ثانيةً */
-        if (pkFs[id] === f && pkOpHas(open, par, f) && pkSolo[id] !== f) { pkOpDel(open, par, f); delete pkSolo[id]; }
-        else { pkOpAdd(open, par, f); delete pkSolo[id]; }
-      } else if (pf.hasAttribute('aria-expanded')) {
-        if (pkOpHas(open, par, f) && pkFs[id] === f) {
-          if (pkSolo[id] !== f) pkSolo[id] = f;
-          else { delete pkSolo[id]; pkOpDel(open, par, f); }
-        } else if (pkOpHas(open, par, f)) pkSolo[id] = f;   /* (طلبُ صاحب الموقع) مفتوحٌ وأحدُ أبنائه مختار: اسمُه يختاره «وحدَه» — والمجلدُ كلُّه بمساحة لوحه */
-        else { pkOpAdd(open, par, f); delete pkSolo[id]; }
-      } else delete pkSolo[id];   /* (طلبُ صاحب الموقع) واختيارُ أخٍ لا جوفَ له لا يطوي المفتوحَ في صفّه بعد اليوم */   /* اختيارُ أخٍ لا جوفَ له يُنهي توسّعَ المفتوح في صفّه (بطلب صاحب الموقع) */
-      pkFs[id] = f;
-      if (pkStgFilt[id] && pkStgFilt[id].sel !== f) delete pkStgFilt[id];   /* اختيارُ مجلدٍ آخر يرفع تصفيةَ الشرائط (فتنطوي كبسولتُها كعادتها) */
-      const pubPick = !pf.closest('.pk--edit');
+      const sel0 = pkFs[id];
+      if (twb) {
+        if (pkOpHas(open, par, f)) {
+          pkOpDel(open, par, f); if (pkSolo[id] === f) delete pkSolo[id];
+          /* ق٢: المختارُ في جوف ما طُوي ⇐ يصير المجلدُ المطويُّ نفسُه هو المختار */
+          if (sel0 != null && sel0 !== f && twb.parentElement.querySelector(':scope > .pg-in .pg-face[data-pkf="' + CSS.escape(sel0) + '"]')) { pkFs[id] = f; delete pkSolo[id]; }
+        } else pkOpAdd(open, par, f);
+      } else if (tray) {
+        pkOpAdd(open, par, f); delete pkSolo[id];
+        pkFs[id] = f;
+      } else if (pf.hasAttribute('data-pkkids') && pkOpHas(open, par, f)) {
+        /* مفتوحٌ: نقرُ المختارِ يبدّل «وحدَه»، ونقرُه وأحدُ أبنائه مختارٌ يختاره «وحدَه» */
+        if (pkFs[id] === f && pkSolo[id] === f) delete pkSolo[id]; else pkSolo[id] = f;
+        pkFs[id] = f;
+      } else { delete pkSolo[id]; pkFs[id] = f; }
+      const selChg = pkFs[id] !== sel0;
+      if (pkStgFilt[id] && pkStgFilt[id].sel !== pkFs[id]) delete pkStgFilt[id];   /* اختيارُ مجلدٍ آخر يرفع تصفيةَ الشرائط (فتنطوي كبسولتُها كعادتها) */
+      const pubPick = !pf.closest('.pk--edit') && (selChg || !twb);   /* (المثلّثُ لا يغيّر الاختيار: لا بطائقَ تُستدعى) */
       /* ‏تطيرُ التحديداتُ من الكتاب إلى البطائق والكتابُ بطريقة الصفحتين وحدها (طلبُ صاحب الموقع) — وفيما سواها تظهر البطائقُ حالًا */
       const fly = bkModeGet() === 'two' && !!pkSplitOn(id);
       if (pubPick) { pkAwait.delete(id); if (fly) hlFill.add(id); }
@@ -33606,7 +33656,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     renderCmSection();
   }
   document.addEventListener('dblclick', e => {
-    const nm = e.target.closest && e.target.closest('#cm-body .pk-fstrip--ed .pg-face[aria-expanded] > .pg-nm');
+    const nm = e.target.closest && e.target.closest('#cm-body .pk-fstrip--ed .pg-face[data-pkkids] > .pg-nm');
     if (!nm) return;
     const face = nm.parentElement, f = face.dataset.pkf, id = face.closest('.pk-fstrip').dataset.pkid;
     if (f === '') return;
@@ -33896,9 +33946,10 @@ void main() {
       const target = box.classList.contains('is-wide') ? f : (row.closest('.pg-box') || {}).querySelector && row.closest('.pg-box').querySelector(':scope > .pg-face');
       if (!target) return;
       e.preventDefault(); e.stopPropagation();
-      /* ‎Esc‎ يُغلق دائمًا: يُختار المفتوحُ أوّلًا فيصير نقرُه إغلاقًا (نقرُ مفتوحٍ غير مختارٍ يختاره فقط) */
-      pkFs[target.closest('.pk-fstrip').dataset.pkid] = target.dataset.pkf;
-      pkFocusKeep = target.dataset.pkf; target.click();
+      /* ‎Esc‎ يُغلق دائمًا: بمثلّثه (ROADMAP-FOLDER-TOGGLES ق٣: الوجهُ لا يطوي)، والتركيزُ على وجهه */
+      const tw = target.parentElement.querySelector(':scope > .pg-tw');
+      if (!tw) return;
+      pkFocusKeep = target.dataset.pkf; tw.click();
       return;
     } else return;
     e.preventDefault();
