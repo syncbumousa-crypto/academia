@@ -13661,7 +13661,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const fr = f.getBoundingClientRect(), ir = ic.getBoundingClientRect(), k = f.offsetWidth ? fr.width / f.offsetWidth : 1, ky = f.offsetHeight ? fr.height / f.offsetHeight : 1;
       if (!k || !ky || !ir.width) return;
       const rtl = getComputedStyle(f).direction === 'rtl', w = t.offsetWidth || 24, h = t.offsetHeight || 24;
-      const il = (ir.left - fr.left) / k, iw = ir.width / k, ic0 = (ir.top - fr.top) / ky + ir.height / ky / 2;
+      /* (والأيقونةُ قد تكون في منتصف انزلاقها (‎pkInnerFly‎ — ‎translate‎): يُطرح فيُوضع المثلّثُ حيث تنتهي هي، لا حيث هي الآن) */
+      const tv = (getComputedStyle(ic).translate || '').split(' ').map(parseFloat), tx = isFinite(tv[0]) ? tv[0] : 0, ty = isFinite(tv[1]) ? tv[1] : 0;
+      const il = (ir.left - fr.left) / k - tx, iw = ir.width / k, ic0 = (ir.top - fr.top) / ky + ir.height / ky / 2 - ty;
       const x = f.offsetLeft + (rtl ? il + iw : il - w), y = f.offsetTop + ic0 - h / 2;
       t.style.right = 'auto'; t.style.left = x.toFixed(1) + 'px'; t.style.top = y.toFixed(1) + 'px';
     });
@@ -13891,8 +13893,12 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
       el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: T, easing: E, composite: 'add' });
     };
-    slide(b.querySelector(':scope > .pg-tw'), old.tw);
-    slide(f.querySelector(':scope > .pk-fi'), old.fi);
+    /* (والمثلّثُ يُوضع بحذاء الأيقونة (‎pkTwPlace‎) — فينزلق بانزلاقها نفسِه؛ كان يُقاس وحده فيبدأ من موضعٍ لم يكن فيه بعدُ (‎25px‎ في الطيّ)) */
+    const fi = f.querySelector(':scope > .pk-fi'), tw = b.querySelector(':scope > .pg-tw');
+    if (fi && old.fi && fi.getBoundingClientRect().width) {
+      const n = pkWRel(fi, br, rtl), dx = old.fi.x - n.x, dy = old.fi.y - n.y;
+      if (Math.abs(dx) >= .5 || Math.abs(dy) >= .5) [fi, tw].forEach(el => el && el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: T, easing: E, composite: 'add' }));
+    }
     const cnt = f.querySelector(':scope > .pg-cnt');
     if (old.r && old.cl && !(cnt && cnt.offsetParent)) {
       const g = old.cl, fr = pkWRel(f, br, rtl);
