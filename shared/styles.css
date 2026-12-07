@@ -21073,9 +21073,10 @@ html[data-theme="dark"] #cm-body .pk-sp__t, html[data-theme="dark"] .pk-sp__log 
 #cm-body .pk-sp__mount { display: block; }
 #cm-body .pk-sp__mount { position: absolute; inset: 0; }
 #cm-body iframe.pk-sp__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: normal; padding: 0; border-radius: 0; }
-#cm-body .pk-sp__stop { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; font-size: 14px; color: var(--u-lab, #5d6b82); }
+#cm-body .pk-sp__stop { all: unset; position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: 14px; color: var(--u-lab, #5d6b82); cursor: pointer; }
 #cm-body .pk-sp__stop[hidden] { display: none; }
-#cm-body .pk-sp__stop button { all: unset; cursor: pointer; justify-self: center; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--u-dash, #2c5e65); color: var(--u-dash, #2c5e65); }
+#cm-body .pk-sp__stop:hover { color: var(--u-ink, #14233f); }
+html[data-theme="dark"] #cm-body .pk-sp__stop:hover { color: #e7ecee; }
 .pk-sp__log { position: fixed; z-index: 9000; width: min(420px, calc(100vw - 16px)); max-height: min(60vh, 520px); overflow: auto; padding: 8px; border-radius: 14px;
   background: var(--u-in-bg, #fff); border: 1px solid var(--u-line, rgba(44, 94, 101, .16)); box-shadow: 0 14px 34px -14px rgba(20, 35, 63, .4); font-size: 13px; color: var(--u-ink, #14233f); }
 html[data-theme="dark"] .pk-sp__log { background: #2a3134; border-color: #444c4f; color: #e7ecee; }

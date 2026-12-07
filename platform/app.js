@@ -49144,8 +49144,7 @@ void main() {
     if (ready) queueMicrotask(spMountAll);
     return `<div class="kt-view pk-space" data-pkid="${esc(id)}" data-spk="${esc(key)}"><div class="pk-sp__box">`
       + (ready ? `<div class="pk-sp__mount" data-spk="${esc(key)}" data-pkid="${esc(id)}" data-page="${esc(page)}"></div>` : '')
-      + `<div class="pk-sp__stop" hidden><span>${state.lang === 'en' ? 'This page stopped responding' : 'توقّفت هذه الصفحة عن الاستجابة'}</span>`
-      + `<button type="button" data-spact="reload" data-spk="${esc(key)}">${state.lang === 'en' ? 'Reload' : 'أعد التحميل'}</button></div></div></div>`;
+      + `<button type="button" class="pk-sp__stop" data-spact="reload" data-spk="${esc(key)}" hidden>${state.lang === 'en' ? 'Tap to show the page' : 'اضغط لعرض الصفحة'}</button></div></div>`;
   }
   /* مساحةٌ بُنيت قبل المجلدات الحقيقيّة (وضعُ ‎prog‎ بلا مجلد): يُصنع لها مجلدٌ باسم ما أعلنته الصفحة */
   const spMigrating = new Set();
@@ -49216,11 +49215,14 @@ void main() {
       if (!live) { clearInterval(spWatchT); spWatchT = 0; }
     }, 2000);
   }
-  const spStops = new Map();   /* ‏‎key|page‎ ⇐ وقتُ آخر توقّف */
+  const spStops = new Map(), spStopsN = new Map();   /* ‏‎key|page‎ ⇐ وقتُ آخر توقّف · عددُ الإعادات */
   function spStop(f, r) {
     const box = f.closest('.pk-sp__box'), k = r.key + '|' + (r.page || ''), t = spStops.get(k) || 0;
     if (spIO) spIO.unobserve(f); SP_FR.delete(f); f.remove(); spStops.set(k, Date.now());
-    if (Date.now() - t > 120000) { spMountAll(); return; }   /* أوّلُ توقّف: إعادةُ تحميلٍ صامتة */
+    /* لا كلامَ عن «توقّف» أبدًا (طلبُ صاحب الموقع): يُعاد التحميلُ بصمت حتى ثلاثَ مرّاتٍ في دقيقتين،
+       ثمّ يُترك مكانُها هادئًا: «اضغط لعرض الصفحة» */
+    const n = Date.now() - t < 120000 ? (spStopsN.get(k) || 0) + 1 : 1; spStopsN.set(k, n);
+    if (n <= 3) { setTimeout(spMountAll, n === 1 ? 0 : 1500 * n); return; }
     const st = box && box.querySelector('.pk-sp__stop'); if (st) st.hidden = false;
   }
   /* ===== الجسر ===== */
@@ -49322,7 +49324,7 @@ void main() {
   /* «أعد التحميل» بعد توقّف الصفحة */
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('#cm-body [data-spact="reload"]'); if (!b) return;
-    e.preventDefault(); const box = b.closest('.pk-sp__box'); box.querySelector('.pk-sp__stop').hidden = true;
+    e.preventDefault(); const box = b.closest('.pk-sp__box'); b.hidden = true; spStopsN.clear();
     if (!box.querySelector('.pk-sp__mount')) renderCmSection(); else spMountAll();
   });
   /* نسخةٌ جديدة ⇐ تُرسل للإطار الحيّ (لا إعادةُ رسمٍ للموقع) */
