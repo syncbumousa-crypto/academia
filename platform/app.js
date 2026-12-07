@@ -13688,7 +13688,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     pkFsb(strip);
     /* ويُعاد القياسُ متى تغيّر قدرُ الشريط (انبساطُ المساحة، تبدّلُ القسمة، الخطوط): مراقبٌ واحدٌ لكلّ الشرائط */
     if (window.ResizeObserver && !strip.pkRo) {
-      pkFitRo = pkFitRo || new ResizeObserver(es => es.forEach(e => { const t = e.target; if (t.isConnected && e.contentRect.width && (t.pkFitW || 0) !== Math.round(e.contentRect.width)) { t.pkFitW = Math.round(e.contentRect.width); pkFit(t); } }));
+      pkFitRo = pkFitRo || new ResizeObserver(es => es.forEach(e => { const t = e.target; if (t.isConnected && e.contentRect.width && (t.pkFitW || 0) !== Math.round(e.contentRect.width)) { t.pkFitW = Math.round(e.contentRect.width); pkFit(t, true); } }));
       strip.pkRo = 1; pkFitRo.observe(strip);
     }
     /* ق٥: كلُّ لوحٍ يأكل ‎12px‎ من عرض ما فيه، فيختنق العمقُ في الجوّال. فاللوحُ الذي ضاق عن ‎360px‎
