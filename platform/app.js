@@ -10651,6 +10651,31 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     }, 13000);
   };
   const pkStgPinned = x => { const st = x.closest && x.closest('#cm-body .pk-fstrip'), f = x.closest && x.closest('.pg-face'), o = st && f && pkStgFilt[st.dataset.pkid]; return !!(o && o.picks.some(p => p.f === f.dataset.pkf)); };
+  /* (بلاغُ صاحب الموقع: «لما يكون المستخدم محدد شي ثم يحاول يغلق الكبسولة ما يقدر») الكبسولةُ المختارُ منها شريطٌ لا تنطوي بموعدها
+     ولا بنقرٍ خارجها — لكنّ قوسَ الطيّ طلبٌ صريح: يرفع شرائطَ هذا المجلد من التصفية (ويبقى ما اختير من غيره)، ثمّ تنطوي */
+  function pkStgUnpin(x) {
+    const st = x.closest('#cm-body .pk-fstrip'), face = x.closest('.pg-face'); if (!st || !face) return;
+    const id = st.dataset.pkid, f = face.dataset.pkf, o = pkStgFilt[id]; if (!o) return pkStgShut(x);
+    o.picks = o.picks.filter(p => p.f !== f);
+    if (!o.picks.length) { delete pkStgFilt[id]; if (pkSolo[id] === o.sel) delete pkSolo[id]; }
+    else {
+      let lca = o.picks[0].path.slice();
+      o.picks.forEach(p => { let i = 0; while (i < lca.length && i < p.path.length && lca[i] === p.path[i]) i++; lca = lca.slice(0, i); });
+      const fs = new Set(o.picks.map(p => p.f));
+      o.sel = fs.size === 1 ? [...fs][0] : (lca.length ? lca[lca.length - 1] : '');
+      pkFs[id] = o.sel;
+      if (fs.size === 1 && o.picks[0].w) pkSolo[id] = o.sel; else delete pkSolo[id];
+    }
+    pkAwait.delete(id);
+    const keep = [...st.querySelectorAll('.pg-cnt--stg.is-stclk')].map(y => y.closest('.pg-face').dataset.pkf);
+    renderCmSection();
+    /* ما كان مفتوحًا يُرسم مفتوحًا بلا حركة، وهذه وحدها تنطوي من مفتوحها */
+    keep.forEach(kf => {
+      const nc = document.querySelector(`#cm-body .pk-fstrip[data-pkid="${CSS.escape(id)}"] .pg-face[data-pkf="${CSS.escape(kf)}"] > .pg-cnt--stg`); if (!nc) return;
+      if (!nc.classList.contains('is-peek')) { pkCapPlace(nc); nc.classList.add('pg-cnt--now', 'is-peek', 'is-stclk', 'is-stdone'); void nc.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => nc.classList.remove('pg-cnt--now'))); }
+      if (kf === f) requestAnimationFrame(() => requestAnimationFrame(() => pkStgShut(nc))); else { pkStgWake(nc); pkStgAuto(nc); }
+    });
+  }
   const pkStgShut = x => {
     if (pkStgPinned(x)) return;   /* المختارُ منها شريطٌ لا ينطوي */
     clearTimeout(x._stTm); x.classList.remove('pg-cnt--now');
@@ -10687,7 +10712,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const tgc = tgb && tgb.parentElement.querySelector(':scope > .pg-face > .pg-cnt--stg');
     if (tgb) {
       e.preventDefault(); e.stopImmediatePropagation(); if (!tgc) return;
-      if (tgc.classList.contains('is-peek')) pkStgShut(tgc);
+      if (tgc.classList.contains('is-peek')) { if (pkStgPinned(tgc)) pkStgUnpin(tgc); else pkStgShut(tgc); }
       else { pkCapPlace(tgc); tgc.classList.add('is-peek', 'is-stclk'); pkCapPeekOn = pkCapPeekOn.filter(y => y !== tgc); pkStgWake(tgc); pkStgAuto(tgc); }
       return;
     }
