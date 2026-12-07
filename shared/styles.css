@@ -20835,3 +20835,4 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
    في صفّ الشريط الأعلى إن فُتح فيه مجلد: كلُّ مربّعٍ بعرضه والصفُّ مغلق (‎--pk-w‎ يحسبه ‎pkFit‎)، لا ينضغط ولا يتمدّد.
    والمفتوحُ لا يضيق عمّا يسع أبناءه (‎min-width‎ من ‎pkTrayMin‎ يغلب) — فإن زاد مرّ الصفّ أفقيًّا */
 .pk-fstrip.pk-lg > .pg-row:has(> .pg-box.is-wide) > .pg-box:is(.is-wide, :not(.is-wide))[style*="--pk-w"] { flex: 0 0 auto; width: var(--pk-w); }
+.pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) > .pg-face:not(:has(> .pg-cnt)) > .pg-nm::after { padding-inline-start: 0; }   /* (بلا دائرة: لا حجزَ في آخر الاسم) */
