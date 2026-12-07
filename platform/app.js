@@ -11205,7 +11205,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   function pkActTools(id, pub) {
     const a = id ? pkActOf(id) : 'mid';
     if (!a && pub && pkBankOn(id) && !pkSplitOn(id) && pkMidOff[id]) return pkBankNoSel();   /* (البنكُ وحدَه في المنشورة: أزرارُ التحديد باهتةً — طلبُ صاحب الموقع) */
-    if (!a) return pub && !(pkBankOn(id) && !pkSplitOn(id) && pkMidOff[id]) ? `<button type="button" class="pk-hideall" data-pkhideall>${esc(T().pkHideAll)}</button>` : '';   /* والبنكُ وحدَه في المنشورة بلا «إخفاء الكل» */   /* لا نشِطة: لا أدوات */
+    if (!a) return pub && !(pkBankOn(id) && !pkSplitOn(id) && pkMidOff[id]) ? `<button type="button" class="pk-hideall" data-pkhideall>${esc(T().pkHideAll)}</button>` + pkKcZoomHTML() : '';   /* والبنكُ وحدَه في المنشورة بلا «إخفاء الكل» */   /* لا نشِطة: لا أدوات */
     /* وفي النشر بلا مصادر: لا كتابَ يُقلَّب، فلا أدواتَ له (كانت أزرارُ التقليب تظهر دوائرَ خاوية) */
     if (a === 'book' && pub && !pkSrcAny(id)) return '';
     /* والإضافةُ مستطيلٌ بزوايا مستديرة ونصُّه بحسب المساحة الملموسة (طلبُ صاحب الموقع): «إضافة أول مصدر / مجلد / سؤال» */
