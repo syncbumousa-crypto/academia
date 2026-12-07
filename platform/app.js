@@ -28270,14 +28270,38 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const prop = side === 'r' ? 'marginRight' : 'marginLeft';
     N.animate([{ [prop]: -d + 'px' }, { [prop]: '0px' }], { duration: PKFX.IN, easing: 'cubic-bezier(.2, .8, .2, 1)' });
   }
+  /* (طلبُ صاحب الموقع: «لما اكون فاتح مساحة الملخص لحالها ثم افتح مساحة المصادر او اغلقها» يختفي شريطُ التمرير ثمّ يرجع)
+     محتوى المساحة الداخلة أو الخارجة يظهر ويخفت — وطبقةُ شريطَي الكتاب (‎.cbk-scr__ov‎) داخلَ عارضه فكانت تخفت معه. فيُحرَّك ما في
+     العارض سواها، وتبقى هي ظاهرةً تتبع حافّةَ المساحة */
+  const pkFxKids = P => [...P.children].flatMap(c => c.querySelector(':scope > .cbk-scr__ov') ? [...c.children].filter(x => !x.classList.contains('cbk-scr__ov')) : [c]);
+  /* طبقةُ الشريطين تتبع مربّعَ المساحة الحيَّ كلَّ إطارٍ ما دامت الحركةُ جارية (كما في التجميد — ‎bkScrFrzFrame‎)، ثمّ تُردّ إلى رسمتها */
+  function pkOvTrack(P, anims) {
+    if (bkReduce()) return;
+    P.querySelectorAll('.pk-src__view.is-scr').forEach(v => {
+      const b = v.pkBk; if (!b || !b.scroll || !b.scrOv || !b.scr || b.frz) return;
+      const ov = b.scrOv, src = v.closest('.pk-src') || v;
+      ov.style.clipPath = 'inset(0 round 14px)';
+      let on = true;
+      const put = () => { if (!on || b.frz || !ov.isConnected) return;
+        const par = b.scr.offsetParent, r = src.getBoundingClientRect(); if (!par || !r.width) return;
+        const pr = par.getBoundingClientRect();
+        Object.assign(ov.style, { inset: 'auto', left: (r.left - pr.left - par.clientLeft) + 'px', top: (r.top - pr.top - par.clientTop) + 'px', width: r.width + 'px', height: r.height + 'px' }); };
+      const tick = () => { if (!on) return; put(); requestAnimationFrame(tick); };
+      put(); requestAnimationFrame(tick);
+      const fin = a => { try { const t = a.effect && a.effect.getComputedTiming(); return !!t && isFinite(t.endTime); } catch (e) { return false; } };
+      Promise.all(anims.filter(fin).map(a => a.finished.catch(() => {}))).then(() => requestAnimationFrame(() => {
+        on = false; if (b.frz || !b.scrOv) return; b.scrFitK = ''; bkScrFit(b); }));
+    });
+  }
   /* الدخول: ‎card‎ المربّعُ بعد الرسم، ‎E‎ المنطقةُ الداخلة، ‎N‎ جارُها (يتضيّق بهامشٍ يذوب)، ‎A0‎ اسمُ النشِطة قبلها */
   function pkPaneEnter(card, E) {
     const sp = card.querySelector('.post-ytmain > .pk-split');
     if (!sp) return;
     /* محتواها يظهر بعد أن تنبسط — هو لا هي (الكتلةُ تُقاس منها فلا تُزاح) */
-    [...E.children].forEach(c => c.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+    pkFxKids(E).forEach(c => c.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
       { duration: PKFX.IN * .5, delay: PKFX.IN * .4, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' }));
     pkLiveBand(card, sp.getAnimations({ subtree: true }));
+    pkOvTrack(E, sp.getAnimations({ subtree: true }));
     pkAnimsNextFrame(card);
   }
   /* الخروج بلا نسخ: ‎L‎ المنطقةُ الخارجةُ في مكانها الحقيقيّ — محتواها يخفت ويهبط، ولسانُها ينزل في الذيل، وعرضُها ينطوي إلى طرف
@@ -28374,7 +28398,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (noMid && other) sp.style.justifyContent = 'space-between';
     L.style.overflow = 'hidden'; L.style.boxSizing = 'border-box'; L.classList.add('pk--chromeout');   /* أوّلَ ما يغيب (المرحلة ١) */
     pkFxPin(L);   /* يخرج: محتواه ثابتُ العرض حتى يُرفع (لا يُعاد ترتيبُ شجرةٍ ممتلئةٍ في كلّ إطار) */
-    [...L.children].forEach(c => c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }],
+    pkFxKids(L).forEach(c => c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }],
       { duration: D * .35, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' }));
     /* وحاشيتُها تنطوي معها (وإلّا وقفت عند عرض الحاشية ثمّ قفز جارُها بقدرها حين تُرسم) */
     const cs = getComputedStyle(L), pd = { paddingLeft: cs.paddingLeft, paddingRight: cs.paddingRight, borderLeftWidth: cs.borderLeftWidth, borderRightWidth: cs.borderRightWidth };
