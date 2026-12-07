@@ -20781,6 +20781,7 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
    الهلالُ ‎3.5px‎ يمدّ ‎5.5‎ عن حافّة الدائرة، فلا تكفيه فسحةُ ‎5‎. والاسمُ ذو السطر الواحد يُحجز له **بهامش** لا بحشوة:
    القصُّ (‎overflow: hidden‎) والنقاطُ «…» عند حافّة الحشوة، فكانت الحشوةُ تُري الحرفَ تحت الدائرة */
 .pk-fstrip.pk-lg .pg-box:not(.is-wide) > .pg-face > .pg-nm { padding-inline-end: 0; margin-inline-end: 28px; }
+.pk-fstrip.pk-lg .pg-box:not(.is-wide) > .pg-face:not(:has(> .pg-cnt)) > .pg-nm { margin-inline-end: 0; }   /* (مجلدٌ بلا بطائق: لا دائرةَ فلا حجزَ لها) */
 .pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) > .pg-face > .pg-nm { margin-inline-end: 0; }
 .pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) > .pg-face > .pg-nm::after { padding-inline-start: 28px; }
 /* والمفتوحُ: الدائرةُ في سطر الاسم بعده وجسمُها في صندوقٍ أعرض (حشوتُه) — قيس: ‎-2px‎ يعطي الفسحةَ نفسَها (‎6px‎ بين الهلال والحرف) */
