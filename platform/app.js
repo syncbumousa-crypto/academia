@@ -11434,7 +11434,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      (شريطُ المساهمات الأساسيّ) لا شريطَ المساحة ولا لوحَها — حتى يلمس المستخدمُ مساحةً فتصير عجلتُها لها.
      والتكبيرُ بـ‎Ctrl/⌘‎ أو قرصِ اللوحة يبقى لمن تحته */
   const pkWheelHost = el => {
-    for (let n = el && el.parentElement; n && n !== document.body; n = n.parentElement) {
+    for (let n = el && el.parentElement; n && n !== document.documentElement; n = n.parentElement) {   /* والجسمُ نفسُه هو المُمرِّرُ في الموقع */
       const oy = getComputedStyle(n).overflowY;
       if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 1) return n;
     }
