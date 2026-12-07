@@ -20922,9 +20922,9 @@ html[data-theme="dark"] .x3-rimw:has(> .x3-tgb:is(:hover, :focus-visible)) > .pg
    «الكبسولات ابيها تكون جنب المكان حق مجلدها وبس ما يحتاج يطلع خط تفرعي لها» ثمّ «الخط المتصل كان ينبغي يبقى موجود متصل بالمربعات حقت الصح»:
    القضيبُ (‎.x3::before‎) يمرّ بين مربّعات الصحّ والدوائر — لا في وسط الدوائر — ووتدُ كلّ صفٍّ يصل مربّعَه بالقضيب ويقف عنده (لا فرعَ إلى
    الدائرة). والدائرةُ أبعدُ ‎6px‎ (‎−36‎) لتتّسع لهلالها، والحاشيةُ ‎59‎ (فتبقى الأولى خارج فجوة الأيقونة) بخصوصيّةٍ تغلب ‎:is(.x3, #cm-cards)‎ */
-#cm-body .post-ytmain > .pk-split > .pk-bank.is-ro > :is(.x3, #cm-cards).cx-ro:not(.cx-nodot):not(.cx-nojr) { padding-inline-start: 62px; margin-inline-start: -14px; }   /* (ثمّ بطلبه: «ليه فيه هامش باليمين يغطي على محتوى المساحة، ابي حتى بالطرف اقدر اشوف» — كان الممرَّرُ يقف قبل حافّة المساحة بحشوتها (‎14‎: ‎margin-inline-start: 0‎ القديم) فيُقصّ ما مُرِّر إليها؛ فيمتدّ إلى الحافّة والمحتوى في مكانه (‎59 + 14‎)) */
+#cm-body .post-ytmain > .pk-split > .pk-bank.is-ro > :is(.x3, #cm-cards).cx-ro:not(.cx-nodot):not(.cx-nojr) { padding-inline-start: 66px; margin-inline-start: -14px; }   /* (ثمّ بطلبه: «ليه فيه هامش باليمين يغطي على محتوى المساحة، ابي حتى بالطرف اقدر اشوف» — كان الممرَّرُ يقف قبل حافّة المساحة بحشوتها (‎14‎: ‎margin-inline-start: 0‎ القديم) فيُقصّ ما مُرِّر إليها؛ فيمتدّ إلى الحافّة والمحتوى في مكانه (‎59 + 14‎)) */
 #cm-body .pk-bank.is-ro > .x3.cx-ro .x3-st > .x3-dot { inset-inline-start: -36px; }
-#cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr)::before { inset-inline-start: 54px; }
+#cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr)::before { inset-inline-start: 58px; }
 #cm-body .pk-bank.is-ro .x3.cx-ro .x3-st:has(> .x3-dot) > .x3-hd::before,
 #cm-body .pk-bank.is-ro .x3.cx-ro .x3-st:has(> .x3-dot) > .x3-hd:hover::before { inset-inline-start: -8px; width: 8px; transition: none; }   /* (والوتدُ يقف عند حافّة المربّع ولا يمرّ تحته — لا تداخل) */
 #cm-body .pk-bank.is-ro .x3.cx-ro .x3-st:has(> .x3-dot) > .x3-hd::after { content: none; }
@@ -20957,4 +20957,4 @@ html[data-theme="dark"] #cm-body .pk-bank.is-ro .x3.cx-ro .x3-sub.has-rail::befo
 #cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr) { padding-top: 29px; }
 /* (ثمّ بطلبه: «نودي العناصر يمين وفوق اكثر») الدوائرُ في عمود الأيقونة تحتها (الحاشيةُ ‎54‎ والقضيبُ ‎46‎ — ثمّ بطلبه: «تحته بشكل زاوي»: الدائرةُ تحت الأيقونة مائلةً عنها يسارًا ‎18px‎ — الحاشيةُ ‎62‎ والقضيبُ ‎54‎)، وفُسحةُ فجوتها في البنك ‎4‎ لا ‎9‎
    (‎pkNotch‎) فتنتهي عند ‎22‎ — والصفُّ الأوّلُ من ‎26‎: قوسُ دائرته فوقها يبقى تحت الفجوة، واسمُه إذا مُرِّر لا يُقصّ */
-#cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr) { padding-top: 22px; }   /* (ثمّ بطلبه: «ارفع فوق شوي» — والدائرةُ مائلةٌ عن الأيقونة يسارًا فتصعد ولا يدخل قوسُها الفجوة: ‎26 → 22‎) */
+#cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr) { padding-top: 18px; }   /* (ثمّ بطلبه: «ارفع فوق شوي» ثمّ «يسار شوووي وارفع» — ‎18‎، والحاشيةُ ‎66‎ والقضيبُ ‎58‎: الدائرةُ وقوسُها خارج عمود الفجوة كلّه — والدائرةُ مائلةٌ عن الأيقونة يسارًا فتصعد ولا يدخل قوسُها الفجوة: ‎26 → 22‎) */
