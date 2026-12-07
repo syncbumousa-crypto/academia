@@ -7555,11 +7555,18 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
 
   /* نقطة إعادة الرسم الوحيدة: القسم النشط في نافذة واحدة أسفل الشريط الواحد */
   function renderCmSection() {
-    let stPre = null; try { stPre = pkStripPre(); } catch (e) {}
-    let capPre = null; try { capPre = pkCapPre(); } catch (e) {}
-    let rimPre = null; try { rimPre = pkRimPre(); } catch (e) {}   /* (الكبسولاتُ المفتوحةُ تبقى مفتوحةً بعد أيّ رسم — طلبُ صاحب الموقع) */
-    try { return renderCmSection0(); } finally { try { cmFarWatch(); } catch (e) {} try { pkSplFitAll(); } catch (e) {} try { pkSrcHFit(); } catch (e) {} try { hlAfterRender(); } catch (e) {} try { bk2Prefetch(); } catch (e) {} try { pkLightNew(); } catch (e) {} try { pkStripAnim(stPre); } catch (e) {} try { pkCapPost(capPre); } catch (e) {} try { pkCapKeepNow(); } catch (e) {} try { pkRimAll(rimPre); } catch (e) {} try { pkEsWatch(); } catch (e) {} }
+    /* (‎window.__pkProf = []‎ في الطرفيّة: تُسجَّل مدّةُ كلّ خطوةٍ من خطوات الرسم — لتتبّع القفزات) */
+    const P = window.__pkProf, t = (k, f) => { if (!P) return f(); const a = performance.now(); try { return f(); } finally { P.push([k, Math.round(performance.now() - a)]); } };
+    let stPre = null; try { stPre = t('stPre', pkStripPre); } catch (e) {}
+    let capPre = null; try { capPre = t('capPre', pkCapPre); } catch (e) {}
+    let rimPre = null; try { rimPre = t('rimPre', pkRimPre); } catch (e) {}   /* (الكبسولاتُ المفتوحةُ تبقى مفتوحةً بعد أيّ رسم — طلبُ صاحب الموقع) */
+    try { return t('render0', renderCmSection0); } finally {
+      [['far', cmFarWatch], ['splFit', pkSplFitAll], ['srcH', pkSrcHFit], ['hlAfter', hlAfterRender], ['prefetch', bk2Prefetch], ['lightNew', pkLightNew],
+        ['stripAnim', () => pkStripAnim(stPre)], ['capPost', () => pkCapPost(capPre)], ['capKeep', pkCapKeepNow], ['rimAll', () => pkRimAll(rimPre)], ['esWatch', pkEsWatch]]
+        .forEach(([k, f]) => { try { t(k, f); } catch (e) {} });
+    }
   }
+
   /* الدعوة (الاقتراحُ ٤ من صاحب الموقع): مساهماتٌ مغبّشةٌ تُوحي بما ينتظر، وفوقها بطاقةٌ تقول اختر قسمًا من فوق */
   function cmPickHTML() {
     const row = (a, b) => `<div class="cm-pick__row"><span class="cm-pick__av"></span><span class="cm-pick__ln"><i style="width:${a}%"></i><i style="width:${b}%"></i></span></div>`;
@@ -13745,6 +13752,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     queueMicrotask(() => pkFlipPlay(id));
   }
   function pkFlipPlay(id) {
+    const a0 = performance.now(); try { return pkFlipPlay0(id); } finally { if (window.__pkProf) window.__pkProf.push(['flipPlay', Math.round(performance.now() - a0)]); }
+  }
+  function pkFlipPlay0(id) {
     const m = PKF.prev.get(id); PKF.prev.delete(id);
     const wm = PKF.words.get(id) || new Map(); PKF.words.delete(id);
     const strip = document.querySelector('#cm-body .pk-fstrip[data-pkid="' + CSS.escape(id) + '"]');
@@ -33665,7 +33675,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
          المقاساتُ النهائيّة (قدرُ اسم كلّ مغلق وتسطيحُ اللوح الضيّق) كانت تُحسب في الإطار التالي (‎pkFitSoon‎)، فيُرسم
          إطارٌ أوّلٌ بلا هي — والمفتوحُ الأخيرُ أعرضُ ما يكون فيه — فيفيض الصفُّ فيظهر شريطُه لحظةً ثمّ يختفي.
          فتُحسب ههنا قبل أن يُرسم شيء، وصفوفُ الشريط بلا تمريرٍ ما دامت قامتُه تنتقل */
-      if (st1 && st1.classList.contains('pk-lg')) pkFit(st1);
+      if (st1 && st1.classList.contains('pk-lg')) { const a = performance.now(); pkFit(st1); if (window.__pkProf) window.__pkProf.push(['clickFit', Math.round(performance.now() - a)]); }
       /* ===== والكتلُ تُعاد بعد ضبط الشريط (شكوى صاحب الموقع: «الصفحة تطلع برا مساحتها لجزء من الثانية») =====
          خطّافُ ما بعد الرسم رسمها والشريطُ قبل ‎pkFit‎ — أطولُ بنحو ‎10px‎ — ثمّ رفع ‎pkFit‎ المساحةَ. والقسمةُ لم يتغيّر حجمُها
          فلا ينبّه مراقبُ الحجم، والقامةُ قبلُ وبعدُ سواءٌ فلا تجري حلقةُ الحركة: فتبقى الكتلةُ والصفحاتُ تحت مكانهما إطارات */
