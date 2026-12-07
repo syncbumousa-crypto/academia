@@ -20977,3 +20977,5 @@ html[data-theme="dark"] #cm-body .cx-ftsel .cx-selbar__none { border-color: rgba
 html[data-theme="dark"] #cm-body .pk-hideall { border-color: rgba(255, 255, 255, .14); background: linear-gradient(rgba(255, 255, 255, .1), rgba(255, 255, 255, .05)); color: var(--u-tx, #e9eef0); }
 #cm-body .pk-hideall:hover { background: rgba(225, 193, 114, .16); border-color: var(--u-line); }
 html[data-theme="dark"] #cm-body .pk-hideall:hover { background: linear-gradient(rgba(255, 255, 255, .15), rgba(255, 255, 255, .08)); border-color: rgba(255, 255, 255, .14); }
+/* (طلبُ صاحب الموقع: «فيه خط عمدي عاليمين … شيله») خيطُ الفصل قبل أزرار التحديد يفصلها عمّا قبلها في التذييل — فإن لم يكن قبلها شيءٌ (البنكُ المنشور) فلا خيط */
+#cm-body .cx-acttools > .cx-ftsel:first-child > .cx-ftsel__sep { display: none; }
