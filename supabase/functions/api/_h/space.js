@@ -182,6 +182,21 @@ export async function publish(uid, code) {
   return r ? { ok: true, pub: r.pub } : { error: 'No programmed space in this course yet.' };
 }
 
+/* ===== استيرادُ ملفٍّ من رابطٍ عامّ (للمساعد: صفحةٌ كبيرةٌ لا يُعاد كتابتُها حرفًا حرفًا) ===== */
+export async function fetchPublic(url) {
+  let u; try { u = new URL(T(url)); } catch (e) { return { error: 'Bad URL.' }; }
+  if (u.protocol !== 'https:') return { error: 'Only https URLs.' };
+  if (/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|\[|0\.)/.test(u.hostname) || /\.(internal|local)$/.test(u.hostname) || /supabase\.(co|in)$/.test(u.hostname)) return { error: 'That host is not allowed.' };
+  const r = await fetch(u.toString(), { redirect: 'follow', headers: { 'user-agent': 'AcademiaSpaceImport/1' } }).catch(() => null);
+  if (!r || !r.ok) return { error: `Could not fetch (${r ? r.status : 'network'}).` };
+  const buf = new Uint8Array(await r.arrayBuffer());
+  if (buf.length > LIM.file) return { error: `The file is larger than ${LIM.file / 1048576} MB.` };
+  const ct = r.headers.get('content-type') || '';
+  if (/^(text\/|application\/(json|javascript|xml)|image\/svg)/.test(ct) || !/^(image|font|audio|video)\//.test(ct)) return { text: new TextDecoder().decode(buf), type: ct };
+  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return { b64: btoa(bin), type: ct };
+}
+
 /* ===== المراجعةُ الآليّة — تنبيهاتٌ تساعد ولا تمنع ===== */
 export function check(files, bankKeys) {
   const warn = [], idx = files['index.html'];
@@ -233,6 +248,16 @@ export async function onRequest({ request, params }) {
       if (path === 'mode') return J(await setMode(s.uid, code, b.mode));
       if (path === 'revert') return J(await revert(s.uid, code, T(b.commit), 'Owner'));
       if (path === 'restore') return J(await restore(s.uid, code, T(b.commit), 'Owner'));
+      /* رفعُ ملفّاتٍ من الموقع (صاحبُ المساهمة): صفحةٌ جاهزةٌ تدخل المساحةَ كما هي — إيداعٌ على الرأس الحاليّ */
+      if (path === 'upload') {
+        const files = b.files && typeof b.files === 'object' ? b.files : {};
+        const changes = Object.keys(files).slice(0, 200).map(p => typeof files[p] === 'string' ? { path: p, content: files[p] } : { path: p, b64: T(files[p] && files[p].b64) });
+        if (!changes.length) return J({ error: 'no files' }, 400);
+        const h = await headOf(s.uid, code);
+        const r = await commit(s.uid, code, (h && h.head) || null, T(b.message) || 'Upload files', 'Owner', changes);
+        if (r.ok && (!h || h.mode !== 'prog')) await setMode(s.uid, code, 'prog');
+        return J(r);
+      }
     }
     return J({ error: 'not-found' }, 404);
   } catch (e) {

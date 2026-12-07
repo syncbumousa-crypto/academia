@@ -10,6 +10,12 @@ The summary area of a contribution can be a **programmed space**: a small websit
 4. Edits: space_read the file, then space_commit with edits [{old, new}] (old must be unique and exact).
 5. Mistakes are cheap: space_revert / space_restore. The user publishes with the contribution.
 
+## Bringing in an existing page (do NOT retype big files)
+- Never rewrite a large existing file or base64 by hand — one wrong character breaks it.
+- If the file is at a public https URL: space_import_url (byte-for-byte, one commit).
+- If it is only in your sandbox or on the user's computer: give the user the file to download, and ask them to upload it on Academia: in their contribution, the summary area "+" menu → "صفحة جاهزة / Ready-made page" (or "رفع ملفات / Upload" in the programmed space toolbar). Then space_list and continue with small edits.
+- After that, change it with space_commit edits [{old,new}] — small exact replacements.
+
 ## How it is shown
 - The page fills the summary area (width changes when the user opens/closes the sources and bank areas — make it responsive). It scrolls inside itself.
 - The reader sees everything at a glance. Do not hide content behind "click to start" buttons.

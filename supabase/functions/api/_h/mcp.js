@@ -131,15 +131,21 @@ const TOOLS = [
   { name: 'space_commit', title: 'Commit changes to the summary space',
     description: "Change the summary space in ONE atomic commit, like a git commit: write files, edit parts of files, delete or move files. The space is a full web page shown inside the summary area of Academia (isolated on its own site): any HTML/CSS/JS, any library or website, YouTube embeds, etc. Link it to Academia with data-ac-* marks and window.academia (see academia://guide). parent must be the current head from space_list (null for the first commit); a stale parent is rejected so you never overwrite newer work. The change shows live on Academia within seconds (draft until the user publishes). Switches the summary area to the programmed mode. Returns warnings from an automatic check — fix them with another commit.",
     inputSchema: { type: 'object', properties: {
-      code: { type: 'string' }, parent: { type: ['string', 'null'], description: 'Current head commit id, or null for the first commit' },
+      code: { type: 'string' }, parent: { type: 'string', description: 'Current head commit id from space_list, or empty string for the first commit' },
       message: { type: 'string', description: 'What changed and why, like a git commit message' },
       changes: { type: 'array', minItems: 1, maxItems: 200, items: { type: 'object', properties: {
         path: { type: 'string' }, content: { type: 'string', description: 'Whole new text of the file' },
         b64: { type: 'string', description: 'Base64 bytes for images, fonts, audio, video' },
         edits: { type: 'array', items: { type: 'object', properties: { old: { type: 'string' }, new: { type: 'string' } }, required: ['old', 'new'] }, description: 'Replace exact unique text spans' },
         delete: { type: 'boolean' }, move_to: { type: 'string' } }, required: ['path'] } } },
-      required: ['code', 'parent', 'message', 'changes'] },
+      required: ['code', 'message', 'changes'] },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false } },
+  { name: 'space_import_url', title: 'Import files from public URLs',
+    description: "Bring existing files into the space byte-for-byte from public https URLs (an HTML page you published, a raw GitHub file, an image), in one commit — use this instead of retyping large files or base64. If the file only exists in your sandbox or on the user's computer, ask the user to upload it on Academia instead: in the summary area, the programmed space toolbar has an Upload button (and History), which accepts HTML/CSS/JS/images.",
+    inputSchema: { type: 'object', properties: { code: { type: 'string' }, parent: { type: 'string', description: 'Current head from space_list, or empty for the first commit' },
+      message: { type: 'string' }, files: { type: 'array', minItems: 1, maxItems: 30, items: { type: 'object', properties: { url: { type: 'string' }, path: { type: 'string', description: 'Where to put it in the space, e.g. index.html' } }, required: ['url', 'path'] } } },
+      required: ['code', 'files'] },
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true } },
   { name: 'space_log', title: 'Space history',
     description: 'The commits of the summary space, newest first: id, parent, message, author, time, size.',
     inputSchema: { type: 'object', properties: { code: { type: 'string' }, n: { type: 'integer', minimum: 1, maximum: 200 } }, required: ['code'] },
@@ -296,12 +302,25 @@ async function callTool(name, a, who) {
       return { path: p, commit: cm.id, lines: lines.length, from_line: a0, to_line: b0, content: part };
     }
     if (name === 'space_commit') {
-      const r = await SP.commit(uid, code, a.parent == null ? null : T(a.parent), T(a.message), (await clientName(who.cid)) || 'Assistant', a.changes);
+      const r = await SP.commit(uid, code, a.parent ? T(a.parent) : null, T(a.message), (await clientName(who.cid)) || 'Assistant', a.changes);
       if (r.error) return r;
       if (!h || h.mode !== 'prog') await SP.setMode(uid, code, 'prog');
       const cm = await SP.commitOf(r.commit), files = await SP.filesOf(cm.tree);
       return Object.assign(r, { mode: 'prog', warnings: SP.check(files, await bankKeys(uid, code)), view,
         note: 'Live on Academia in the summary area (draft). The user publishes it with the contribution.' });
+    }
+    if (name === 'space_import_url') {
+      const changes = [], bad = [];
+      for (const f of (Array.isArray(a.files) ? a.files : []).slice(0, 30)) {
+        const got = await SP.fetchPublic(f && f.url);
+        if (got.error) { bad.push(`${T(f && f.url).slice(0, 120)}: ${got.error}`); continue; }
+        changes.push(got.text != null ? { path: T(f.path), content: got.text } : { path: T(f.path), b64: got.b64 });
+      }
+      if (!changes.length) return { error: 'Nothing imported.', problems: bad };
+      const r = await SP.commit(uid, code, a.parent ? T(a.parent) : (a.parent === undefined ? head : null), T(a.message) || 'Import files', (await clientName(who.cid)) || 'Assistant', changes);
+      if (r.error) return Object.assign(r, { problems: bad });
+      if (!h || h.mode !== 'prog') await SP.setMode(uid, code, 'prog');
+      return Object.assign(r, { problems: bad, view });
     }
     if (name === 'space_log') return { head, commits: (await SP.log(uid, code, a.n || 30)).map(x => ({ commit: x.id, parent: x.parent, message: x.msg, author: x.author, ts: x.ts, bytes: x.n | 0 })) };
     if (name === 'space_diff') {
