@@ -13659,7 +13659,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       t.style.right = 'auto'; t.style.left = x.toFixed(1) + 'px'; t.style.top = y.toFixed(1) + 'px';
     });
   }
+  const pkPT = (k, a) => { if (window.__pkProf) window.__pkProf.push([k, Math.round(performance.now() - a)]); return performance.now(); };
   function pkFit(strip) {
+    let a = performance.now();
     /* ولا يُقاس الاسمُ والشريطُ مخفيّ (المساحةُ تنبسط من أيقونتها، أو وعاءٌ مطويّ): عرضُه حينها صفر، فيصير الحدُّ الأدنى
        أصغرَ من الاسم وينضغط المربّعُ إلى «مجلـ…» بدل أن يفيض الصفُّ ويظهر شريطُ تمريره (طلبُ صاحب الموقع) */
     strip.querySelectorAll('.pg-box:not(.is-wide)').forEach(b => {
@@ -13675,7 +13677,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const miss = nm.scrollWidth - nm.clientWidth, w = b.getBoundingClientRect().width;
       if (miss > 0 && w < 260) b.style.setProperty('--pk-need', Math.ceil(Math.min(260, w + miss + 1)) + 'px');
     });
-    pkCntEnd(strip);
+    a = pkPT('fit.need', a); pkCntEnd(strip); a = pkPT('fit.cntEnd', a);
     /* وقياسٌ ثانٍ بعد أن تسكن حركةُ الفتح والطيّ: ما قيس في منتصفها قد يقع مزاحًا (طلبُ صاحب الموقع: دوائرُ الفرعيّة مرتفعة) */
     const again = () => { if (!strip.isConnected) return; if (strip.querySelector('.pg-wfx')) { strip.pkCntT = setTimeout(again, 250); return; } pkCntEnd(strip); };   /* (لا يُقاس والكلماتُ تسير) */
     clearTimeout(strip.pkCntT); strip.pkCntT = setTimeout(again, 700);
@@ -13695,11 +13697,12 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (!w.classList.contains('is-wide')) { if (w._kidMin) { w._kidMin = 0; if (!w._capGrow) w.style.removeProperty('min-width'); } return; }
       pkTrayMin(w);
     });
+    a = pkPT('fit.trayMin', a);
     strip.querySelectorAll('.pg-box.is-wide').forEach(w => {
       /* ‎offsetWidth‎ لا ‎getBoundingClientRect‎: هذا عرضُ التخطيط، وذاك يقيس اللوحَ وهو في منتصف حركته (مصغَّرًا) */
       if (w.offsetParent && w.parentElement.clientWidth < 360) w.classList.add('is-flat');   /* (يُسطَّح في الصفّ الضيّق — اللوحُ نفسُه صار على قدر اسمه) */
     });
-    pkTwPlace(strip);
+    a = pkPT('fit.flat', a); pkTwPlace(strip); a = pkPT('fit.twPlace', a);
     strip.querySelectorAll('.pg-row').forEach(row => {
       if (!row.offsetParent || row.scrollWidth <= row.clientWidth + 1) return;
       const t = row.querySelector(':scope > .pg-box.is-wide') || row.querySelector(':scope > .pg-box.is-sel');
