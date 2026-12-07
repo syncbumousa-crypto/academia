@@ -16656,8 +16656,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const V = kcvView(cv), w = cv.querySelector('.kcv-world');
     if (!V || !w) return;
     w.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.z})`; w.style.visibility = '';
-    cv.style.backgroundSize = `${20 * V.z}px ${20 * V.z}px`;
-    cv.style.backgroundPosition = `${V.x}px ${V.y}px`;
+    /* (طلبُ صاحب الموقع: «اذا المستخدم صغر فيها، النقاط اللي بالخلفية تصير قريبة من بعض وزحمة … ابي شي اشبه باللي يصير بـMiro») شبكةٌ
+       لا تكثف ولا تتباعد بلا حدّ: خطوتُها على الشاشة تبقى بين ‎16‎ و‎64px‎ — حين تبلغ حدًّا تنتقل إلى مستوًى أربعةُ أضعافه أو ربعُه. وطبقتان:
+       الكثيفةُ (‎g1‎) تتلاشى نحو الصغر وتظهر نحو الكبر، والمتباعدةُ (‎g2 = 4·g1‎) ثابتة — ونقاطُ هذه بعضُ نقاط تلك، فالانتقالُ بين المستويات لا يُرى.
+       وكلتاهما مثبّتتان بمبدأ العالم فتتحرّكان معه: وهمُ التكبير والتصغير بلا زحام */
+    { const s0 = 20 * V.z, k = Math.log(s0 / 16) / Math.log(4), f = k - Math.floor(k), g1 = 16 * Math.pow(4, f), g2 = g1 * 4;
+      cv.style.setProperty('--g1', g1.toFixed(2) + 'px'); cv.style.setProperty('--g2', g2.toFixed(2) + 'px'); cv.style.setProperty('--ga', (f * f * (3 - 2 * f)).toFixed(3));
+      cv.style.backgroundPosition = `${V.x}px ${V.y}px, ${V.x}px ${V.y}px`; }
     const zl = cv.querySelector('.kcv-zl'); if (zl) zl.textContent = Math.round(V.z * 100) + '%';
     pkKcZoomSync(cv);
     kcvMapSoon(cv);

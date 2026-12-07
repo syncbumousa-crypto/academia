@@ -20997,3 +20997,9 @@ html[data-theme="dark"] #cm-body .pk-hideall:hover { background: linear-gradient
 #cm-body .pk-split .kt-view--tree .kcv > :is(.kcv-ui, .kcv-map) { display: none !important; }
 #cm-body .pk-kczoom { display: none; }
 #cm-body .post:has(.pk-split .kt-view--tree .kcv) .pk-kczoom { display: inline-flex; margin-inline-start: 8px; }
+/* شبكةُ اللوح بمستوياتٍ تتلاشى (‎kcvApply‎ يكتب ‎--g1 · --g2 · --ga‎) — كـMiro (طلبُ صاحب الموقع) */
+.kcv {
+  background-image: radial-gradient(color-mix(in srgb, var(--u-dash, rgba(44, 94, 101, .38)) calc(var(--ga, 1) * 100%), transparent) 1px, transparent 1.3px),
+    radial-gradient(var(--u-dash, rgba(44, 94, 101, .38)) 1px, transparent 1.3px);
+  background-size: var(--g1, 20px) var(--g1, 20px), var(--g2, 80px) var(--g2, 80px);
+}
