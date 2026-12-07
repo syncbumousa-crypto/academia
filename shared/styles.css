@@ -20830,3 +20830,7 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
 .pk-fstrip.pk-lg .pg-in .pg-box.is-wide,
 .pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box.is-wide { flex-shrink: 0; }
 .pk-fstrip.pk-lg .pg-box.is-wide > .pg-in > .pg-row > .pg-box:not(.is-wide) { min-width: min(var(--pk-need, 96px), 150px); }
+/* ===== صفٌّ يمرّ أفقيًّا لا يعصر مغلقاتِه (بلاغُ صاحب الموقع: مغلقٌ بين مفتوحاتٍ انحشر فصار اسمُه ثلاثةَ أسطرٍ ودائرتُه خارجه) =====
+   ‎pg-row--full‎ (يحكم به ‎pkFit‎): الألواحُ المفتوحةُ لا تسعها الصفّ ولو ضاق المغلقُ إلى أدناه — فالصفُّ يمرّ على أيّ حال، والمغلقُ
+   يأخذ قدرَ اسمه في سطرٍ واحد (حتى ‎260px‎ كالصفّ العاديّ) */
+.pk-fstrip.pk-lg .pg-row.pg-row--full:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) { flex: 0 0 auto; width: min(var(--pk-need), 260px); min-width: min(var(--pk-need), 260px); }

@@ -13592,7 +13592,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       /* والاسمُ المختصَر (‎…‎) يمتدّ نصُّه خلف حدّه: فالدائرةُ عند حدّه */
       const end = rtl ? Math.max(Math.min(...ln.map(r => r.left)), nb.left + pe * k) : Math.min(Math.max(...ln.map(r => r.right)), nb.right - pe * k);
       let x = ((rtl ? end - gap * k - d * k : end + gap * k) - fr.left) / k;
-      x = Math.max(2, Math.min(f.offsetWidth - d - 2, x));
+      x = Math.max(2 + PK_RIM_O, Math.min(f.offsetWidth - d - 2 - PK_RIM_O, x));   /* (وحلقتُها حولها ‎PK_RIM_O‎: لا تخرج من المربّع) */
       /* (ROADMAP-FOLDER-TOGGLES ق٣) وفوق الدائرة قوسُ التوسيع: لا تعلو عن ‎7px‎ فيبقى داخل المربّع */
       /* (بلاغُ صاحب الموقع: «فيه تداخل عمودي») وقوسُ التوسيع يعلو الدائرةَ ‎PK_RIM_O + 1.75‎: فإن كان فوقها حرفٌ من السطر الذي قبل
          آخرِ سطر (في مدى القوس أفقيًّا) نزلت الدائرةُ حتى يبقى بين القوس وأسفل ذلك السطر ‎PK_ARC_CLR‎ — يُقاس بمستطيلات الحروف نفسِها */
@@ -13702,6 +13702,27 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       pkTrayMin(w);
     });
     a = pkPT('fit.trayMin', a);
+    /* ===== صفٌّ يمرّ أفقيًّا لا يعصر مغلقاتِه (بلاغُ صاحب الموقع: فتح كلَّ المجلدات إلّا واحدًا فانحشر ذاك في ‎160px‎ — اسمُه ثلاثةُ
+       أسطرٍ مقصوص، ودائرتُه خارج مربّعه، والصفُّ يمرّ أصلًا) =====
+       الألواحُ المفتوحةُ لا تضيق (‎flex-shrink: 0‎)، والمغلقُ بينها يضيق حتى ‎160px‎ ليتّسع الصفّ — فإن كان الصفُّ لا يسعها ولو ضاق
+       المغلقُ إلى أدناه فعَصْرُه لا يمنع المرور، إنّما يُفسد اسمَه. فيُحسب ذلك بالأرقام (عرضُ الألواح لا يتبع المغلق، فلا يتذبذب الحكم):
+       إن لم تسعها أدنى المغلقات أخذ كلُّ مغلقٍ قدرَ اسمه في سطرٍ (حتى ‎260px‎ كالصفّ العاديّ) ومرّ الصفّ */
+    let fullChg = false;
+    strip.querySelectorAll('.pg-row').forEach(row => {
+      const kids = [...row.children].filter(b => b.classList.contains('pg-box'));
+      const open = kids.filter(b => b.classList.contains('is-wide')), shut = kids.filter(b => !b.classList.contains('is-wide'));
+      let full = false;
+      if (open.length && shut.length && row.offsetParent) {
+        const cs = getComputedStyle(row), gap = parseFloat(cs.columnGap) || 0;
+        const room = row.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+        const need = b => parseFloat(b.style.getPropertyValue('--pk-need')) || 260;
+        const sum = open.reduce((t, b) => t + Math.max(b.offsetWidth, parseFloat(b.style.minWidth) || 0), 0)
+          + shut.reduce((t, b) => t + Math.min(need(b), 160), 0) + gap * (kids.length - 1);
+        full = sum > room + 1;
+      }
+      if (row.classList.contains('pg-row--full') !== full) { row.classList.toggle('pg-row--full', full); fullChg = true; }
+    });
+    if (fullChg) pkCntEnd(strip);
     strip.querySelectorAll('.pg-box.is-wide').forEach(w => {
       /* ‎offsetWidth‎ لا ‎getBoundingClientRect‎: هذا عرضُ التخطيط، وذاك يقيس اللوحَ وهو في منتصف حركته (مصغَّرًا) */
       if (w.offsetParent && w.parentElement.clientWidth < 360) w.classList.add('is-flat');   /* (يُسطَّح في الصفّ الضيّق — اللوحُ نفسُه صار على قدر اسمه) */
