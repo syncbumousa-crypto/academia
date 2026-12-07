@@ -20912,3 +20912,6 @@ html[data-theme="dark"] :is(.x3-rimw.is-full, .pg-cnt.pk-stfloat.is-full) > .pg-
 .x3-rimw:has(> .x3-tgb:is(:hover, :focus-visible)) > .pg-rim > .pg-tg > circle { opacity: 1; }
 html[data-theme="dark"] .x3-rimw:has(> .x3-tgb:is(:hover, :focus-visible)) > .pg-rim > .pg-tg > .pg-tg__b { stroke: rgba(108, 196, 138, .46); }
 .x3-rimw > .x3-tgb:focus-visible { outline: 2px solid rgba(138, 151, 163, .75); outline-offset: 0; }
+/* (طلبُ صاحب الموقع: «زيد المسافة شوي بين اسطر مجلدات البنك») — دائرةُ مجلد البنك صار لها هلالٌ تحتها وقوسٌ فوقها (‎~6px‎ كلٌّ منهما)، فالفُرجةُ ‎12 → 20‎ */
+#cm-body .pk-bank .x3-st { margin-bottom: 20px; }
+#cm-body .pk-bank .x3-st:last-child { margin-bottom: 0; }
