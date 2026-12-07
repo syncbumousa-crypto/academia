@@ -13580,9 +13580,14 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const bx0 = fr.left + x * k - 4 * k, bx1 = fr.left + (x + d) * k + 4 * k;
       const above = ls.filter(r => r.bottom <= top + 2 && r.right > bx0 && r.left < bx1);
       if (above.length) { const pb = (Math.max(...above.map(r => r.bottom)) - fr.top) / ky; y = Math.max(y, pb + PK_ARC_CLR + PK_RIM_O + 1.75); }
-      return [c, x, y];
+      return [c, x, y, rtl ? f.offsetWidth - x - d : null];
     });
-    pos.forEach(m => { if (m) { m[0].style.left = m[1].toFixed(1) + 'px'; m[0].style.top = m[2].toFixed(1) + 'px'; pkRimDraw(m[0]); } });
+    /* (والدائرةُ تُرسى من صدر الوجه — يمينِه في العربيّة: إذا اتّسع المربّعُ أو ضاق (كبسولةٌ تنفتح فيه، أو إخوتُه يتّسعون) بقيت عند
+       آخر الاسم؛ كانت تُرسى من يساره فتنجرّ مع حافّته بعيدًا عن الاسم حتى يُعاد القياس) */
+    pos.forEach(m => { if (m) {
+      if (m[3] != null) { m[0].style.left = 'auto'; m[0].style.right = m[3].toFixed(1) + 'px'; } else { m[0].style.right = ''; m[0].style.left = m[1].toFixed(1) + 'px'; }
+      m[0].style.top = m[2].toFixed(1) + 'px'; pkRimDraw(m[0]);
+    } });
     /* والكبسولةُ تنفتح إلى الفراغ الذي بعد الدائرة إن اتّسع لها (‎is-gl‎)، فلا تغطّي الاسم؛ وإلّا غطّته كما كانت */
     items.forEach(([, c]) => pkCapSide(c));
   }
