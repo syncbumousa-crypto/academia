@@ -20783,5 +20783,9 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
 .pk-fstrip.pk-lg .pg-box:not(.is-wide) > .pg-face > .pg-nm { padding-inline-end: 0; margin-inline-end: 28px; }
 .pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) > .pg-face > .pg-nm { margin-inline-end: 0; }
 .pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) > .pg-face > .pg-nm::after { padding-inline-start: 28px; }
-/* والمفتوحُ: الدائرةُ في سطر الاسم بعده (‎gap 8‎ والاسمُ ‎-3‎ = ‎5‎) — فيُردّ الاسمُ ‎+2‎ لتصير ‎10‎ */
-.pk-fstrip.pk-lg .pg-box.is-wide > .pg-face > .pg-nm { margin-inline-end: 2px; }
+/* والمفتوحُ: الدائرةُ في سطر الاسم بعده وجسمُها في صندوقٍ أعرض (حشوتُه) — قيس: ‎-2px‎ يعطي الفسحةَ نفسَها (‎6px‎ بين الهلال والحرف) */
+.pk-fstrip.pk-lg .pg-box.is-wide > .pg-face > .pg-nm { margin-inline-end: -2px; }
+/* والاسمُ المنكسرُ على أسطر: قوسُ التوسيع فوق الدائرة يعلو ‎5.5px‎ عنها فيدخل السطرَ الذي فوقها — فالأسطرُ أرحبُ (‎2‎ بدل ‎1.7‎):
+   نصفُ الفراغ بين سطرين ‎3.5px‎ يسع القوسَ فلا يمسّ حروفَ السطر الأعلى */
+.pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) > .pg-face > .pg-nm { line-height: 2; }
+.pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) > .pg-face > .pk-fi { margin-top: 3px; }   /* (وسطُ السطر الأوّل ينزل ‎2px‎ مع ‎line-height: 2‎) */
