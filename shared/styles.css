@@ -20931,3 +20931,11 @@ html[data-theme="dark"] .x3-rimw:has(> .x3-tgb:is(:hover, :focus-visible)) > .pg
 #cm-body .pk-bank.is-ro .x3.cx-ro .x3-st > .x3-hd::before, #cm-body .pk-bank.is-ro .x3.cx-ro .x3-st > .x3-hd::after { background: #e3e0d2; }
 html[data-theme="dark"] #cm-body .pk-bank.is-ro > .x3.cx-ro::before { background: #444c4f; }
 html[data-theme="dark"] #cm-body .pk-bank.is-ro .x3.cx-ro .x3-st > .x3-hd::before, html[data-theme="dark"] #cm-body .pk-bank.is-ro .x3.cx-ro .x3-st > .x3-hd::after { background: #464a40; }
+/* (طلبُ صاحب الموقع: «طرفها فوق وتحت خليه curved») القضيبُ صندوقٌ بحدٍّ من ثلاث جهات: جانبُه القضيب، وأعلاه وأسفلُه وتدا الصفّين الأوّل
+   والأخير ينحنيان إليه (‎7px‎) — فيُطفأ وتدا هذين الصفّين (حدُّ الصندوق مكانَهما) */
+#cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr)::before {
+  background: transparent; box-sizing: border-box; width: 8px; border: 2px solid #ced9db; border-inline-end: 0;
+  border-radius: 0; border-start-start-radius: 7px; border-end-start-radius: 7px;
+  top: calc(var(--jr-t) - 1px); height: calc(var(--jr-h) + 2px); }
+html[data-theme="dark"] #cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr)::before { background: transparent; border-color: #444c4f; }
+#cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr) > .x3-st:is(:first-of-type, :last-of-type) > .x3-hd::before { content: none; }
