@@ -10585,9 +10585,15 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      في جوف مجلدٍ مفتوح المربّعاتُ على قدر أسمائها، فقد لا يسع أحدُها كبسولتَه بعد دائرته: فبدل أن تنزل تحتها أو تغطّي اسمَه،
      يتّسع المربّعُ نفسُه بقدر ما ينقص (‎min-width‎ ينتقل بتأخير الكبسولة ومدّتها، ‎CSS‎)، وتنفتح هي في سطرها؛ ويضيق إخوتُه بقدره.
      فإذا انطوت رجع. يُستدعى من ‎pkStgWake‎ — وهي تُستدعى في كلّ طريقٍ تنفتح فيه الكبسولةُ أو تنطوي */
+  /* أدنى عرض اللوح المفتوح: مجموعُ أدنى أبنائه (‎PK_KID_MIN‎، أو ما اتّسع له أحدُهم لكبسولته) وفُرَجُهم وحشوتُه */
+  function pkTrayMin(w) {
+    const ks = [...w.querySelectorAll(':scope > .pg-in > .pg-row > .pg-box')]; if (!ks.length) return;
+    const sum = ks.reduce((t, b) => t + Math.max(PK_KID_MIN, b._capGrow === 1 ? parseFloat(b.style.minWidth) || 0 : 0), 0) + 6 * (ks.length - 1) + 12;
+    w._kidMin = 1; w.style.minWidth = 'min(' + Math.ceil(sum) + 'px, 100%)';
+  }
   function pkCapGrow(c) {
     const f = c.parentElement, box = f && f.parentElement; if (!box || !box.classList || box.classList.contains('is-wide')) return;
-    if (!c.classList.contains('is-peek')) { if (box._capGrow) { box._capGrow = 0; box.style.removeProperty('min-width'); } return; }
+    if (!c.classList.contains('is-peek')) { if (box._capGrow) { box._capGrow = 0; box.style.removeProperty('min-width'); const tw = box.parentElement.closest('.pg-box.is-wide'); if (tw) pkTrayMin(tw); } return; }
     if (box._capGrow || !box.parentElement.closest('.pg-in') || !c.offsetParent) return;
     const cap = c.querySelector(':scope > .pg-cap--stg'); if (!cap) return;
     const fr = f.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = f.offsetWidth ? fr.width / f.offsetWidth : 1;
@@ -10597,6 +10603,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       /* وما أُعيد مفتوحًا بعد الرسم (‎pg-cnt--now‎ بلا حركة) يتّسع مربّعُه بلا حركةٍ كذلك */
       const now = c.classList.contains('pg-cnt--now'); if (now) box.style.transition = 'none';
       box.style.minWidth = Math.ceil(box.offsetWidth + need - room + 2) + 'px'; box._capGrow = 1;
+      { const tw = box.parentElement.closest('.pg-box.is-wide'); if (tw) pkTrayMin(tw); }   /* (واللوحُ يتّسع إن لم يسعه أبناؤه بأدناهم) */
       if (now) { void box.offsetWidth; requestAnimationFrame(() => box.style.removeProperty('transition')); }
     }
     else box._capGrow = 2;   /* (يسعها: لا اتّساع، ويُعلَّم فلا تُنزل) */
@@ -13673,8 +13680,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        بأدنى قدرهم (‎PK_KID_MIN‎ لكلٍّ) — فإن كان اسمُه أقصر من ذلك اتّسع له، وإلّا امتدّ أبناؤه في اسمه أو اختُصرت أسماؤهم بـ«…» */
     strip.querySelectorAll('.pg-box').forEach(w => {
       if (!w.classList.contains('is-wide')) { if (w._kidMin) { w._kidMin = 0; if (!w._capGrow) w.style.removeProperty('min-width'); } return; }
-      const n = w.querySelectorAll(':scope > .pg-in > .pg-row > .pg-box').length;
-      if (n) { w._kidMin = 1; w.style.minWidth = 'min(' + (n * PK_KID_MIN + 6 * (n - 1) + 12) + 'px, 100%)'; }
+      pkTrayMin(w);
     });
     strip.querySelectorAll('.pg-box.is-wide').forEach(w => {
       /* ‎offsetWidth‎ لا ‎getBoundingClientRect‎: هذا عرضُ التخطيط، وذاك يقيس اللوحَ وهو في منتصف حركته (مصغَّرًا) */

@@ -20816,3 +20816,5 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
   position: relative !important; left: auto !important; right: auto !important; top: auto !important;
   flex: none; margin: 3px 0 0 !important; margin-inline-start: 2px !important; align-self: flex-start;   /* (وفسحةُ الوجه ‎gap: 8‎ قبلها = ‎10‎) */
 }
+.pk-fstrip.pk-lg .pg-box.is-wide { transition: min-width .46s cubic-bezier(.22, 1, .36, 1) .34s, background-color .16s ease; }   /* (يتّسع مع ابنه لكبسولته) */
+@media (prefers-reduced-motion: reduce) { .pk-fstrip.pk-lg .pg-box.is-wide { transition: none; } }
