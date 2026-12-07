@@ -10609,7 +10609,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }
   function pkCapGrow(c) {
     const f = c.parentElement, box = f && f.parentElement; if (!box || !box.classList || box.classList.contains('is-wide')) return;
-    if (!c.classList.contains('is-peek')) { if (box._capGrow) { box._capGrow = 0; { const sp = box.closest('.pk-fstrip'); if (sp) { sp.classList.add('pk-capfx'); clearTimeout(sp.pkCapFxT); sp.pkCapFxT = setTimeout(() => sp.classList.remove('pk-capfx'), 900); } } box.style.removeProperty('min-width'); const tw = box.parentElement.closest('.pg-box.is-wide'); if (tw) pkTrayMin(tw); } return; }
+    if (!c.classList.contains('is-peek')) { if (box._capGrow) { box._capGrow = 0; { const sp = box.closest('.pk-fstrip'); if (sp) { sp.classList.remove('pk-capfx-o'); sp.classList.add('pk-capfx'); clearTimeout(sp.pkCapFxT); sp.pkCapFxT = setTimeout(() => sp.classList.remove('pk-capfx'), 900); } } box.style.removeProperty('min-width'); const tw = box.parentElement.closest('.pg-box.is-wide'); if (tw) pkTrayMin(tw); } return; }
     if (box._capGrow || !box.parentElement.closest('.pg-in') || !c.offsetParent) return;
     const cap = c.querySelector(':scope > .pg-cap--stg'); if (!cap) return;
     const fr = f.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = f.offsetWidth ? fr.width / f.offsetWidth : 1;
@@ -10619,7 +10619,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (room < need) {
       /* وما أُعيد مفتوحًا بعد الرسم (‎pg-cnt--now‎ بلا حركة) يتّسع مربّعُه بلا حركةٍ كذلك */
       const now = c.classList.contains('pg-cnt--now'); if (now) box.style.transition = 'none';
-      else { const sp = box.closest('.pk-fstrip'); if (sp) { sp.classList.add('pk-capfx'); clearTimeout(sp.pkCapFxT); sp.pkCapFxT = setTimeout(() => sp.classList.remove('pk-capfx'), 900); } }
+      else { const sp = box.closest('.pk-fstrip'); if (sp) { sp.classList.add('pk-capfx', 'pk-capfx-o'); clearTimeout(sp.pkCapFxT); sp.pkCapFxT = setTimeout(() => sp.classList.remove('pk-capfx', 'pk-capfx-o'), 900); } }   /* (ينفتح: يتّسع معها بلا تأخير) */
       box.style.minWidth = Math.ceil(box.offsetWidth + need - room + 2) + 'px'; box._capGrow = 1;
       { const tw = box.parentElement.closest('.pg-box.is-wide'); if (tw) pkTrayMin(tw); }   /* (واللوحُ يتّسع إن لم يسعه أبناؤه بأدناهم) */
       if (now) { void box.offsetWidth; requestAnimationFrame(() => box.style.removeProperty('transition')); }
