@@ -13589,8 +13589,12 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     strip.querySelectorAll('.pg-box.has-tw > .pg-tw').forEach(t => {
       const f = t.parentElement.querySelector(':scope > .pg-face'), ic = f && f.querySelector(':scope > .pk-fi');
       if (!ic || !f.offsetParent) { t.style.removeProperty('left'); t.style.removeProperty('top'); t.style.removeProperty('right'); return; }
+      /* (والأيقونةُ ‎svg‎ لا ‎offsetLeft‎ لها: موضعُها في الوجه بالمستطيلين مقسومًا على مقياس الوجه — والوجهُ في المربّع بإزاحته) */
+      const fr = f.getBoundingClientRect(), ir = ic.getBoundingClientRect(), k = f.offsetWidth ? fr.width / f.offsetWidth : 1, ky = f.offsetHeight ? fr.height / f.offsetHeight : 1;
+      if (!k || !ky || !ir.width) return;
       const rtl = getComputedStyle(f).direction === 'rtl', w = t.offsetWidth || 24, h = t.offsetHeight || 24;
-      const x = f.offsetLeft + ic.offsetLeft + (rtl ? ic.offsetWidth : -w), y = f.offsetTop + ic.offsetTop + ic.offsetHeight / 2 - h / 2;
+      const il = (ir.left - fr.left) / k, iw = ir.width / k, ic0 = (ir.top - fr.top) / ky + ir.height / ky / 2;
+      const x = f.offsetLeft + (rtl ? il + iw : il - w), y = f.offsetTop + ic0 - h / 2;
       t.style.right = 'auto'; t.style.left = x.toFixed(1) + 'px'; t.style.top = y.toFixed(1) + 'px';
     });
   }
