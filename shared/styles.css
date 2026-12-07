@@ -20964,4 +20964,8 @@ html[data-theme="dark"] #cm-body .pk-bank.is-ro .x3.cx-ro .x3-sub.has-rail::befo
 /* أزرارُ تحديد البنك المنشور قبل أن يُحدَّد شيء (‎pkBankNoSel‎): باهتةٌ لا تُلمس، والخبرُ مكانَ «إلغاء التحديد» */
 #cm-body .cx-ftsel.is-empty { opacity: .42; pointer-events: none; user-select: none; }
 #cm-body .cx-ftsel.is-empty .cx-ftsel__body { animation: none; }
-#cm-body .cx-selbar__none { font-size: 13px; font-weight: 700; color: var(--u-mut, #93a0a4); white-space: nowrap; padding: 0 4px; }
+/* (ثمّ بطلبه: «لم يتم تحديد اسئلة خلها بكبسولتها مو عائمة») الخبرُ في كبسولةٍ كأخواتها — كبسولةُ «إلغاء التحديد» نفسُها */
+#cm-body .cx-ftsel .cx-selbar__none { height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--u-line); border-radius: 999px;
+  background: var(--u-surf, #fff); box-shadow: 0 6px 16px -10px rgba(20, 35, 63, .35); display: inline-flex; align-items: center;
+  font: 700 12px/1 'IBM Plex Sans Arabic', sans-serif; color: var(--c-ink-soft); white-space: nowrap; }
+html[data-theme="dark"] #cm-body .cx-ftsel .cx-selbar__none { border-color: rgba(255, 255, 255, .14); background: linear-gradient(rgba(255, 255, 255, .1), rgba(255, 255, 255, .05)); color: var(--u-tx, #e9eef0); }
