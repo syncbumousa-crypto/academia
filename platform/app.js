@@ -33959,10 +33959,24 @@ void main() {
        (كيلا تُكمل قامةُ الكتاب السابق تنفّسَها فوق الجديد)، ثمّ الصنفُ والأزرارُ معًا. والوجوهُ تُرسم أوّلَ مرّةٍ في
        مكانها (أزرارٌ بلا ‎sig‎). والانزلاقُ بين كتابين من هيكلٍ واحدٍ باقٍ كما هو في ‎paintTabFaces‎ */
     if (TB._h !== tabsH || !TB.firstElementChild) {
+      /* ===== والأزرارُ تتبدّل في مكانها، والقامةُ وحدَها تتنفّس (طلبُ صاحب الموقع: «قفزةُ طولٍ عموديّ من ٤٩٥ إلى ٤٧٨») =====
+         شريطُ التدريب (تبويبٌ واحدٌ بلا وجوه) أقصرُ من الشريط الكامل بنحو ٤٣ بكسلًا، فكان الاستبدالُ في إطارٍ واحدٍ يقفز
+         بالشريط وبكلّ ما تحته. فتُحفظ القامةُ المرئيّةُ قبل الاستبدال (مع أيّ حركةٍ جارية)، ثمّ تنتقل إلى الجديدة بنفس
+         منحنى الانزلاق: والمحتوى في مكانه الأخير من أوّل إطار، يُكشف من أعلى إلى أسفل والشريطُ يطول (قصٌّ من أسفلَ
+         وحده — فظلُّ رفّ الموارد من أعلى لا يُبتر)، ويرتفع مع الشريط إذا قصر. بلا حركةٍ لمن طلب تقليلها */
+      const live = !!TB.offsetParent && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const h0 = live ? TB.getBoundingClientRect().height : 0;
       TB.getAnimations().forEach(a => a.cancel());
+      TB.style.removeProperty('clip-path');
       TB.classList.toggle('cm-tabs--one', !!expKind(code));   /* «تجارب» وحدَه: تبويبٌ بعرض أخواته لا شريطٌ كامل */
       TB.innerHTML = tabsH; TB._h = tabsH;
-      renderCmSection();   /* يفتح النافذة على القسم النشط */
+      renderCmSection();   /* يفتح النافذة على القسم النشط (ووجوهُه تُرسم فيه أوّلَ مرّة) */
+      const h1 = live ? TB.getBoundingClientRect().height : 0;
+      if (live && Math.abs(h1 - h0) > .5) {
+        if (h1 > h0) TB.style.clipPath = 'inset(-40px -40px 0 -40px)';
+        const a = TB.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 620, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+        a.onfinish = a.oncancel = () => TB.style.removeProperty('clip-path');
+      }
     } else {
       TB.classList.toggle('cm-tabs--one', !!expKind(code));
       renderCmSection();
