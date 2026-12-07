@@ -20805,7 +20805,7 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
 .pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) { flex: 1 1 0; min-width: min(var(--pk-need), 160px); max-width: none; }
 .pk-fstrip.pk-lg .pg-box.is-wide > .pg-in > .pg-row > .pg-box:not(.is-wide) {
   flex: 1 1 auto; min-width: 96px; max-width: none;
-  transition: min-width .46s cubic-bezier(.22, 1, .36, 1) .34s, background-color .16s ease;
+  transition: background-color .16s ease;
 }
 @media (prefers-reduced-motion: reduce) { .pk-fstrip.pk-lg .pg-box.is-wide > .pg-in > .pg-row > .pg-box:not(.is-wide) { transition: none; } }
 /* ===== والدائرةُ في الاسم ذي السطر الواحد تتبعه في السطر نفسِه (‎CSS‎ لا قياس) =====
@@ -20817,7 +20817,11 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
   position: relative !important; left: auto !important; right: auto !important; top: auto !important;
   flex: none; margin: 3px 0 0 !important; margin-inline-start: 2px !important; align-self: flex-start;   /* (وفسحةُ الوجه ‎gap: 8‎ قبلها = ‎10‎) */
 }
-.pk-fstrip.pk-lg .pg-box.is-wide { transition: min-width .46s cubic-bezier(.22, 1, .36, 1) .34s, background-color .16s ease; }   /* (يتّسع مع ابنه لكبسولته) */
+.pk-fstrip.pk-lg .pg-box.is-wide { transition: background-color .16s ease; }
+/* (بلاغُ صاحب الموقع: «لما اضغط اي مجلد … تتحرك») انتقالُ ‎min-width‎ كان دائمًا — فكلُّ تبدّلٍ في أدنى لوحٍ أو ابنٍ بعد الرسم (والمربّعُ
+   مبنيٌّ للتوّ) يُرى انزلاقًا بعد ‎.34s‎ ثمّ يرجع. فصار للكبسولة وحدها: ‎pkCapGrow‎ يرفع ‎pk-capfx‎ على الشريط ما دامت تنفتح */
+.pk-fstrip.pk-lg.pk-capfx .pg-box.is-wide,
+.pk-fstrip.pk-lg.pk-capfx .pg-box.is-wide > .pg-in > .pg-row > .pg-box:not(.is-wide) { transition: min-width .46s cubic-bezier(.22, 1, .36, 1) .34s, background-color .16s ease; }
 @media (prefers-reduced-motion: reduce) { .pk-fstrip.pk-lg .pg-box.is-wide { transition: none; } }
 
 /* ===== رسمةُ «هنا يظهر الملخص» على ارتفاعٍ ثابت (طلبُ صاحب الموقع: «لما افتح مساحة البنك يتغير التموضع العمودي للرسمة … خلها تبقى») =====
