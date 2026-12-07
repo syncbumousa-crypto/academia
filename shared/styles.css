@@ -20939,3 +20939,12 @@ html[data-theme="dark"] #cm-body .pk-bank.is-ro .x3.cx-ro .x3-st > .x3-hd::befor
   top: calc(var(--jr-t) - 1px); height: calc(var(--jr-h) + 2px); }
 html[data-theme="dark"] #cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr)::before { background: transparent; border-color: #444c4f; }
 #cm-body .pk-bank.is-ro > .x3.cx-ro:not(.cx-nodot):not(.cx-nojr) > .x3-st:is(:first-of-type, :last-of-type) > .x3-hd::before { content: none; }
+/* (طلبُ صاحب الموقع: «خلي نفس الشي يصير بالكبسولات اللي بالمجلدات الفرعية وما بعدها») قضبانُ المستويات الفرعيّة كقضيب الأوّل: صندوقٌ بين
+   مربّعات الصحّ والدوائر (حاشيتُه − 8)، طرفاه منحنيان إلى وتدَي الصفّ الأوّل والأخير، بلونٍ مُصمَت (ولا شفافيّةَ بالعمق — تتداخل) */
+#cm-body .pk-bank.is-ro .x3.cx-ro .x3-sub.has-rail::before {
+  inset-inline-start: calc(var(--jr-col) + 21px - 8px); opacity: 1;
+  background: transparent; box-sizing: border-box; width: 8px; border: 2px solid #ced9db; border-inline-end: 0;
+  border-radius: 0; border-start-start-radius: 7px; border-end-start-radius: 7px;
+  top: calc(var(--jr-t) - 1px); height: calc(var(--jr-h) + 2px); }
+html[data-theme="dark"] #cm-body .pk-bank.is-ro .x3.cx-ro .x3-sub.has-rail::before { border-color: #444c4f; }
+#cm-body .pk-bank.is-ro .x3.cx-ro .x3-sub.has-rail > .x3-st:is(:first-of-type, :last-of-type) > .x3-hd::before { content: none; }

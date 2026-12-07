@@ -10786,6 +10786,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const pkTreeRimFit = () => document.querySelectorAll('#cm-body .x3-st > .x3-rimw').forEach(w => {
     const d = w.previousElementSibling; if (!d || !d.classList.contains('x3-dot')) return;
     w.style.left = d.offsetLeft + 'px'; w.style.top = d.offsetTop + 'px'; w.style.insetInlineStart = 'auto';
+    /* (ودوائرُ المستويات الفرعيّة أصغر — ‎15.5‎ لا ‎18‎: الهلالُ وقوسُه يُصغَّران بقدرها فيبقيان عليها) */
+    const k = (parseFloat(getComputedStyle(d).width) || 18) / 18;
+    w.style.transformOrigin = '0 0'; w.style.transform = Math.abs(k - 1) > .01 ? `scale(${k.toFixed(4)})` : '';
   });
   function pkStgFloat(dot) {
     const r = dot.getBoundingClientRect(), en = state.lang === 'en', c = dot.dataset.stg.split(',').map(Number);
