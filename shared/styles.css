@@ -20853,3 +20853,8 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
 .pk-fstrip.pk-lg .pg-face > .pg-ellg { position: absolute; z-index: 1; white-space: nowrap; pointer-events: none; }
 .pk-fstrip.pk-lg .pg-box > .pg-face > .pg-nm.pg-nmov { position: absolute !important; z-index: 1; pointer-events: none; box-sizing: border-box; }
 .pk-fstrip.pk-lg .pg-box > .pg-face.pg-wfx > .pg-nm.pg-nmov { overflow: hidden !important; text-overflow: ellipsis !important; clip-path: none; }
+/* ===== الاختصارُ بالكلمة (‎pkTrunc‎): ما بعد آخر كلمةٍ تامّةٍ خفيّ، و«…» عنصرٌ حقيقيّ بعدها — فتُرى الحركةُ كلماتٍ لا أنصافَ كلمات ===== */
+.pk-fstrip.pk-lg .pg-face > .pg-nm.pg-nm--wt { text-overflow: clip !important; }
+.pk-fstrip.pk-lg .pg-nm > .pg-w--off { visibility: hidden; }
+.pk-fstrip.pk-lg .pg-face.pg-wfx > .pg-nm > .pg-w--off { visibility: visible; }   /* (وهي تسير تُرى حتى تذوب) */
+.pk-fstrip.pk-lg .pg-nm > .pg-ell::before { content: '\2026'; }

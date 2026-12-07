@@ -13687,6 +13687,45 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     }
     return out;
   };
+  /* ===== الاختصارُ بالكلمة لا بالحرف (طلبُ صاحب الموقع: «له يتضيق ويظهر لي نص كلمة ثم … نحتاج شي سموذ اكثر، فكر لها كويس») =====
+     كان المتصفّحُ يختصر الاسمَ بـ«…» حيث انقطع السطرُ — في وسط كلمة: «والمعلوما…». ولا تُحرَّك «…» المتصفّح ولا يُعرف مكانُها،
+     فكانت الحركةُ تُري نصفَ كلمةٍ مقصوصًا عند الحافّة ثمّ يُبدَّل بـ«…» في آخرها.
+     فالآن يُختصر الاسمُ بالكلمة: تبقى الكلماتُ التي تسعها كاملةً، وبعد آخرها «…» عنصرٌ حقيقيّ (‎.pg-ell‎)، وما بعدها خفيّ (‎.pg-w--off‎)
+     ولا يأخذ من الاسم شيئًا (يُقصّر الاسمُ إليه فتلحقه الدائرة). فكلُّ كلمةٍ إمّا ظاهرةٌ كلُّها أو خفيّةٌ كلُّها، و«…» تُرى وتُحرَّك:
+     الكلمةُ التي تختفي تمضي إليها وتذوب، والتي تظهر تخرج منها، وهي نفسُها تذوب أو تظهر في موضعها */
+  const pkTruncOff = root => {
+    root.querySelectorAll('.pg-face:not(.pg-wfx) > .pg-nm.pg-nm--wt').forEach(nm => {   /* (والاسمُ الذي تسير كلماتُه يبقى كما هو حتى تصل) */
+      nm.classList.remove('pg-nm--wt'); nm.style.removeProperty('max-width');
+      nm.querySelectorAll(':scope > .pg-ell').forEach(e => e.remove());
+      nm.querySelectorAll(':scope > .pg-w--off').forEach(w => w.classList.remove('pg-w--off'));
+    });
+  };
+  function pkTrunc(strip) {
+    const nms = [...strip.querySelectorAll('.pg-box > .pg-face:not(.pg-wfx) > .pg-nm')].filter(nm => nm.offsetParent && nm.firstChild && !nm.querySelector(':scope > .pk-fnm, input'));
+    /* (قراءةٌ ثمّ كتابة: لا تخطيطَ بين اسمٍ وآخر) */
+    const plan = nms.map(nm => {
+      const cs = getComputedStyle(nm);
+      if (cs.whiteSpace !== 'nowrap' || nm.scrollWidth <= nm.clientWidth + 1) return null;
+      const ws = [...nm.querySelectorAll(':scope > .pg-w')]; if (ws.length < 2) return null;
+      const rtl = cs.direction === 'rtl', nb = nm.getBoundingClientRect(), k0 = nm.offsetWidth ? nb.width / nm.offsetWidth : 1;
+      const ell = (parseFloat(cs.fontSize) || 13) * .95 + 2;   /* (قدرُ «…» وفسحتُها) */
+      const start = rtl ? nb.right : nb.left, edge = rtl ? nb.left + (parseFloat(cs.paddingLeft) || 0) * k0 : nb.right - (parseFloat(cs.paddingRight) || 0) * k0;
+      let k = -1;
+      ws.forEach((w, i) => { const r = w.getBoundingClientRect(); if (rtl ? r.left >= edge + ell * k0 : r.right <= edge - ell * k0) k = i; });
+      if (k < 0 || k === ws.length - 1) return null;
+      const r = ws[k].getBoundingClientRect(), used = (rtl ? start - r.left : r.right - start) / k0;
+      return [nm, ws, k, Math.ceil(used + ell + 1 + (parseFloat(rtl ? cs.paddingRight : cs.paddingLeft) || 0) * 0)];
+    });
+    let n = 0;
+    plan.forEach(p => {
+      if (!p) return; const [nm, ws, k, wd] = p; n++;
+      nm.classList.add('pg-nm--wt'); nm.style.maxWidth = wd + 'px';
+      for (let i = k + 1; i < ws.length; i++) ws[i].classList.add('pg-w--off');
+      const e = document.createElement('span'); e.className = 'pg-ell'; e.setAttribute('aria-hidden', 'true');
+      ws[k].after(e);
+    });
+    return n;
+  }
   const pkPT = (k, a) => { if (window.__pkProf) window.__pkProf.push([k, Math.round(performance.now() - a)]); return performance.now(); };
   function pkFit(strip, force) {
     /* (قِيس حيًّا: نقرةُ المثلّث كانت تُجري ‎pkFit‎ أربعَ مرّاتٍ في المهمّة نفسها — بعد البناء، وبعد النقر، وفي ‎FLIP‎ — وفي كلّ مرّةٍ
@@ -13694,6 +13733,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (strip.pkFitLock && !force) return;
     strip.pkFitLock = 1; setTimeout(() => { strip.pkFitLock = 0; }, 0);
     let a = performance.now();
+    pkTruncOff(strip);   /* (يُقاس كلُّ شيءٍ والأسماءُ كاملة، ثمّ تُختصر في آخره — ‎pkTrunc‎) */
     /* ولا يُقاس الاسمُ والشريطُ مخفيّ (المساحةُ تنبسط من أيقونتها، أو وعاءٌ مطويّ): عرضُه حينها صفر، فيصير الحدُّ الأدنى
        أصغرَ من الاسم وينضغط المربّعُ إلى «مجلـ…» بدل أن يفيض الصفُّ ويظهر شريطُ تمريره (طلبُ صاحب الموقع) */
     /* (والمربّعُ المبنيُّ للتوّ يأخذ قدرَه بلا انتقال: كان أبناءُ اللوح المفتوح للتوّ يبدؤون من أدنى ‎CSS‎ ‎150px‎ ثمّ ينزلون إلى قدرهم
@@ -13773,6 +13813,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (w.offsetParent && w.parentElement.clientWidth < 360) w.classList.add('is-flat');   /* (يُسطَّح في الصفّ الضيّق — اللوحُ نفسُه صار على قدر اسمه) */
     });
     a = pkPT('fit.flat', a); pkTwPlace(strip); a = pkPT('fit.twPlace', a);
+    if (pkTrunc(strip)) pkCntEnd(strip);   /* (الاسمُ قصُر إلى آخر كلمةٍ تامّة: تُوضع دائرتُه بعده) */
     strip.querySelectorAll('.pg-row').forEach(row => {
       if (!row.offsetParent || row.scrollWidth <= row.clientWidth + 1) return;
       const t = row.querySelector(':scope > .pg-box.is-wide') || row.querySelector(':scope > .pg-box.is-sel');
@@ -13806,8 +13847,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      سطرها القديم حتى تحاذي مكانها ثمّ تطلع إليه (أو تنزل أوّلًا ثمّ تمشي) — فلا تعبر فوق كلامٍ آخر. والأقربُ إلى جهة سيرها
      تنطلق أوّلًا بفارقٍ يسير فتُرى موجة، والدائرةُ معها بآخرها */
   const pkNmW = nm => String(nm || '').split(/(\s+)/).map(w => /^\s*$/.test(w) ? w : '<span class="pg-w">' + esc(w) + '</span>').join('');
-  const pkWRel = (el, br, rtl, nb) => { const r = el.getBoundingClientRect(); return { x: rtl ? r.right - br.right : r.left - br.left, y: r.top - br.top, wd: r.width,
-    v: !nb || (r.bottom <= nb.bottom + 1 && (rtl ? r.right <= nb.right + 1 && r.right >= nb.left + 12 : r.left >= nb.left - 1 && r.left <= nb.right - 12)) }; };   /* (والكلمةُ التي يُرى أوّلُها قبل «…» ظاهرة: كانت تُعدّ خفيّةً فتذوب في الطيّ ثمّ تعود بعده دفعة) */   /* (‎v‎: ظاهرةٌ في الاسم — لا خلف «…» ولا تحت آخر سطرٍ مقصوص) */
+  const pkWRel = (el, br, rtl, nb) => { const r = el.getBoundingClientRect(), off = !!(el.classList && el.classList.contains('pg-w--off')); return { x: rtl ? r.right - br.right : r.left - br.left, y: r.top - br.top, wd: r.width,
+    v: !off && (!nb || (r.bottom <= nb.bottom + 1 && (rtl ? r.right <= nb.right + 1 && r.right >= nb.left + 12 : r.left >= nb.left - 1 && r.left <= nb.right - 12))) }; };   /* (والكلمةُ التي يُرى أوّلُها قبل «…» ظاهرة: كانت تُعدّ خفيّةً فتذوب في الطيّ ثمّ تعود بعده دفعة) */   /* (‎v‎: ظاهرةٌ في الاسم — لا خلف «…» ولا تحت آخر سطرٍ مقصوص) */
   const pkReduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function pkFlipRecord(id) {
     const old = document.querySelector('#cm-body .pk-fstrip[data-pkid="' + CSS.escape(id) + '"]');
@@ -13821,7 +13862,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const nm = f.querySelector(':scope > .pg-nm'), nb = nm && nm.getBoundingClientRect();
       const tw = b.querySelector(':scope > .pg-tw'), fi = f.querySelector(':scope > .pk-fi');
       wm.set(f.dataset.pkf, { w: [...f.querySelectorAll(':scope > .pg-nm > .pg-w')].map(w => pkWRel(w, br, rtl, nb)), r: cnt && cnt.offsetParent ? pkWRel(cnt, br, rtl) : null,
-        el: nm && nm.firstChild && getComputedStyle(nm).whiteSpace === 'nowrap' && nm.scrollWidth > nm.clientWidth + 1 ? { x: (rtl ? nb.left : nb.right) - br.left, y: nb.top - br.top } : null,   /* (أين «…» قبل الرسم) */
+        el: (() => { const e = nm && nm.querySelector(':scope > .pg-ell'); if (e) { const r = e.getBoundingClientRect(); return { x: (rtl ? r.left : r.right) - br.left, y: nb.top - br.top }; }
+          return nm && nm.firstChild && getComputedStyle(nm).whiteSpace === 'nowrap' && nm.scrollWidth > nm.clientWidth + 1 ? { x: (rtl ? nb.left : nb.right) - br.left, y: nb.top - br.top } : null; })(),   /* (أين «…» قبل الرسم) */
         tw: tw && tw.offsetParent ? pkWRel(tw, br, rtl) : null, fi: fi && fi.getBoundingClientRect().width ? pkWRel(fi, br, rtl) : null,   /* (‎svg‎: لا ‎offsetParent‎ له) */ cl: cnt && cnt.offsetParent ? cnt.cloneNode(true) : null });
     });
     PKF.prev.set(id, m); PKF.words.set(id, wm);
@@ -13980,25 +14022,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const live = items.filter(([, dx, dy]) => Math.abs(dx) > .5 || Math.abs(dy) > .5);
     const end = () => {
       if (f.pkEllT) return;
-      /* (وتنتهي إلى «…»: نسخةٌ مختصرةٌ فوقه تظهر، والكلماتُ التي تقطعها حافّتُه تذوب — ثمّ يعود الاسمُ نفسُه مختصرًا) */
-      if (f.isConnected && !pkReduce() && getComputedStyle(nmEl).whiteSpace === 'nowrap' && nmEl.scrollWidth > nmEl.clientWidth + 1) {
-        const nb2 = nmEl.getBoundingClientRect(), edge = rtl ? nb2.left : nb2.right;
-        const cut = ws.filter(w => { const r = w.getBoundingClientRect(); return rtl ? r.left < edge + 14 && r.right > edge : r.right > edge - 14 && r.left < edge; });
-        const ov = nmEl.cloneNode(true); ov.classList.add('pg-nmov'); ov.setAttribute('aria-hidden', 'true');
-        ov.querySelectorAll('.pg-w').forEach(w => w.removeAttribute('style'));
-        Object.assign(ov.style, { left: nmEl.offsetLeft + 'px', top: nmEl.offsetTop + 'px', width: nmEl.offsetWidth + 'px', height: nmEl.offsetHeight + 'px', margin: '0' });
-        f.appendChild(ov);
-        const D2 = 170;
-        ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D2, easing: 'ease-out', fill: 'forwards' });
-        cut.forEach(w => w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D2, easing: 'ease-out', fill: 'forwards' }));
-        f.pkEllT = setTimeout(() => { f.pkEllT = 0; ov.remove(); cut.forEach(w => w.getAnimations().forEach(a => a.cancel())); fin(); }, D2);
-        return;
-      }
       fin();
     };
     const fin = () => {
       f.classList.remove('pg-wfx'); fades.forEach(a => a.cancel && a.cancel()); outs.forEach(a => a.cancel());
-      const st = f.closest('.pk-fstrip'); if (st && st.isConnected && !st.querySelector('.pg-wfx')) pkCntEnd(st);   /* وصلت: تُوضع الدائرةُ على آخرها الحقيقيّ */
+      const st = f.closest('.pk-fstrip'); if (st && st.isConnected && !st.querySelector('.pg-wfx')) pkFit(st, true);   /* وصلت: يُختصر ما لم يُختصر وهي تسير، وتُوضع الدائرةُ على آخرها الحقيقيّ */
     };
     if (!live.length && !flowIn.length && !flowOut.length) { end(); return; }
     /* أيُّها ينطلق أوّلًا: الأقربُ إلى جهة السير (آخرُ الكلمات إن سارت نحو آخر السطر، وأوّلُها إن سارت نحو أوّله) */
@@ -14029,6 +14057,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     });
     /* الخافيةُ تذوب حالًا، والظاهرةُ بعد أن تصل آخرُ كلمةٍ سائرة (بتأخّرها) */
     const arrive = runs.reduce((t, a) => Math.max(t, (a.effect.getTiming().delay || 0) + D), 0);
+    /* و«…» الجديدةُ تظهر في موضعها حين تكاد تصل الكلماتُ — والذاهبةُ إليها قد ذابت قبل أن تبلغ سطرها */
+    { const ne = nmEl.querySelector(':scope > .pg-ell'); if (ne) runs.push(ne.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: Math.max(0, Math.max(arrive, D) - 150), easing: 'ease-out', fill: 'backwards' })); }
     const fa = fades.map(([w, a, z]) => w.animate(a ? [{ opacity: 1 }, { opacity: 0 }] : z ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0 }, { opacity: 0 }],
       { duration: a ? D * .5 : z ? 180 : arrive, delay: a || !z ? 0 : Math.max(0, arrive - 120), easing: 'ease-out', fill: 'both' }));
     fades.length = 0; fades.push(...fa);
