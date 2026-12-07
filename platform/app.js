@@ -13673,7 +13673,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     let a = performance.now();
     /* ولا يُقاس الاسمُ والشريطُ مخفيّ (المساحةُ تنبسط من أيقونتها، أو وعاءٌ مطويّ): عرضُه حينها صفر، فيصير الحدُّ الأدنى
        أصغرَ من الاسم وينضغط المربّعُ إلى «مجلـ…» بدل أن يفيض الصفُّ ويظهر شريطُ تمريره (طلبُ صاحب الموقع) */
+    /* (والمربّعُ المبنيُّ للتوّ يأخذ قدرَه بلا انتقال: كان أبناءُ اللوح المفتوح للتوّ يبدؤون من أدنى ‎CSS‎ ‎150px‎ ثمّ ينزلون إلى قدرهم
+       بانتقال ‎min-width‎ (بتأخير ‎.34s‎) — فيفيض جوفُ اللوح ويظهر شريطُ تمريرٍ فيه ‎~220ms‎. والانتقالُ لما بعد ذلك باقٍ) */
+    const fresh = [];
     strip.querySelectorAll('.pg-box:not(.is-wide)').forEach(b => {
+      if (!b._needOnce) { b._needOnce = 1; b.style.transition = 'none'; fresh.push(b); }
       const nm = b.querySelector(':scope > .pg-face > .pg-nm');
       const cn = b.querySelector(':scope > .pg-face > .pg-cnt');
       if (nm && nm.scrollWidth) b.style.setProperty('--pk-need', Math.ceil(nm.scrollWidth + (parseFloat(getComputedStyle(nm).marginInlineEnd) || 0) + 16 + 8 + 32 + 4 + (cn ? cn.offsetWidth + PK_CNT_GAP : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)) + 'px');
@@ -13686,6 +13690,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const miss = nm.scrollWidth - nm.clientWidth, w = b.getBoundingClientRect().width;
       if (miss > 0 && w < 260) b.style.setProperty('--pk-need', Math.ceil(Math.min(260, w + miss + 1)) + 'px');
     });
+    if (fresh.length) { void strip.offsetWidth; fresh.forEach(b => b.style.removeProperty('transition')); }
     a = pkPT('fit.need', a); pkCntEnd(strip); a = pkPT('fit.cntEnd', a);
     /* وقياسٌ ثانٍ بعد أن تسكن حركةُ الفتح والطيّ: ما قيس في منتصفها قد يقع مزاحًا (طلبُ صاحب الموقع: دوائرُ الفرعيّة مرتفعة) */
     const again = () => { if (!strip.isConnected) return; if (strip.querySelector('.pg-wfx')) { strip.pkCntT = setTimeout(again, 250); return; } pkCntEnd(strip); };   /* (لا يُقاس والكلماتُ تسير) */
