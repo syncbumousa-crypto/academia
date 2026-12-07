@@ -20776,3 +20776,12 @@ html[data-theme="dark"] .pg-box:has(> .pg-tgb:is(:hover, :focus-visible)) > .pg-
 .pk-fstrip.pk-lg .pg-tgb:focus-visible { outline: 2px solid color-mix(in srgb, var(--c, #8a97a3) 75%, transparent); outline-offset: -4px; }
 html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) { .pg-tg > .pg-tg__b, .pg-tg > circle { transition: none; } }
+
+/* ===== الفسحةُ بين الاسم والدائرة ‎10px‎ (‎PK_CNT_GAP‎) والمحجوزُ ‎28‎ (بلاغُ صاحب الموقع: «قرب شديد بين دائرة الاكمال والعنوان») =====
+   الهلالُ ‎3.5px‎ يمدّ ‎5.5‎ عن حافّة الدائرة، فلا تكفيه فسحةُ ‎5‎. والاسمُ ذو السطر الواحد يُحجز له **بهامش** لا بحشوة:
+   القصُّ (‎overflow: hidden‎) والنقاطُ «…» عند حافّة الحشوة، فكانت الحشوةُ تُري الحرفَ تحت الدائرة */
+.pk-fstrip.pk-lg .pg-box:not(.is-wide) > .pg-face > .pg-nm { padding-inline-end: 0; margin-inline-end: 28px; }
+.pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) > .pg-face > .pg-nm { margin-inline-end: 0; }
+.pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) > .pg-face > .pg-nm::after { padding-inline-start: 28px; }
+/* والمفتوحُ: الدائرةُ في سطر الاسم بعده (‎gap 8‎ والاسمُ ‎-3‎ = ‎5‎) — فيُردّ الاسمُ ‎+2‎ لتصير ‎10‎ */
+.pk-fstrip.pk-lg .pg-box.is-wide > .pg-face > .pg-nm { margin-inline-end: 2px; }

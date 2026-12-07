@@ -13517,6 +13517,12 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      في المربّع المغلق تتبع الدائرةُ الاسمَ بلا فاصل (‎CSS‎)، والاسمُ إذا انكسر على أسطر نزلت إلى آخر سطرٍ منه بعد آخر كلمة
      (‎translate‎) — إن كان فيه متّسعٌ لها، وإلّا بقيت بجانب الأسطر على مستوى آخرها. والقياسُ بالمقياس المرئيّ مقسومًا على
      تصغير الحركة (إن قيس واللوحُ يتحرّك) */
+  /* ===== الفسحةُ بين الاسم والدائرة (بلاغُ صاحب الموقع: «قرب شديد بين دائرة الاكمال والعنوان») =====
+     كانت ‎5px‎ من حافّة الدائرة، والهلالُ كان يمدّ عنها ‎4px‎ (فسحة ‎2‎ + نصفُ سُمكٍ ‎1‎)؛ فلمّا صار ‎3.5px‎ صار يمدّ ‎5.5‎ فلامس الحرف.
+     فالفسحةُ ‎10px‎ (الهلالُ ‎5.5‎ ثمّ ‎4.5‎ فراغ)، والمحجوزُ للدائرة في آخر الاسم ‎28‎ = ‎18 + 10‎ (‎CSS‎). والمحجوزُ في الاسم ذي السطر الواحد
+     **هامشٌ** لا حشوة: الحشوةُ داخل صندوق القصّ (‎overflow: hidden‎ يقصّ عند حافّة الحشوة، والنقاطُ «…» تُرسم عندها)، فكان الاسمُ
+     الذي يزيد عن محتواه بأقلّ من ‎23px‎ يدخل الحشوةَ ظاهرًا بلا نقاط — تحت الدائرة */
+  const PK_CNT_GAP = 10;
   function pkCntEnd(strip) {
     /* (ثمّ بطلبه) والدائرةُ خارجَ سطر الوجه (‎absolute‎): مكانُها محجوزٌ في آخر الاسم نفسِه (‎::after‎ بقدرها)، فلا تأكل من عرض
        الأسطر شيئًا ويمتلئ كلُّ سطرٍ بما يسعه، ثمّ توضع على ذلك المحجوز */
@@ -13539,9 +13545,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (!ls.length) return null;
       const bot = Math.max(...ls.map(r => r.bottom)), ln = ls.filter(r => r.bottom > bot - 4);   /* آخرُ سطر (قد يكون قطعًا: أرقامٌ وحروف) */
       const top = Math.min(...ln.map(r => r.top));
-      const fr = f.getBoundingClientRect(), k = fr.width / f.offsetWidth || 1, ky = fr.height / f.offsetHeight || 1, rtl = getComputedStyle(n).direction === 'rtl', gap = 5, d = 18;   /* (والحركةُ تصغّر الطولَ غيرَ العرض أحيانًا: فلكلٍّ مقياسُه) */
+      const fr = f.getBoundingClientRect(), k = fr.width / f.offsetWidth || 1, ky = fr.height / f.offsetHeight || 1, rtl = getComputedStyle(n).direction === 'rtl', gap = PK_CNT_GAP, d = 18, pe = parseFloat(getComputedStyle(n).paddingInlineEnd) || 0;   /* (والحركةُ تصغّر الطولَ غيرَ العرض أحيانًا: فلكلٍّ مقياسُه) */
       /* والاسمُ المختصَر (‎…‎) يمتدّ نصُّه خلف حدّه: فالدائرةُ عند حدّه */
-      const end = rtl ? Math.max(Math.min(...ln.map(r => r.left)), nb.left + 23 * k) : Math.min(Math.max(...ln.map(r => r.right)), nb.right - 23 * k);
+      const end = rtl ? Math.max(Math.min(...ln.map(r => r.left)), nb.left + pe * k) : Math.min(Math.max(...ln.map(r => r.right)), nb.right - pe * k);
       let x = ((rtl ? end - gap * k - d * k : end + gap * k) - fr.left) / k;
       x = Math.max(2, Math.min(f.offsetWidth - d - 2, x));
       /* (ROADMAP-FOLDER-TOGGLES ق٣) وفوق الدائرة قوسُ التوسيع: لا تعلو عن ‎7px‎ فيبقى داخل المربّع */
@@ -13604,7 +13610,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     strip.querySelectorAll('.pg-box:not(.is-wide)').forEach(b => {
       const nm = b.querySelector(':scope > .pg-face > .pg-nm');
       const cn = b.querySelector(':scope > .pg-face > .pg-cnt');
-      if (nm && nm.scrollWidth) b.style.setProperty('--pk-need', Math.ceil(nm.scrollWidth + 16 + 8 + 32 + 4 + (cn ? cn.offsetWidth + 8 : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)) + 'px');
+      if (nm && nm.scrollWidth) b.style.setProperty('--pk-need', Math.ceil(nm.scrollWidth + (parseFloat(getComputedStyle(nm).marginInlineEnd) || 0) + 16 + 8 + 32 + 4 + (cn ? cn.offsetWidth + 8 : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)) + 'px');
     });
     /* ومراجعةٌ بعد القياس: اسمٌ ما زال مقصوصًا ومربّعُه دون السقف (‎220‎) — خطٌّ وصل بعد القياس، أو في الوجه ما لم يُحسب —
        يُزاد حدُّه بقدر ما نقص بالضبط. فلا يُرى «مجلـ…» إلّا في اسمٍ أطولَ من السقف */
