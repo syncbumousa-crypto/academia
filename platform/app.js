@@ -14552,7 +14552,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      ثمّ رجع، لأنّ الوسطَ في أثناء الحركة يقفز ويرتدّ، والموضعُ «الأخير» المحسوبُ ليس الأخيرَ حقًّا.) فالآن: نابضٌ مُخمَّدٌ بالزمن —
      ما يُرى يقترب من وسطه الحيّ في كلّ إطارٍ بقدر الزمن الذي مضى (‎1 − e^(−dt/τ)‎)، فلا يتجاوزه أبدًا، وقفزةُ إطارٍ واحدٍ في الوسط
      تُرى تموّجًا صغيرًا لا قفزة، ولا يتأثّر بتباطؤ الإطارات (يحسب بالزمن لا بالعدد). والمبنيّةُ للتوّ تبدأ ممّا رُئيت عليه سابقتُها */
-  const PK_ES_TAU = 140;
+  const PK_ES_TAU = 100;
   const pkEsSet = (e, ox, oy) => { const t = Math.abs(ox) < .25 && Math.abs(oy) < .25 ? '' : `${ox.toFixed(1)}px ${oy.toFixed(1)}px`; [...e.children].forEach(ch => { ch.style.translate = t; }); };
   function pkEsRun(e) {
     if (e._esRaf) return;
@@ -27778,6 +27778,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u;
   };
   const PKFX_EOUT = pkBez(.2, .8, .2, 1), PKFX_EIO = pkBez(.4, 0, .6, 1);
+  const PKFX_EZ_PANE = 'cubic-bezier(.3, .55, .2, 1)';   /* انبساطُ المساحة وقامتُها (‎pkPaneGrow · pkFxHeight‎) */
   /* قيمةٌ متحرّكة: ‎[من، إلى، بدءٌ، نهايةٌ (كسرٌ من المدّة)، منحنى]‎ — أو رقمٌ ثابت */
   const pkFxV = (v, t) => {
     if (!Array.isArray(v)) return v;
@@ -27906,7 +27907,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* ولو تساوت القامتان تُثبَّت طوالَ الحركة: محتوى المنطقة (الكتابُ بنسبة صفحته) يطول ويقصر مع عرضها وهو يتّسع —
        فبلا تثبيتٍ تقفز قامةُ المساهمة وتعود (شكوى صاحب الموقع) */
     sp.style.overflow = 'hidden';
-    const a = sp.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: dur, easing: ease || 'cubic-bezier(.2, .8, .2, 1)' });
+    const a = sp.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: dur, easing: ease || PKFX_EZ_PANE });
     a.finished.then(() => { sp.style.overflow = ''; }, () => { sp.style.overflow = ''; });
   }
   /* ===== دخولُ مساحةٍ طرفيّة بجانب غيرها (طلبُ صاحب الموقع): تنبسط أفقيًّا من حافّة القسمة الخارجيّة =====
@@ -27916,7 +27917,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   function pkPaneGrow(E, N, others) {
     const sp = E.parentElement;
     if (!sp || getComputedStyle(sp).flexDirection !== 'row') return false;
-    const D = PKFX.IN * .8, ez = 'cubic-bezier(.2, .8, .2, 1)';
+    /* (قيس 2026-12-07: بـ‎(.2, .8, .2, 1)‎ يبلغ العرضُ ‎81%‎ في ‎28%‎ من الزمن، وأوّلُ إطارين بعد البناء ‎~83ms‎ (رسمُ المحتوى أوّلَ مرّة) —
+       فتظهر المساحةُ تقفز ‎~200px‎ في إطار. منحنًى أهدأ أوّلَه يوزّع المسافةَ على الإطارات: الأوّلان ‎~60px‎) */
+    const D = PKFX.IN * .8, ez = PKFX_EZ_PANE;
     const os = (others || []).filter(([el, w0]) => el && w0 != null).map(([el, w0]) => [el, w0, el.getBoundingClientRect().width]);
     sp.pkH1 = sp.getBoundingClientRect().height + pkSplHLeft(sp.closest('.post'));   /* قامةُ القسمة الأخيرة — لـ‎pkFxHeight‎ (وما بقي من انتقال ‎--pk-h‎ — ROADMAP-BANK-SMOOTH ٤) */
     const w = E.getBoundingClientRect().width, m = pkFxOuter(E, sp), g = parseFloat(getComputedStyle(sp).columnGap) || 14;
