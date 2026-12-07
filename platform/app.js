@@ -14074,8 +14074,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* الخافيةُ تذوب حالًا، والظاهرةُ بعد أن تصل آخرُ كلمةٍ سائرة (بتأخّرها) */
     const arrive = runs.reduce((t, a) => Math.max(t, (a.effect.getTiming().delay || 0) + D), 0);
     /* و«…» الجديدةُ تظهر في موضعها حين تكاد تصل الكلماتُ — والذاهبةُ إليها قد ذابت قبل أن تبلغ سطرها */
-    nmEl.querySelectorAll(':scope > .pg-wpart').forEach(pe => runs.push(pe.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: Math.max(0, Math.max(arrive, D) - 150), easing: 'ease-out', fill: 'backwards' })));
-    { const ne = nmEl.querySelector(':scope > .pg-ell'); if (ne) runs.push(ne.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: Math.max(0, Math.max(arrive, D) - 150), easing: 'ease-out', fill: 'backwards' })); }
+    /* (طلبُ صاحب الموقع: «بعد ما اصغر الاقيه كامل ثم تجي النقاط») كانت «…» تُطلّ في آخر الحركة بعد أن تذوب الكلماتُ الذاهبة — فيُرى الاسمُ
+       لحظةً تامًّا بلا «…» ثمّ تأتي. فالآن تظهر هي (وما قبلها من الكلمة المقطوعة) وتلك تذوب، في الوقت نفسِه: تبديلٌ واحد في موضعها */
+    const xD = Math.round(D * .8 * .4), xL = outs.length ? 0 : Math.max(0, Math.max(arrive, D) - 150);
+    nmEl.querySelectorAll(':scope > .pg-wpart, :scope > .pg-ell').forEach(pe => runs.push(pe.animate([{ opacity: 0 }, { opacity: 1 }], { duration: outs.length ? xD : 180, delay: xL, easing: 'ease-out', fill: 'backwards' })));
     const fa = fades.map(([w, a, z]) => w.animate(a ? [{ opacity: 1 }, { opacity: 0 }] : z ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0 }, { opacity: 0 }],
       { duration: a ? D * .5 : z ? 180 : arrive, delay: a || !z ? 0 : Math.max(0, arrive - 120), easing: 'ease-out', fill: 'both' }));
     fades.length = 0; fades.push(...fa);
