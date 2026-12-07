@@ -18950,7 +18950,10 @@ body:has(#cm-body.is-cxfull) :is(#card-modal, #xl-modal) { z-index: 4002; }
 #cm-body .pk--edit .post-ytmain > .pk-split > .pk-bank > :is(.x3, #cm-cards) { padding-inline-start: 24px; }
 /* (ثمّ: «ايقونة المساحة تغطي المكونات اللي فيها احيانا» — بالحاشية ‎24‎ صار أوّلُ مجلدٍ تحت الأيقونة. فلا يصعد إلى سطرها في التحرير: يبدأ تحتها
    (‎−34 → −6‎)، وما مُرِّر تحتها تقصّه فجوتُها كما في الملخّص — ‎pkNotch‎ صار يقصّ بنكَ التحرير) */
-#cm-body .pk--edit .post-ytmain > .pk-split > .pk-bank > :is(.x3, #cm-cards) { margin-top: -6px; }   /* (ثمّ في التحرير بطلبه: «وديها يمين شوي اكثر» — ‎34 → 24‎) */
+/* (ثمّ بطلبه: «تموضع عناصر مساحة البنك في وضع التحرير … ابي نرفعهم فوق اكثر. مثل تموضعهم بوضع النشر») — والأيقونةُ صارت فوق الشجرة بلا فجوة (1791):
+   فالممرَّرُ يصعد كالمنشور (‎−34‎) وأوّلُ صفٍّ عند ‎18‎ منه — تحت الأيقونة مباشرة — والشجرةُ في جوفه بلا هامشها العلويّ (‎.x3 { margin-top: 10px }‎) */
+#cm-body .pk--edit .post-ytmain > .pk-split > .pk-bank > :is(.x3, #cm-cards) { margin-top: -34px; padding-top: 18px; }
+#cm-body .pk--edit .post-ytmain > .pk-split > .pk-bank > #cm-cards > .x3 { margin-top: 0; }   /* (ثمّ في التحرير بطلبه: «وديها يمين شوي اكثر» — ‎34 → 24‎) */
 /* وزرُّ التحديد على المجلدات باهتٌ قليلًا وهو ساكن (طلبُ صاحب الموقع)، ويكتمل بالمرور أو التحديد */
 #cm-body .pk-bank .x3-hd > .vt-grab,
 #cm-body .pk-bank .x3.cx-ro .x3-hd > .vt-grab--ro,
