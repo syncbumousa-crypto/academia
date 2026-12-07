@@ -13581,6 +13581,19 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (nm) { const nb = nm.getBoundingClientRect(); c.style.setProperty('--gdl', (((rtl ? nb.right : nb.left) - cr.left) / (k || 1)).toFixed(1) + 'px'); }
     if (st) pkStgFit(c);
   }
+  /* ===== موضعُ المثلّث من أيقونة مجلده لا من زاوية المربّع (بلاغُ صاحب الموقع: «في الوضع الواسع تموضع المثلث يصير غلط») =====
+     الوجهُ في المربّع الواسع ليس في زاويته (عرضُه على قدّه، وحشوتُه غيرُ حشوة المطويّ، والمسطَّحُ ‎is-flat‎ بلا حشوة): فثابتُ ‎CSS‎
+     (‎top: 7px · inset-inline-start: 4px‎) يقع بعيدًا عنه. فيُقاس: وسطُه على وسط الأيقونة عموديًّا، وطرفُه ملاصقٌ لصدرها
+     (الصدرُ يمينٌ في العربيّة)، بالإزاحات لا بـ‎getBoundingClientRect‎ (حركةُ ‎FLIP‎ تُصغّر المربّع) */
+  function pkTwPlace(strip) {
+    strip.querySelectorAll('.pg-box.has-tw > .pg-tw').forEach(t => {
+      const f = t.parentElement.querySelector(':scope > .pg-face'), ic = f && f.querySelector(':scope > .pk-fi');
+      if (!ic || !f.offsetParent) { t.style.removeProperty('left'); t.style.removeProperty('top'); t.style.removeProperty('right'); return; }
+      const rtl = getComputedStyle(f).direction === 'rtl', w = t.offsetWidth || 24, h = t.offsetHeight || 24;
+      const x = f.offsetLeft + ic.offsetLeft + (rtl ? ic.offsetWidth : -w), y = f.offsetTop + ic.offsetTop + ic.offsetHeight / 2 - h / 2;
+      t.style.right = 'auto'; t.style.left = x.toFixed(1) + 'px'; t.style.top = y.toFixed(1) + 'px';
+    });
+  }
   function pkFit(strip) {
     /* ولا يُقاس الاسمُ والشريطُ مخفيّ (المساحةُ تنبسط من أيقونتها، أو وعاءٌ مطويّ): عرضُه حينها صفر، فيصير الحدُّ الأدنى
        أصغرَ من الاسم وينضغط المربّعُ إلى «مجلـ…» بدل أن يفيض الصفُّ ويظهر شريطُ تمريره (طلبُ صاحب الموقع) */
@@ -13615,6 +13628,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       /* ‎offsetWidth‎ لا ‎getBoundingClientRect‎: هذا عرضُ التخطيط، وذاك يقيس اللوحَ وهو في منتصف حركته (مصغَّرًا) */
       if (w.offsetParent && w.offsetWidth < 360) w.classList.add('is-flat');
     });
+    pkTwPlace(strip);
     strip.querySelectorAll('.pg-row').forEach(row => {
       if (!row.offsetParent || row.scrollWidth <= row.clientWidth + 1) return;
       const t = row.querySelector(':scope > .pg-box.is-wide') || row.querySelector(':scope > .pg-box.is-sel');
