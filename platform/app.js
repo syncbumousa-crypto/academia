@@ -13010,7 +13010,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const h1 = fp.getBoundingClientRect().height;
     an.push(fp.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: D, easing: ez }));
     /* التذييلُ يلزم الحافّةَ السفلى وهي تنزل */
-    [...fp.querySelectorAll('.post-ytmain > :is(.pk-ftline, .pk-pubfoot, .post-react, .vt-foot)'), ...fp.querySelectorAll(':scope > .pk-band .pk-band__foot')].forEach(x =>
+    /* (والإعجابُ ليس منها: موضعُه تحت الغلاف ثابتٌ في الصفّ والمساحة — طلبُ صاحب الموقع: «ابغى موضع الزرين يكون ثابت ولما افتح المساحات ما يتغير») */
+    [...fp.querySelectorAll('.post-ytmain > :is(.pk-ftline, .pk-pubfoot, .vt-foot)'), ...fp.querySelectorAll(':scope > .pk-band .pk-band__foot')].forEach(x =>
       an.push(x.animate([{ transform: `translateY(${h0 - h1}px)` }, { transform: 'none' }], { duration: D, easing: ez })));
     fp.querySelectorAll('.post-ytmain > :is(.pk-ftline, .pk-pubfoot, .vt-foot) *').forEach(x => an.push(x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D * .4, delay: D * .45, easing: 'ease-out', fill: 'backwards' })));
     pkLinesIn(fp, D, an);
@@ -13211,13 +13212,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* خطُّ التذييل وأدواتُه وحافّتُه في الرسم تغيب مع المحتوى (لا تُرفع فوق الترويسة)، وتنزل مع الحافّة ما دامت ظاهرة */
     [...fp.querySelectorAll('.post-ytmain > :is(.pk-ftline, .pk-pubfoot)'), ...fp.querySelectorAll(':scope > .pk-band .pk-band__foot')].forEach(x =>
       an.push(x.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${(h0 - h1) * .3}px)`, opacity: 0, offset: .3 }, { transform: `translateY(${(h0 - h1) * .3}px)`, opacity: 0 }], { duration: D, delay: D * .05, easing: ez, fill: 'forwards' })));
-    /* والإعجابُ يمضي مباشرةً إلى موضعه في الصفّ على منحنى القامة نفسِه، فلا يعلو ولا يُقصّ */
-    fp.querySelectorAll('.post-ytmain > .post-react').forEach(x => {
-      const q = x.getBoundingClientRect(), t = pkIcRowRe[id];
-      const dx = 0, dy = t ? t.y + dT - (q.top - fr.top) : h0 - h1;
-      x.style.position = 'relative'; x.style.zIndex = '3';
-      an.push(x.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px)` }], { duration: D, delay: D * .05, easing: ez, fill: 'forwards' }));
-    });
+    /* (والإعجابُ لا يتحرّك في الطيّ: هو تحت الغلاف في الحالين — كان ينزل من آخر المساحة إلى سطره) */
     /* والعنوانُ يُفسح للأيقونات في سطره (موضعُه في الصفّ) */
     { const t0 = pkIcRowTtl[id], tt = fp.querySelector('.post-yt > .post-ytmain > .x3-pkhd > .x3-pkttl');
       if (t0 && tt) { const r1 = tt.getBoundingClientRect(), dx = (en ? main.left + t0.x : main.right + t0.xr - t0.r.width) - r1.left;

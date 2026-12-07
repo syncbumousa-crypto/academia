@@ -20869,5 +20869,8 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
 .pk-fstrip.pk-lg.pk-capfx.pk-capfx-o .pg-box.is-wide > .pg-in > .pg-row > .pg-box:not(.is-wide) { transition-delay: 0s, 0s; }
 /* (طلبُ صاحب الموقع: «زرين اللايكات والدسلايكات، ابي نرفعها ونخليها تحت الغلاف» — «بالوضع اللي يكون المساحات فيه مفتوحة») كانا في آخر
    المساهمة المفتوحة، تحت المساحات كلّها. فصارا تحت الغلاف مباشرة (‎6px‎) وعلى حافّته، واللافتةُ تُفسح لهما تحتها */
+/* (ثمّ: «ابغى موضع الزرين يكون ثابت ولما افتح المساحات ما يتغير») وفي الصفّ المطويّ كذلك: تحت الغلاف بـ‎6px‎ على حافّته — فالموضعُ واحدٌ
+   في الحالين (والحركتان في ‎pkIcExpand‎ وطيّها لا تمسّانهما) */
+#cm-body .pk--icrow.pk--pc .post-ytmain > .post-react { margin-top: -5px; width: fit-content; position: relative; z-index: 1; }
 #cm-body .pk--pc:is(.pk--frame, .pk--max) > .post-yt > .post-ytmain > .pc-ban { margin-bottom: 14px; }
 #cm-body .pk--pc:is(.pk--frame, .pk--max) > .post-yt > .post-ytmain > .post-react { position: absolute; top: 136px; inset-inline-start: 0; width: fit-content; margin: 0; z-index: 2; }
