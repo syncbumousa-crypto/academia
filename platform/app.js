@@ -14547,7 +14547,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      ثمّ رجع، لأنّ الوسطَ في أثناء الحركة يقفز ويرتدّ، والموضعُ «الأخير» المحسوبُ ليس الأخيرَ حقًّا.) فالآن: نابضٌ مُخمَّدٌ بالزمن —
      ما يُرى يقترب من وسطه الحيّ في كلّ إطارٍ بقدر الزمن الذي مضى (‎1 − e^(−dt/τ)‎)، فلا يتجاوزه أبدًا، وقفزةُ إطارٍ واحدٍ في الوسط
      تُرى تموّجًا صغيرًا لا قفزة، ولا يتأثّر بتباطؤ الإطارات (يحسب بالزمن لا بالعدد). والمبنيّةُ للتوّ تبدأ ممّا رُئيت عليه سابقتُها */
-  const PK_ES_TAU = 95;
+  const PK_ES_TAU = 140;
   const pkEsSet = (e, ox, oy) => { const t = Math.abs(ox) < .25 && Math.abs(oy) < .25 ? '' : `${ox.toFixed(1)}px ${oy.toFixed(1)}px`; [...e.children].forEach(ch => { ch.style.translate = t; }); };
   function pkEsRun(e) {
     if (e._esRaf) return;
