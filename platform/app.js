@@ -14549,8 +14549,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const t = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
     [...e.children].forEach(ch => {
       (ch._esA || { cancel() {} }).cancel(); ch.style.transform = t;
+      const tk = ch._esTk = (ch._esTk || 0) + 1;   /* (لا يُقارَن النصّ: المتصفّحُ يعيد صياغته — ‎-0.0px‎ يصير ‎0px‎ — فبقي ثابتًا) */
       ch._esA = ch.animate([{ transform: t }, { transform: 'none' }], { duration: dur, easing: ez });
-      requestAnimationFrame(() => { if (ch.style.transform === t) ch.style.removeProperty('transform'); });
+      requestAnimationFrame(() => { if (ch._esTk === tk) ch.style.removeProperty('transform'); });
     });
   };
   /* تُرصد الرسمةُ حين يتغيّر حجمُها. فإن كانت مساحاتُ القسمة تتحرّك: يُقاس موضعُها الأخير (الحركاتُ تُقدَّم إلى آخرها لحظةً
