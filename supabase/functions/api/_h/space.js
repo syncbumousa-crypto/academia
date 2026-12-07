@@ -182,6 +182,27 @@ export async function publish(uid, code) {
   return r ? { ok: true, pub: r.pub } : { error: 'No programmed space in this course yet.' };
 }
 
+/* ===== رابطُ رفعٍ مؤقّت (ROADMAP-MCP2): المساعدُ يرسل ملفَّ المستخدم كما هو من بيئته (‎curl‎) =====
+   الرابطُ موقَّعٌ (HMAC بسرٍّ من بيئة الخادم) لا يُخزَّن: صاحبُه ومادّتُه وانتهاؤه داخله. صالحٌ ساعةً لعدّة ملفّات،
+   وكلُّ ملفٍّ يُرفع إيداعٌ على الرأس الحاليّ — فلا يُعاد كتابةُ ملفٍّ حرفًا حرفًا ولا يمرّ عبر الموقع */
+const SECRET = () => Deno.env.get('SPACE_UPLOAD_SECRET') || Deno.env.get('DATABASE_URL') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+const b64u = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const ub64u = s => atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+async function hmac(msg) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(SECRET()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, enc.encode('space-upload|' + msg))).slice(0, 40);
+}
+export async function uploadToken(uid, code, author, ttl = 3600) {
+  if (!SECRET()) return null;
+  const body = b64u(unescape(encodeURIComponent(JSON.stringify({ u: uid, c: code, a: T(author).slice(0, 60), x: now() + ttl, com: com() }))));
+  return body + '.' + await hmac(body);
+}
+async function readToken(t) {
+  const [body, sig] = T(t).split('.'); if (!body || !sig || sig !== await hmac(body)) return null;
+  let o; try { o = JSON.parse(decodeURIComponent(escape(ub64u(body)))); } catch (e) { return null; }
+  return o && o.x > now() && o.com === com() ? o : null;
+}
+
 /* ===== استيرادُ ملفٍّ من رابطٍ عامّ (للمساعد: صفحةٌ كبيرةٌ لا يُعاد كتابتُها حرفًا حرفًا) ===== */
 export async function fetchPublic(url) {
   let u; try { u = new URL(T(url)); } catch (e) { return { error: 'Bad URL.' }; }
@@ -237,6 +258,22 @@ export async function onRequest({ request, params }) {
       const c = await commitOf(v);
       return J({ commit: v, mode: h.mode, files: await filesOf(c.tree) });
     }
+    /* ‏PUT/POST /api/space/put/<رمز>?path=index.html&message=… — المتنُ بِتاتُ الملفّ كما هي */
+    if (path.startsWith('put/') && (m === 'PUT' || m === 'POST')) {
+      const tk = await readToken(path.slice(4)); if (!tk) return J({ error: 'This upload link is invalid or expired. Ask the assistant for a new one (space_upload_link).' }, 403);
+      const p = normPath(q.get('path') || 'index.html');
+      const buf = new Uint8Array(await request.arrayBuffer());
+      if (!buf.length) return J({ error: 'Empty body. Send the file bytes as the request body (curl --data-binary @file).' }, 400);
+      if (buf.length > LIM.file) return J({ error: `File is larger than ${LIM.file / 1048576} MB.` }, 413);
+      let ch;
+      if (TEXT_EXT.test(p)) ch = { path: p, content: new TextDecoder().decode(buf) };
+      else if (BIN_EXT.test(p)) { let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000)); ch = { path: p, b64: btoa(bin) }; }
+      else return J({ error: `Unsupported file type for "${p}".` }, 415);
+      const h = await headOf(tk.u, tk.c);
+      const r = await commit(tk.u, tk.c, (h && h.head) || null, T(q.get('message')) || ('Upload ' + p), tk.a || 'Assistant', [ch]);
+      if (r.ok && (!h || h.mode !== 'prog')) await setMode(tk.u, tk.c, 'prog');
+      return J(Object.assign(r, { path: p, bytes_received: buf.length }), r.ok ? 200 : 409);
+    }
     if (!s) return J({ error: 'auth' }, 401);
     if (m === 'GET' && path === 'log') {
       const code = cleanCode(q.get('code')); return J({ commits: await log(s.uid, code, +q.get('n') || 50), head: ((await headOf(s.uid, code)) || {}).head || null });
@@ -248,16 +285,7 @@ export async function onRequest({ request, params }) {
       if (path === 'mode') return J(await setMode(s.uid, code, b.mode));
       if (path === 'revert') return J(await revert(s.uid, code, T(b.commit), 'Owner'));
       if (path === 'restore') return J(await restore(s.uid, code, T(b.commit), 'Owner'));
-      /* رفعُ ملفّاتٍ من الموقع (صاحبُ المساهمة): صفحةٌ جاهزةٌ تدخل المساحةَ كما هي — إيداعٌ على الرأس الحاليّ */
-      if (path === 'upload') {
-        const files = b.files && typeof b.files === 'object' ? b.files : {};
-        const changes = Object.keys(files).slice(0, 200).map(p => typeof files[p] === 'string' ? { path: p, content: files[p] } : { path: p, b64: T(files[p] && files[p].b64) });
-        if (!changes.length) return J({ error: 'no files' }, 400);
-        const h = await headOf(s.uid, code);
-        const r = await commit(s.uid, code, (h && h.head) || null, T(b.message) || 'Upload files', 'Owner', changes);
-        if (r.ok && (!h || h.mode !== 'prog')) await setMode(s.uid, code, 'prog');
-        return J(r);
-      }
+
     }
     return J({ error: 'not-found' }, 404);
   } catch (e) {

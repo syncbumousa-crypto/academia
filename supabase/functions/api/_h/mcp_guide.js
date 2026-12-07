@@ -10,10 +10,10 @@ The summary area of a contribution can be a **programmed space**: a small websit
 4. Edits: space_read the file, then space_commit with edits [{old, new}] (old must be unique and exact).
 5. Mistakes are cheap: space_revert / space_restore. The user publishes with the contribution.
 
-## Bringing in an existing page (do NOT retype big files)
+## Bringing in an existing file (do NOT retype big files)
 - Never rewrite a large existing file or base64 by hand — one wrong character breaks it.
-- If the file is at a public https URL: space_import_url (byte-for-byte, one commit).
-- If it is only in your sandbox or on the user's computer: give the user the file to download, and ask them to upload it on Academia: in their contribution, the summary area "+" menu → "صفحة جاهزة / Ready-made page" (or "رفع ملفات / Upload" in the programmed space toolbar). Then space_list and continue with small edits.
+- A file the user attached in the chat, or one in your sandbox: space_upload_link, then in your code sandbox: curl -sS -X PUT --data-binary @FILE 'URL&path=index.html'. One request per file; each is a commit. If the host is not reachable, ask the user to allow that domain for code execution in Claude settings (Capabilities), then retry.
+- A file at a public https URL: space_import_url.
 - After that, change it with space_commit edits [{old,new}] — small exact replacements.
 
 ## How it is shown

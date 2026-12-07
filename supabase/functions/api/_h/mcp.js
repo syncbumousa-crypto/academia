@@ -146,6 +146,10 @@ const TOOLS = [
       message: { type: 'string' }, files: { type: 'array', minItems: 1, maxItems: 30, items: { type: 'object', properties: { url: { type: 'string' }, path: { type: 'string', description: 'Where to put it in the space, e.g. index.html' } }, required: ['url', 'path'] } } },
       required: ['code', 'files'] },
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true } },
+  { name: 'space_upload_link', title: 'Get an upload link for files',
+    description: "Get a temporary upload URL (valid 1 hour, many files) to put files into the space byte-for-byte from your code sandbox — e.g. a file the user attached in the chat, or a page you generated. Never retype a large file or base64. In your sandbox run, once per file: curl -sS -X PUT --data-binary @FILE 'URL&path=index.html&message=...' . Each upload becomes a commit on the current head and the response is JSON (commit id, warnings via space_check). If the request cannot reach the host, tell the user to allow the domain shown in 'host' for code execution network access in Claude settings, then retry.",
+    inputSchema: { type: 'object', properties: { code: { type: 'string' } }, required: ['code'] },
+    annotations: { readOnlyHint: false, destructiveHint: false } },
   { name: 'space_log', title: 'Space history',
     description: 'The commits of the summary space, newest first: id, parent, message, author, time, size.',
     inputSchema: { type: 'object', properties: { code: { type: 'string' }, n: { type: 'integer', minimum: 1, maximum: 200 } }, required: ['code'] },
@@ -308,6 +312,14 @@ async function callTool(name, a, who) {
       const cm = await SP.commitOf(r.commit), files = await SP.filesOf(cm.tree);
       return Object.assign(r, { mode: 'prog', warnings: SP.check(files, await bankKeys(uid, code)), view,
         note: 'Live on Academia in the summary area (draft). The user publishes it with the contribution.' });
+    }
+    if (name === 'space_upload_link') {
+      const tk = await SP.uploadToken(uid, code, (await clientName(who.cid)) || 'Assistant');
+      if (!tk) return { error: 'Uploads are not configured on the server.' };
+      const host = new URL(who.base || 'https://cyuufavrbqyqywhftbjw.supabase.co').host, url = `https://${host}/functions/v1/api/space/put/${tk}?`;
+      return { url, host, expires_in_seconds: 3600,
+        how: `curl -sS -X PUT --data-binary @page.html '${url}path=index.html&message=Import%20page'`,
+        note: 'Upload each file with its path. Text files keep their exact bytes; images/fonts are stored as binary. Then call space_list / space_check.' };
     }
     if (name === 'space_import_url') {
       const changes = [], bad = [];
@@ -555,7 +567,7 @@ export async function onRequest({ request, params }) {
     /* ---------- MCP ---------- */
     if (path === '') {
       if (m === 'GET' || m === 'DELETE') return J({ error: 'method' }, 405, { allow: 'POST' });
-      const who = await bearer(request);
+      const who = await bearer(request); if (who) who.base = base;
       if (!who) return J({ error: 'invalid_token' }, 401, { 'www-authenticate': `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource", scope="maslakh"` });
       let body; try { body = await request.json(); } catch (e) { return J({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400); }
       if (Array.isArray(body)) {

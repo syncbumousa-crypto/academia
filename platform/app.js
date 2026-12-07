@@ -11329,9 +11329,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (a === 'bank') return pkPlus([['data-actqb="f"', PK_ACT_IC.fold, T().pkPlusQF, T().pkPlusQFh], ['data-actqb="c"', PK_ACT_IC.card, T().pkPlusQC, T().pkPlusQCh]], T().pkAddMore)
       + cxJrKebab(cardData(cmCode));   /* يُخفى بالأنماط ما دام البنكُ فارغًا: فيظهر حالَ الإضافة بلا إعادة رسم */
     /* والملخّصُ بلا مجلدات (الاستقبال): «+» يضيف مجلدًا مباشرةً بلا خيارين (طلبُ صاحب الموقع) */
-    const spUp = ['data-spupload', '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>', state.lang === 'en' ? 'Ready-made page' : 'صفحة جاهزة', state.lang === 'en' ? 'Upload an HTML page and its files' : 'ارفع صفحة HTML وملفاتها'];   /* (ROADMAP-MCP2) */
-    if (!pub && !((cardDataRaw(cmCode) || {}).deck || []).length) return pkPlus([['data-actkf', PK_ACT_IC.fold, T().pkPlusKF, T().pkPlusKFh], spUp], T().pkAddMore);
-    return pkPlus([['data-actkf', PK_ACT_IC.fold, T().pkPlusKF, T().pkPlusKFh], ['data-cxmidadd', PK_ACT_IC.card, T().pkPlusKC, T().pkPlusKCh], ['data-ktaddh', PK_ACT_IC.head, T().pkPlusKH, T().pkPlusKHh], spUp], T().pkAddMore)
+    if (!pub && !((cardDataRaw(cmCode) || {}).deck || []).length) return pkAddPill('data-actkf', T().pkAddFirstFold);
+    return pkPlus([['data-actkf', PK_ACT_IC.fold, T().pkPlusKF, T().pkPlusKFh], ['data-cxmidadd', PK_ACT_IC.card, T().pkPlusKC, T().pkPlusKCh], ['data-ktaddh', PK_ACT_IC.head, T().pkPlusKH, T().pkPlusKHh]], T().pkAddMore)
       + pkLnKebab(cardDataRaw(cmCode)) + `<span class="kt-rt" data-ktrt>${ktRtHTML()}</span>` + pkKcZoomHTML(true);
   }
   /* ===== لغةُ محتوى الملخّص (طلبُ صاحب الموقع) =====
@@ -49122,7 +49121,6 @@ void main() {
         + (st.n ? `<span class="pk-sp__fm">${st.d}/${st.n}${st.min ? ' · ' + st.min + (en ? 'm' : 'د') : ''}</span>` : '') + `</button>`; }).join('');
     const tools = ed && s.mine ? `<span class="pk-sp__tools">`
       + (s.head && s.head !== s.pub ? `<button type="button" class="pk-sp__t" data-spact="publish" data-spk="${esc(key)}">${en ? 'Publish space' : 'انشر المساحة'}</button>` : s.pub ? `<span class="pk-sp__ok">${en ? 'Published' : 'منشورة'}</span>` : '')
-      + `<button type="button" class="pk-sp__t" data-spupload>${en ? 'Upload' : 'رفع ملفات'}</button>`
       + `<button type="button" class="pk-sp__t" data-spact="log" data-spk="${esc(key)}">${en ? 'History' : 'السجلّ'}</button></span>` : '';
     return `<div class="pk-sp__strip" data-spk="${esc(key)}" data-pkid="${esc(id)}">${caps || `<span class="pk-sp__none">${en ? 'Programmed space' : 'مساحةٌ مبرمَجة'}</span>`}${tools}</div>`;
   }
@@ -49296,36 +49294,6 @@ void main() {
     }
     if (act === 'org') { await apiFetch(spURL('mode'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, mode: 'org' }) }).catch(() => {}); s.mode = 'org'; document.getElementById('pk-sp-log')?.remove(); renderCmSection(); }
   });
-  /* رفعُ صفحةٍ جاهزة (وملفّاتها) إلى المساحة كما هي — إيداعٌ واحدٌ باسم صاحبها */
-  const SP_TXT = /\.(html?|css|m?js|json|svg|txt|md|csv|xml)$/i, SP_BIN = /\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|mp3|wav|ogg|mp4|webm)$/i;
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('#cm-body [data-spupload]'); if (!b) return;
-    e.preventDefault(); e.stopPropagation();
-    if (typeof pkPlusClose === 'function') pkPlusClose(null);
-    if (typeof cmCode === 'undefined' || !cmCode || isGuest() || !SRV_ON()) { toast(state.lang === 'en' ? 'Sign in first' : 'سجّل دخولك أوّلًا'); return; }
-    const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true;
-    inp.accept = '.html,.htm,.css,.js,.mjs,.json,.svg,.txt,.md,.csv,.png,.jpg,.jpeg,.gif,.webp,.avif,.ico,.woff,.woff2,.ttf,.otf,.mp3,.wav,.ogg,.mp4,.webm';
-    inp.onchange = async () => {
-      const list = [...inp.files], files = {}, en = state.lang === 'en';
-      if (!list.length) return;
-      for (const f of list) {
-        if (f.size > 2 * 1024 * 1024) { toast((en ? 'Too large (2 MB max): ' : 'أكبر من 2 ميجا: ') + f.name); return; }
-        if (SP_TXT.test(f.name)) files[f.name] = await f.text();
-        else if (SP_BIN.test(f.name)) { const u = new Uint8Array(await f.arrayBuffer()); let s2 = ''; for (let i = 0; i < u.length; i += 0x8000) s2 += String.fromCharCode(...u.subarray(i, i + 0x8000)); files[f.name] = { b64: btoa(s2) }; }
-      }
-      const htmls = Object.keys(files).filter(n => /\.html?$/i.test(n));
-      if (!htmls.length && !SP.get(actingAs() + '|' + cmCode)?.head) { toast(en ? 'Choose an HTML page' : 'اختر صفحة HTML'); return; }
-      if (htmls.length === 1 && !files['index.html'] && !(SP.get(actingAs() + '|' + cmCode) || {}).head) { files['index.html'] = files[htmls[0]]; delete files[htmls[0]]; }
-      toast(en ? 'Uploading…' : 'جارٍ الرفع…');
-      const r = await apiFetch(spURL('upload'), { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ code: cmCode, files, message: (en ? 'Upload: ' : 'رفع: ') + list.map(f => f.name).join(', ').slice(0, 300) }) }).catch(() => null);
-      const j = r ? await r.json().catch(() => ({})) : {};
-      if (!r || !r.ok || j.error) { toast((en ? 'Upload failed: ' : 'تعذّر الرفع: ') + (j.error || (r ? r.status : 'network'))); return; }
-      const key = actingAs() + '|' + cmCode; await spMeta(key, true); spRefresh(key);
-      toast(en ? 'Uploaded to the summary space' : 'رُفعت إلى مساحة الملخّص');
-    };
-    inp.click();
-  }, true);
   /* السجلّ: الإيداعاتُ برسائلها وكاتبها، و«تراجع» و«ارجع لهذه» */
   async function spLogOpen(btn, key) {
     document.getElementById('pk-sp-log')?.remove();
