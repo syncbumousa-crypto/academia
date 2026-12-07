@@ -16,6 +16,11 @@ The summary area of a contribution can be a **programmed space**: a small websit
 - A file at a public https URL: space_import_url.
 - After that, change it with space_commit edits [{old,new}] — small exact replacements.
 
+## Folders (important)
+- Chapters/sections are REAL Academia folders: create them with space_folders (key, title, page). Each folder shows one page of the space (index.html, ch2.html…). The folder strip, its completion ring, count and time are Academia's own.
+- Never draw folder tabs, chapter pickers or Academia-like navigation inside your page — it duplicates Academia's UI.
+- One page per folder is simplest. The page fills the summary area edge to edge.
+
 ## How it is shown
 - The page fills the summary area (width changes when the user opens/closes the sources and bank areas — make it responsive). It scrolls inside itself.
 - The reader sees everything at a glance. Do not hide content behind "click to start" buttons.
@@ -32,7 +37,7 @@ The summary area of a contribution can be a **programmed space**: a small websit
 - <ac-page src="book" page="45">ص 45</ac-page> — opens the sources area at that page.
 
 ## Bridge to Academia (no code needed — just marks)
-- <section data-ac-folder="ch6" data-ac-title="الشابتر 6"> … — a folder: shows in Academia's folder strip above the area, with completion, count and time. Clicking it there scrolls/navigates here.
+- (Folders: use space_folders, not marks.) data-ac-folder on a section only groups its data-ac-item parts for completion counting.
 - data-ac-item="bond.cy" data-ac-min="4" — a part that counts toward completion and time (minutes).
 - <input type="checkbox" data-ac-done="bond.cy"> — the reader marks it done (saved per reader).
 - data-ac-q="bond.cy" — question badge (same as <ac-q>).  data-ac-page="book:45" — open a source page.

@@ -21050,7 +21050,6 @@ html[data-theme="dark"] #cm-body .pk-kcmenu > button { color: #e7ecee; }
 /* ═══ (ROADMAP-CANVAS2 ٥) سُمكُ الوصلات ثابتٌ على الشاشة مهما كان التكبير (كـMiro) ═══ */
 #cm-body .kcv .kcv-link .kcv-line, #cm-body .kcv .kcv-tmp, #cm-body .kcv .kcv-stub .kcv-line { vector-effect: non-scaling-stroke; }
 /* ═══ (ROADMAP-MCP2) المساحةُ المبرمَجة: شريطُ مجلداتها المعلنة + إطارٌ واحدٌ يملأ المساحة ═══ */
-#cm-body .pk-space { display: flex; flex-direction: column; min-height: 0; height: 100%; gap: 8px; padding: 0; }
 #cm-body .pk-sp__strip { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 0; min-height: 34px; }
 #cm-body .pk-sp__strip::-webkit-scrollbar { display: none; }
 #cm-body .pk-sp__f { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; border-radius: 999px; cursor: pointer; white-space: nowrap;
@@ -21070,7 +21069,7 @@ html[data-theme="dark"] #cm-body .pk-sp__f { background: #2f3639; border-color: 
 html[data-theme="dark"] #cm-body .pk-sp__t, html[data-theme="dark"] .pk-sp__log button { background: #2f3639; border-color: #444c4f; color: #e7ecee; }
 #cm-body .pk-sp__t[data-spact="publish"] { border-color: var(--u-gold, #c9a25c); }
 #cm-body .pk-sp__ok { font-size: 12px; color: var(--u-lab, #5d6b82); }
-#cm-body .pk-sp__box { position: relative; flex: 1 1 auto; min-height: 420px; border-radius: 14px; overflow: hidden; }
+
 #cm-body .pk-sp__mount { display: block; }
 #cm-body .pk-sp__mount { position: absolute; inset: 0; }
 #cm-body iframe.pk-sp__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: normal; padding: 0; border-radius: 0; }
@@ -21086,3 +21085,11 @@ html[data-theme="dark"] .pk-sp__log { background: #2a3134; border-color: #444c4f
 .pk-sp__lc > span { display: inline-flex; gap: 4px; flex: none; }
 #cm-body .pk-sp-flash { animation: pkSpFlash 1.8s ease; }
 @keyframes pkSpFlash { 0%, 60% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--u-gold, #c9a25c) 60%, transparent); } 100% { box-shadow: none; } }
+
+/* ═══ (ROADMAP-MCP2) جوفُ المجلد المبرمَج يملأ مساحةَ الملخّص كاللوح تمامًا: لا هامشَ تحته ولا يتجاوز إطارها ═══ */
+#cm-body .pk-split > .kt-view.pk-space { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; margin: 0; padding: 0; max-height: none; overflow: hidden; }
+#cm-body .pk-space > .pk-sp__box { position: relative; flex: 1 1 auto; height: 60vh; min-height: 360px; border-radius: 14px; overflow: hidden;
+  border: 1px solid var(--u-line, rgba(44, 94, 101, .18)); background: color-mix(in srgb, var(--u-surf, rgba(44, 94, 101, .06)) 50%, transparent); }
+#cm-body .pk-split > .kt-view.pk-space > .pk-sp__box { height: auto; min-height: 420px; }
+#cm-body .pk--max .pk-split > .kt-view.pk-space > .pk-sp__box { min-height: 0; }
+@media (max-width: 760px) { #cm-body .pk-split > .kt-view.pk-space > .pk-sp__box { min-height: 300px; } #cm-body .pk--max .pk-split > .kt-view.pk-space > .pk-sp__box { min-height: 0; } }

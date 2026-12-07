@@ -15775,7 +15775,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* المساهمةُ الفارغة تُفتح أوّلَ مرّةٍ بمساحاتها الثلاث — ثمّ يُترك لصاحبها ما يفتح ويغلق */
     const wrap = pkSplitOn(id) || pkBankOn(id) || (lab && PK_SPLIT_VIEWS.includes(v));   /* والضيّقةُ كذلك: قامةُ الوسط لا تتبدّل */
     /* (ROADMAP-MCP2) مساحةٌ مبرمَجة: صفحتُها مكانَ العرض المنظَّم */
-    if (lab) { const sv = spAltView(id, ed, wrap, v, pack); if (sv != null) return sv; }
+    if (lab && ed) spMigrate(id, deck);   /* (ROADMAP-MCP2) مساحةٌ قديمةٌ بلا مجلد: يُصنع لها مجلدٌ حقيقيٌّ في الشريط */
     /* والكتابُ يُمهَّد في وقت الفراغ (محرّكُه ‎three.js‎) إن كان للفصل ملفّ — فلا يدفع أوّلُ دخولٍ ثمنَ تحميله أثناء الحركة */
     if (lab && (cxMax || cxMaxPub) && chPdfMeta(cmCode, cmTabSel) && bk2Ok()) (window.requestIdleCallback || setTimeout)(() => { bk2Lib().catch(() => {}); });
     /* وقوسُ طرق العرض لا يظهر والملخّصُ بلا مفهوم — حتى تُضغط «إضافة مفهوم» (طلبُ صاحب الموقع) */
@@ -15821,8 +15821,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       + ((viewH => wrap ? pkSplitWrap(id, v, ed, viewH, pack) : viewH)(
         /* والرسمةُ («انقر هنا لتلخّص المادة») باقيةٌ ما لم يُكتب صفٌّ واحد ولو أُضيفت مجلدات (طلبُ صاحب الموقع).
            وهي ‎kt-view‎ بمجلدها المختار: فـ«+ صفّ» من التذييل يضيف إليه، ثمّ يُرسم العرضُ مكانها */
-        lab && v !== 'folder' && ed && wrap && !flatCards(deck).length ? `<div class="kt-view pk-split__ph pk-split__esr" data-ktf="${esc(sel)}">${pkEs('mid')}</div>`
+        lab && v !== 'folder' && ed && wrap && !flatCards(deck).length && !spPageOf(deck, sel) ? `<div class="kt-view pk-split__ph pk-split__esr" data-ktf="${esc(sel)}">${pkEs('mid')}</div>`
         : wait && v !== 'folder' ? `<div class="kt-view pk-split__ph pk-await pk-split__esr">${pkEsAwait(id)}</div>`
+        : lab && spPageOf(deck, sel) ? spFolderHTML(id, spPageOf(deck, sel))   /* (ROADMAP-MCP2) مجلدٌ صفحتُه مبرمَجة */
         : lab && v !== 'folder' ? ktViewHTML(id, sel, v, folds, ed ? null : (pack && pack.deck === deck ? pack : { deck }), !ed)
         /* مكانُ العرض بلا كلام (طلبُ صاحب الموقع) — كان: اسمُ العرض واسمُ المجلد و«قريبًا» */
         : `<div class="pk-vwph" aria-hidden="true"></div>`));
@@ -49110,36 +49111,40 @@ void main() {
     const n = items.length, d = items.filter(x => done.has(x.key)).length, min = items.reduce((a, x) => a + (+x.min || 0), 0);
     return { n, d, min };
   }
-  /* ===== الرسم: شريطُ المجلدات المعلنة + الإطار ===== */
-  function spStripHTML(id, key, s, ed) {
-    const fs = s.folders || [];
-    const ring = (d, n) => { const r = 7, C = 2 * Math.PI * r, f = n ? d / n : 0;
-      return `<svg class="pk-sp__ring" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="${r}" class="bg"/><circle cx="9" cy="9" r="${r}" class="fg" style="stroke-dasharray:${(C * f).toFixed(1)} ${C.toFixed(1)}"/></svg>`; };
-    const en = state.lang === 'en';
-    const caps = fs.map(f => { const st = spFolderStat(s, key, f.key);
-      return `<button type="button" class="pk-sp__f${s.cur === f.key ? ' is-on' : ''}" data-spf="${esc(f.key)}" data-spk="${esc(key)}">${ring(st.d, st.n)}<span class="pk-sp__fn">${esc(f.title || f.key)}</span>`
-        + (st.n ? `<span class="pk-sp__fm">${st.d}/${st.n}${st.min ? ' · ' + st.min + (en ? 'm' : 'د') : ''}</span>` : '') + `</button>`; }).join('');
-    const tools = ed && s.mine ? `<span class="pk-sp__tools">`
-      + (s.head && s.head !== s.pub ? `<button type="button" class="pk-sp__t" data-spact="publish" data-spk="${esc(key)}">${en ? 'Publish space' : 'انشر المساحة'}</button>` : s.pub ? `<span class="pk-sp__ok">${en ? 'Published' : 'منشورة'}</span>` : '')
-      + `<button type="button" class="pk-sp__t" data-spact="log" data-spk="${esc(key)}">${en ? 'History' : 'السجلّ'}</button></span>` : '';
-    return `<div class="pk-sp__strip" data-spk="${esc(key)}" data-pkid="${esc(id)}">${caps || `<span class="pk-sp__none">${en ? 'Programmed space' : 'مساحةٌ مبرمَجة'}</span>`}${tools}</div>`;
+  /* ===== المجلدُ المبرمَج: مجلدٌ حقيقيٌّ في شريط الملخّص صفحتُه من المساحة (‎f.sp = 'index.html'‎) =====
+     الشريطُ والإكمالُ والاختيارُ أصليّةٌ كبقيّة المجلدات؛ وما يتغيّر جوفُ المساحة وحده: إطارٌ يملؤها بلا هامش */
+  function spPageOf(deck, fid) {
+    if (!fid) return null;
+    let hit = null; const w = a => (a || []).some(n => n.t === 'f' && (n.id === fid ? (hit = n, true) : w(n.ch)));
+    w(deck); return hit && hit.sp ? String(hit.sp) : null;
   }
-  function spViewHTML(id, key, s, ed) {
-    return `<div class="kt-view pk-space" data-pkid="${esc(id)}" data-spk="${esc(key)}">${spStripHTML(id, key, s, ed)}`
-      + `<div class="pk-sp__box"><div class="pk-sp__mount" data-spk="${esc(key)}" data-pkid="${esc(id)}"></div>`
-      + `<div class="pk-sp__stop" hidden><span>${state.lang === 'en' ? 'This space stopped responding' : 'توقّفت هذه المساحة عن الاستجابة'}</span>`
+  function spFolderHTML(id, page) {
+    const key = spKey(id), s = key && SP.get(key);
+    if (!key || isGuest() || !SRV_ON()) return `<div class="kt-view pk-space" data-pkid="${esc(id)}"></div>`;
+    if (!s || !s.at) spMeta(key).then(() => renderCmSection());
+    const ready = s && s.at && (s.mine ? s.head : s.pub);
+    if (ready) queueMicrotask(spMountAll);
+    return `<div class="kt-view pk-space" data-pkid="${esc(id)}" data-spk="${esc(key)}"><div class="pk-sp__box">`
+      + (ready ? `<div class="pk-sp__mount" data-spk="${esc(key)}" data-pkid="${esc(id)}" data-page="${esc(page)}"></div>` : '')
+      + `<div class="pk-sp__stop" hidden><span>${state.lang === 'en' ? 'This page stopped responding' : 'توقّفت هذه الصفحة عن الاستجابة'}</span>`
       + `<button type="button" data-spact="reload" data-spk="${esc(key)}">${state.lang === 'en' ? 'Reload' : 'أعد التحميل'}</button></div></div></div>`;
   }
-  /* يُنادى من ‎pkAltView‎: مساحةٌ مبرمَجةٌ لها نسخة ⇐ تُرسم بدل العرض المنظَّم */
-  function spAltView(id, ed, wrap, v, pack) {
-    if (typeof cmCode === 'undefined' || !cmCode || isGuest() || !SRV_ON()) return null;
-    const key = spKey(id); if (!key) return null;
-    const s = SP.get(key);
-    if (!s || Date.now() - s.at > 15000) spMeta(key).then(n => { if (n.mode === 'prog' && (n.mine ? n.head : n.pub) && !document.querySelector(`#cm-body .pk-space[data-spk="${CSS.escape(key)}"]`)) renderCmSection(); });
-    if (!s || s.mode !== 'prog' || !(s.mine && ed ? s.head : s.pub)) return null;
-    queueMicrotask(spMountAll);
-    const midH = !pkMidOff[id] ? pkBlkH('mid', id, (s.folders || []).length) : '';
-    return midH + pkSplitWrap(id, v, ed, spViewHTML(id, key, s, ed), pack);
+  /* مساحةٌ بُنيت قبل المجلدات الحقيقيّة (وضعُ ‎prog‎ بلا مجلد): يُصنع لها مجلدٌ باسم ما أعلنته الصفحة */
+  const spMigrating = new Set();
+  async function spMigrate(id, deck) {
+    const key = spKey(id); if (!key || spMigrating.has(key) || isGuest() || !SRV_ON()) return;
+    if ((function w(a) { return (a || []).some(n => n.t === 'f' && (n.sp || w(n.ch))); })(deck)) return;
+    spMigrating.add(key);
+    try {
+      const s = await spMeta(key); if (!s.mine || s.mode !== 'prog' || !s.head) return;
+      const files = await spBundle(key, s); const html = files && typeof files['index.html'] === 'string' ? files['index.html'] : '';
+      let name = ''; try { const d = new DOMParser().parseFromString(html, 'text/html'); const f = d.querySelector('[data-ac-folder]');
+        name = (f && (f.getAttribute('data-ac-title') || f.getAttribute('data-ac-folder'))) || (d.title || '').trim(); } catch (e) {}
+      const D = cardDataRaw(cmCode); if (!D) return; D.deck = D.deck || [];
+      if ((function w(a) { return (a || []).some(n => n.t === 'f' && (n.sp || w(n.ch))); })(D.deck)) return;
+      const f = { id: newId(), t: 'f', name: (name || (state.lang === 'en' ? 'Summary' : 'الملخّص')).slice(0, 160), ci: 0, open: true, ch: [], sp: 'index.html', ai: 'Claude' };
+      D.deck.push(f); pkFs[id] = f.id; save(); renderCmSection();
+    } catch (e) {} finally { setTimeout(() => spMigrating.delete(key), 30000); }
   }
   /* الإطارُ يُصنع بعد الرسم (لا في نصّ HTML): فيُسجَّل قبل أن يتكلّم */
   function spMountAll() {
@@ -49150,7 +49155,7 @@ void main() {
       f.setAttribute('title', state.lang === 'en' ? 'Summary space' : 'مساحة الملخّص'); f.setAttribute('loading', 'eager');
       f.src = SP_RUNNER + '?v=' + (window.AC_VER || 1);
       m.appendChild(f);
-      SP_FR.set(f, { key, id: m.dataset.pkid, hb: 0, t0: Date.now(), n: 0, nt: 0, bad: 0 });
+      SP_FR.set(f, { key, id: m.dataset.pkid, hb: 0, t0: Date.now(), n: 0, nt: 0, bad: 0, page: m.dataset.page || 'index.html' });
       spWatch();
     });
   }
@@ -49254,13 +49259,7 @@ void main() {
       default: return res(false, null, 'unknown: ' + String(d.m).slice(0, 40));
     }
   }
-  function spPaintStrip(key) {
-    document.querySelectorAll(`#cm-body .pk-sp__strip[data-spk="${CSS.escape(key)}"]`).forEach(el => {
-      const s = SP.get(key); if (!s) return;
-      const w = document.createElement('div'); w.innerHTML = spStripHTML(el.dataset.pkid, key, s, !!el.closest('.pk--edit'));
-      el.replaceWith(w.firstElementChild);
-    });
-  }
+  function spPaintStrip() {}   /* (لا شريطَ خاصّ: المجلداتُ أصليّة) */
   window.addEventListener('message', e => {
     if (e.origin !== SP_ORIGIN) return;
     const [f, r] = spFrameOf(e.source); if (!f) return;
@@ -49276,43 +49275,15 @@ void main() {
   /* الوضعُ الداكن يتبع الموقع */
   new MutationObserver(() => { for (const [f, r] of SP_FR) if (f.isConnected) spSend(f, { t: 'ac:ev', n: 'theme', d: pkDark() ? 'dark' : 'light' }); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  /* أزرارُ الشريط */
-  document.addEventListener('click', async e => {
-    const fb = e.target.closest && e.target.closest('#cm-body .pk-sp__f[data-spf]');
-    if (fb) { const key = fb.dataset.spk, s = SP.get(key); if (s) { s.cur = fb.dataset.spf; spPaintStrip(key); spEv(key, 'folder', s.cur); } return; }
-    const b = e.target.closest && e.target.closest('#cm-body [data-spact]'); if (!b) return;
-    e.preventDefault();
-    const key = b.dataset.spk, s = SP.get(key), [, code] = key.split('|'), act = b.dataset.spact;
-    if (act === 'reload') { const box = b.closest('.pk-sp__box'); box.querySelector('.pk-sp__stop').hidden = true; spMountAll(); return; }
-    if (act === 'publish') { const r = await apiFetch(spURL('publish'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) }).catch(() => null);
-      if (r && r.ok) { const j = await r.json(); if (j.pub) { s.pub = j.pub; toast(state.lang === 'en' ? 'Space published' : 'نُشرت المساحة'); spPaintStrip(key); } } return; }
-    if (act === 'log') spLogOpen(b, key);
-    if (act === 'revert' || act === 'restore') {
-      const r = await apiFetch(spURL(act), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, commit: b.dataset.c }) }).catch(() => null);
-      const j = r && r.ok ? await r.json() : null;
-      if (j && j.ok) { document.getElementById('pk-sp-log')?.remove(); await spMeta(key, true); spRefresh(key); toast(state.lang === 'en' ? 'Done' : 'تمّ'); }
-    }
-    if (act === 'org') { await apiFetch(spURL('mode'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, mode: 'org' }) }).catch(() => {}); s.mode = 'org'; document.getElementById('pk-sp-log')?.remove(); renderCmSection(); }
+  /* «أعد التحميل» بعد توقّف الصفحة */
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#cm-body [data-spact="reload"]'); if (!b) return;
+    e.preventDefault(); const box = b.closest('.pk-sp__box'); box.querySelector('.pk-sp__stop').hidden = true;
+    if (!box.querySelector('.pk-sp__mount')) renderCmSection(); else spMountAll();
   });
-  /* السجلّ: الإيداعاتُ برسائلها وكاتبها، و«تراجع» و«ارجع لهذه» */
-  async function spLogOpen(btn, key) {
-    document.getElementById('pk-sp-log')?.remove();
-    const [, code] = key.split('|'), en = state.lang === 'en';
-    const r = await apiFetch(spURL('log', { code, n: 40 })).catch(() => null); if (!r || !r.ok) return;
-    const j = await r.json(), when = t => new Date(t * 1000).toLocaleString(en ? 'en' : 'ar', { dateStyle: 'short', timeStyle: 'short' });
-    const box = document.createElement('div'); box.id = 'pk-sp-log'; box.className = 'pk-sp__log';
-    box.innerHTML = `<div class="pk-sp__lh"><b>${en ? 'Space history' : 'سجلّ المساحة'}</b><button type="button" data-spact="org" data-spk="${esc(key)}">${en ? 'Back to organized view' : 'ارجع للعرض المنظَّم'}</button></div>`
-      + (j.commits || []).map((c, i) => `<div class="pk-sp__lc"><div><b>${esc(c.msg || '—')}</b><small>${esc(c.author || '')} · ${when(c.ts)}${i === 0 ? (en ? ' · current' : ' · الحاليّة') : ''}</small></div>`
-        + `<span><button type="button" data-spact="revert" data-spk="${esc(key)}" data-c="${esc(c.id)}">${en ? 'Undo' : 'تراجع'}</button>`
-        + (i ? `<button type="button" data-spact="restore" data-spk="${esc(key)}" data-c="${esc(c.id)}">${en ? 'Go back here' : 'ارجع لهذه'}</button>` : '') + `</span></div>`).join('');
-    document.body.appendChild(box);
-    const R = btn.getBoundingClientRect(); box.style.top = Math.min(innerHeight - 40, R.bottom + 6) + 'px'; box.style.insetInlineEnd = Math.max(8, innerWidth - R.right) + 'px';
-    setTimeout(() => document.addEventListener('pointerdown', function off(ev) { if (!box.contains(ev.target)) { box.remove(); document.removeEventListener('pointerdown', off, true); } }, true));
-  }
   /* نسخةٌ جديدة ⇐ تُرسل للإطار الحيّ (لا إعادةُ رسمٍ للموقع) */
   async function spRefresh(key) {
     const s = SP.get(key); if (!s) return;
-    if (s.mode !== 'prog') { renderCmSection(); return; }
     let any = false;
     for (const [f, r] of SP_FR) if (r.key === key && f.isConnected) { any = true; s.commit = null; await spLoad(f, r); }
     if (!any) renderCmSection();
@@ -49336,6 +49307,23 @@ void main() {
      الموصّلُ لا يكتب في المساهمة (المتصفّحُ يدفع نسختَه فوقها) بل في صندوق وارد. فيُسحب هنا: تُجذب المادّةُ أوّلًا
      (فلا تُنشأ مساهمةٌ ثانيةٌ فوق ما على الخادم)، ثمّ يُلحق المجلدُ بالملخّص أو البنك موسومًا بمن كتبه، ثمّ يُعلَّم مدموجًا */
   /* (ROADMAP-MCP2) أسئلةُ البنك بالأنواع الأربعة، بالمفاتيح: المفتاحُ الموجودُ يُحدَّث، والجديدُ يُضاف إلى مجلده، والمحذوفُ يُزال */
+  /* مجلداتُ الملخّص الحقيقيّة التي يصنعها المساعد (‎space_folders‎): بالمفتاح ‎ak‎، وكلٌّ يعرض صفحةً من المساحة */
+  function spDeckMerge(d, it) {
+    const deck = d.deck || (d.deck = []), all = [];
+    const w = a => a.forEach(n => { if (n.t === 'f') { all.push({ n, a }); w(n.ch || (n.ch = [])); } }); w(deck);
+    (it.del || []).forEach(k => all.filter(e => e.n.ak === k).forEach(e => { const i = e.a.indexOf(e.n); if (i >= 0) e.a.splice(i, 1); }));
+    (it.items || []).forEach((x, i) => {
+      if (!x || !x.key) return;
+      const ex = all.find(e => e.n.ak === x.key && e.a.includes(e.n));
+      if (ex) { if (x.title) ex.n.name = String(x.title).slice(0, 160); if (x.page) ex.n.sp = String(x.page).slice(0, 200); else if (x.page === '') delete ex.n.sp; return; }
+      const f = { id: newId(), t: 'f', name: String(x.title || x.key).slice(0, 160), ci: deck.filter(n => n.t === 'f').length % 8, open: true, ch: [], ak: x.key, ai: it.by || 'AI' };
+      if (x.page) f.sp = String(x.page).slice(0, 200);
+      /* مجلدٌ مبرمَجٌ بلا مفتاحٍ سابق يأخذ مكانَ المجلد الذي صُنع تلقائيًّا لنفس الصفحة (فلا يتكرّر) */
+      const auto = f.sp && all.find(e => !e.n.ak && e.n.sp === f.sp && e.a.includes(e.n));
+      if (auto) { auto.n.ak = x.key; auto.n.name = f.name; return; }
+      if (Number.isInteger(x.position) && x.position >= 0) deck.splice(Math.min(deck.length, x.position), 0, f); else deck.push(f);
+    });
+  }
   function spBankMerge(d, it) {
     const qb = d.qb || (d.qb = []), all = [];
     const walk = (a, par) => a.forEach((n, i) => { if (n.t === 'f') walk(n.ch || (n.ch = []), n); else all.push({ n, a, par }); });
@@ -49378,6 +49366,7 @@ void main() {
         if (!codes.has(it.code)) { codes.add(it.code); try { await srvPull(it.code, true); } catch (e) {} }
         const d = cardDataRaw(it.code);
         if (it.kind === 'qb2') { spBankMerge(d, it); done.push(it.id); continue; }
+        if (it.kind === 'deck2') { spDeckMerge(d, it); done.push(it.id); continue; }
         const ch = it.kind === 'qb'
           ? it.items.map(x => Object.assign({ id: newId(), t: 'q', ctype: 'basic', f: String(x.q || ''), ok: x.ok | 0, b: li(x.o || []) }, x.ex ? { ex: String(x.ex) } : {}))
           : it.items.map(x => ({ id: newId(), t: 'c', ctype: 'basic', f: String(x.f || ''), b: String(x.b || '') }));   /* (نصٌّ كبطائق البذرة: يُهرَّب عند العرض) */

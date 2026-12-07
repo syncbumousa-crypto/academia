@@ -150,6 +150,14 @@ const TOOLS = [
     description: "Get a temporary upload URL (valid 1 hour, many files) to put files into the space byte-for-byte from your code sandbox — e.g. a file the user attached in the chat, or a page you generated. Never retype a large file or base64. In your sandbox run, once per file: curl -sS -X PUT --data-binary @FILE 'URL&path=index.html&message=...' . Each upload becomes a commit on the current head and the response is JSON (commit id, warnings via space_check). If the request cannot reach the host, tell the user to allow the domain shown in 'host' for code execution network access in Claude settings, then retry.",
     inputSchema: { type: 'object', properties: { code: { type: 'string' } }, required: ['code'] },
     annotations: { readOnlyHint: false, destructiveHint: false } },
+  { name: 'space_folders', title: 'Create or update summary folders',
+    description: "Create, rename, reorder or delete REAL folders in the Academia summary area's folder strip (the native folders above the area, with their completion ring). A folder with page set shows that page of the space (e.g. index.html or ch2.html) when selected. Use this for chapters/sections instead of drawing folder tabs inside your page — never imitate Academia's folders in HTML. Applied in seconds if Academia is open, otherwise next time.",
+    inputSchema: { type: 'object', properties: { code: { type: 'string' },
+      folders: { type: 'array', maxItems: 60, items: { type: 'object', properties: { key: { type: 'string', description: 'Stable id; same key updates the folder' },
+        title: { type: 'string' }, page: { type: 'string', description: 'Space page shown in this folder, e.g. "index.html"; empty string = normal (organized) folder' },
+        position: { type: 'integer', minimum: 0 } }, required: ['key'] } },
+      delete_keys: { type: 'array', items: { type: 'string' } } }, required: ['code'] },
+    annotations: { readOnlyHint: false, destructiveHint: true } },
   { name: 'space_log', title: 'Space history',
     description: 'The commits of the summary space, newest first: id, parent, message, author, time, size.',
     inputSchema: { type: 'object', properties: { code: { type: 'string' }, n: { type: 'integer', minimum: 1, maximum: 200 } }, required: ['code'] },
@@ -312,6 +320,16 @@ async function callTool(name, a, who) {
       const cm = await SP.commitOf(r.commit), files = await SP.filesOf(cm.tree);
       return Object.assign(r, { mode: 'prog', warnings: SP.check(files, await bankKeys(uid, code)), view,
         note: 'Live on Academia in the summary area (draft). The user publishes it with the contribution.' });
+    }
+    if (name === 'space_folders') {
+      const items = (Array.isArray(a.folders) ? a.folders : []).slice(0, 60).map(f => ({ key: clip(f && f.key, 120).trim(), title: clip(f && f.title, 160), page: f && f.page != null ? SP.normPath(f.page) : undefined, position: Number.isInteger(f && f.position) ? f.position : undefined })).filter(f => f.key);
+      const del = (Array.isArray(a.delete_keys) ? a.delete_keys : []).slice(0, 60).map(v => clip(v, 120)).filter(Boolean);
+      if (!items.length && !del.length) return { error: 'nothing to do' };
+      const cm = head ? await SP.commitOf(head) : null, missing = items.filter(f => f.page && !(cm && f.page in cm.tree)).map(f => f.page);
+      await db.prepare('INSERT INTO mcp_inbox (id, uid, code, kind, payload, ts, done) VALUES (?,?,?,?,?,?,0)')
+        .bind('mi' + rand(9), uid, code, 'deck2', JSON.stringify({ items, del, by: await clientName(who.cid) }), now()).run();
+      return { ok: true, folders: items.length, deleted: del.length, warnings: missing.map(p => `"${p}" is not a file in the space yet.`),
+        note: 'Folders appear in the summary strip within seconds if Academia is open.' };
     }
     if (name === 'space_upload_link') {
       const tk = await SP.uploadToken(uid, code, (await clientName(who.cid)) || 'Assistant');

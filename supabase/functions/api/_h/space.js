@@ -252,8 +252,11 @@ export async function onRequest({ request, params }) {
       if (!code || !uid) return J({ error: 'code and uid' }, 400);
       const h = await headOf(uid, code), mine = !!(s && s.uid === uid);
       if (!h) return J({ mode: 'org', head: null, pub: null });
-      if (path === 'meta') return J({ mode: h.mode, head: mine ? h.head : null, pub: h.pub, ts: h.ts | 0, mine });
-      const v = q.get('v') === 'draft' && mine ? h.head : h.pub;
+      /* المنشورُ للقارئ: ما ثُبّت، وإلّا فآخرُ نسخةٍ ما دامت المساهمةُ نفسُها منشورة (لا زرَّ نشرٍ منفصل — قرارُ صاحب الموقع) */
+      let pub = h.pub;
+      if (!pub && h.head) { const p = await db.prepare("SELECT st FROM posts WHERE uid = ? AND code = ? AND sec = 'cards'").bind(uid, code).first(); if (p && p.st === 'pub') pub = h.head; }
+      if (path === 'meta') return J({ mode: h.mode, head: mine ? h.head : null, pub, ts: h.ts | 0, mine });
+      const v = q.get('v') === 'draft' && mine ? h.head : pub;
       if (!v) return J({ error: 'none' }, 404);
       const c = await commitOf(v);
       return J({ commit: v, mode: h.mode, files: await filesOf(c.tree) });
