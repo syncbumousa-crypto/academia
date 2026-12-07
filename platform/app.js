@@ -10650,14 +10650,22 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const pkStgRM = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pkStgWake = c => { if (!c || !c.classList || !c.classList.contains('pg-cnt--stg')) return; pkTgSync(c); pkCapGrow(c); c._stT = performance.now(); c._stN = 0; pkStgSet.add(c); if (!pkStgRaf) pkStgRaf = requestAnimationFrame(pkStgTick); };
   const pkStgHex = h => { h = (h || '').trim(); if (h[0] !== '#') return [128, 128, 128]; if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
-  function pkStgDraw(cap, k) {
+  /* ===== (طلبُ صاحب الموقع: «لما ابدل بين طريقة عرض الكبسولات … فيه ثقل وlaging وبطئ») — قِيس حيًّا: إطاراتٌ ‎43–68ms‎ قرابةَ ثانية =====
+     كلُّ كبسولةٍ تنفتح تُرسم نقطةً نقطةً في كلّ إطار — بكثافة الشاشة (‎×2‎ = أربعةُ أضعاف النقاط)، ويُعاد في كلّ إطارٍ حسابُ ألوانها من
+     الأنماط (تسعُ قراءات)، ويُنشأ لها لوحُ صورٍ جديد. فصار: كثافةٌ واحدةٌ وهي تتحرّك (والأخيرُ بكثافة الشاشة حين تستقرّ)، والألوانُ تُقرأ
+     مرّةً للثيم الواحد، ولوحُ الصور يُعاد استعمالُه ما بقي قدرُه — والرسمُ نفسُه لم يتغيّر */
+  function pkStgDraw(cap, k, w0, h0) {
     const cv = cap.querySelector(':scope > .pg-stc'); if (!cv) return;
-    const w = cap.clientWidth, h = cap.clientHeight; if (!w || !h) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1), Wp = Math.max(1, Math.round(w * dpr)), Hp = Math.max(1, Math.round(h * dpr));
+    const w = w0 != null ? w0 : cap.clientWidth, h = h0 != null ? h0 : cap.clientHeight; if (!w || !h) return;
+    const dpr = k >= 1 ? Math.min(2, window.devicePixelRatio || 1) : 1, Wp = Math.max(1, Math.round(w * dpr)), Hp = Math.max(1, Math.round(h * dpr));
     if (cv.width !== Wp || cv.height !== Hp) { cv.width = Wp; cv.height = Hp; }
     const g = cap._stg || (cap._stg = { S: cap.dataset.s.split(',').map(Number), E: cap.dataset.e.split(',').map(Number), gold: !!cap.dataset.gold, fb: !!cap.dataset.fb });
-    const cs = getComputedStyle(cap), pal = PK_STG.map(x => pkStgHex(cs.getPropertyValue('--stg-' + x))), gd = pkStgHex(cs.getPropertyValue('--stg-done'));
-    const ctx = cv.getContext('2d'), img = ctx.createImageData(Wp, Hp), d = img.data;
+    const tk = document.documentElement.getAttribute('data-theme') || '';
+    if (g.tk !== tk || !g.pal) { const cs = getComputedStyle(cap); g.pal = PK_STG.map(x => pkStgHex(cs.getPropertyValue('--stg-' + x))); g.gd = pkStgHex(cs.getPropertyValue('--stg-done')); g.tk = tk; }
+    const pal = g.pal, gd = g.gd;
+    const ctx = cv.getContext('2d');
+    if (!g.img || g.img.width !== Wp || g.img.height !== Hp) g.img = ctx.createImageData(Wp, Hp);
+    const img = g.img, d = img.data;
     const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, th = e * Math.PI / 2, co = Math.cos(th), si = Math.sin(th);
     const amp = .05 * Math.sin(Math.PI * e), tt = performance.now() / 1000, B = g.S.map((x, i) => x + (g.E[i] - x) * e);
     for (let j = 0; j < Hp; j++) {
@@ -10680,16 +10688,19 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   };
   function pkStgTick() {
     pkStgRaf = 0;
+    /* (تُقرأ أقدارُ الكبسولات كلِّها أوّلًا ثمّ تُرسم: كانت كلٌّ منها تُقرأ بعد رسم أختها — إعادةُ تخطيطٍ لكلّ كبسولةٍ في كلّ إطار) */
+    const sz = new Map();
+    pkStgSet.forEach(c => { const cap = c.isConnected && c.querySelector(':scope > .pg-cap'); if (cap) sz.set(c, [cap, cap.offsetWidth, cap.clientWidth, cap.clientHeight]); });
     pkStgSet.forEach(c => {
-      const cap = c.isConnected && c.querySelector(':scope > .pg-cap'); if (!cap) { pkStgSet.delete(c); return; }
+      const z = sz.get(c), cap = z && z[0]; if (!cap) { pkStgSet.delete(c); return; }
       const open = c.classList.contains('is-peek');
       if (!open && c.classList.contains('is-stdone')) { c.classList.remove('is-stdone'); c._stArm = false; c._stP0 = null; c.querySelectorAll('.pg-stb b.on').forEach(b => b.classList.remove('on')); }
-      const w1 = parseFloat(c.style.getPropertyValue('--pk-w')) || 150, k = Math.min(1, Math.max(0, (cap.offsetWidth - 18) / Math.max(1, w1 - 18)));
-      if (!pkStgRM()) pkStgDraw(cap, k);
+      const w1 = parseFloat(c.style.getPropertyValue('--pk-w')) || 150, k = Math.min(1, Math.max(0, (z[1] - 18) / Math.max(1, w1 - 18)));
+      if (!pkStgRM()) pkStgDraw(cap, Math.min(k, .999), z[2], z[3]);
       /* (بلاغُ صاحب الموقع: «تنفتح ولا تظهر الأرقام حتى ألمسها ثانية») — كان التتبّعُ يُترك في أوّل إطار إن لم تكن حالةُ ‎:hover‎
          قد وصلت بعدُ (اللمس يضعها متأخّرة)، فلا تُسلَّم للشرائط أبدًا. فصار: لا يُترك المطويُّ قبل ‎700ms‎ من الإيقاظ،
          ويُسلَّم المفتوحُ إذا بلغ عرضَه أو ثبت عرضُه ثلاثة إطارات (تقريبُ الأبعاد مع تكبير الصفحة لا يبلغ ‎0.995‎ دائمًا) */
-      const w = cap.offsetWidth; c._stN = w === c._stW ? (c._stN || 0) + 1 : 0; c._stW = w;
+      const w = z[1]; c._stN = w === c._stW ? (c._stN || 0) + 1 : 0; c._stW = w;
       if (open && (k >= .98 || (k > .5 && c._stN >= 3) || pkStgRM())) { pkStgDraw(cap, 1); c.classList.add('is-stdone'); pkStgSet.delete(c); pkStgMark(c); }
       else if (!open && k <= .005 && performance.now() - (c._stT || 0) > 700) pkStgSet.delete(c);
     });
@@ -11951,8 +11962,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* (طلبُ صاحب الموقع: «لما ابدل طريقة العرض … تكنسل التوسع اللي حاصل وتطلع فوق.. ينبغي انها تبقى بنفس مكانها وبس تتغير الاعداد») الوجوهُ
        التي طالت لتنزل الكبسولاتُ تحت الأسماء (‎is-qtroom‎) يمحوها الرسمُ الجديد — فتُحفظ بطولها وتُردّ قبل وضع الكبسولات المبقاة */
     const room = new Map(pn === 'mid' ? [...document.querySelectorAll('#cm-body .pk-fstrip.pk-lg[data-pkid="' + CSS.escape(id) + '"] .pg-face.is-qtroom[data-pkf]')].map(f => [f.dataset.pkf, f.style.paddingBottom]) : []);
-    renderCmSection();
-    if (room.size) document.querySelectorAll('#cm-body .pk-fstrip.pk-lg[data-pkid="' + CSS.escape(id) + '"] .pg-face[data-pkf]').forEach(f => {
+    /* (وقِيس حيًّا: كان التبديلُ يُعيد بناءَ القسم كلِّه — ‎~200ms‎ لا يُرسم فيها شيء — ولا يتغيّر فيه إلّا ما في الكبسولات. فتُبدَّل
+       كبسولاتُ الشريط في مكانها وحدها إن أمكن (‎pkQtSwap‎)، وإلّا فالبناءُ الكامل كما كان) */
+    const fast = pn === 'mid' && pkQtSwap(id);
+    if (!fast) renderCmSection();
+    if (room.size && !fast) document.querySelectorAll('#cm-body .pk-fstrip.pk-lg[data-pkid="' + CSS.escape(id) + '"] .pg-face[data-pkf]').forEach(f => {
       if (!room.has(f.dataset.pkf)) return; f.style.transition = 'none'; f.classList.add('is-qtroom'); f.style.paddingBottom = room.get(f.dataset.pkf);
       void f.offsetHeight; f.style.transition = ''; });
     if (open.size) document.querySelectorAll(sel).forEach(c => {
@@ -11968,6 +11982,25 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* ===== (طلبُ صاحب الموقع) بعد التبديل بين الكمية والزمن تنفتح كبسولاتُ المجلدات كلُّها ‎10‎ ثوانٍ ثمّ تنطوي =====
      فإن كان في الشريط متّسعٌ لها (بعد دوائرها أو تحتها — مجلدٌ مفتوحٌ يطيل الصفَّ) انفتحت في الحال. وإن كانت ستغطّي الأسماءَ
      (المجلداتُ مطويّةٌ والصفُّ قصير) طال الشريطُ عموديًّا وانفتحت معه في الوقت نفسِه، ثمّ يعود قصيرًا بعد انطوائها */
+  /* تبديلُ كبسولات الشريط في مكانها: كلُّ وجهٍ تُبنى كبسولتُه بطريقة العرض الجديدة وتحلّ محلّ القديمة بموضعها، ثمّ تُوضع الدوائرُ مرّةً.
+     ويُترك للبناء الكامل ما لا يُبدَّل هكذا: شريطٌ لم يُرسم آخرًا (أدواتُ الرسم لمساهمةٍ أخرى)، أو كبسولةٌ تظهر أو تغيب */
+  function pkQtSwap(id) {
+    const st = document.querySelector(`#cm-body .pk-fstrip.pk-lg[data-pkid="${CSS.escape(id)}"]`);
+    if (!st || pkBoxId !== id || !pkBoxDeck) return false;
+    const plan = [...st.querySelectorAll('.pg-box > .pg-face[data-pkf]')].map(f => {
+      const old = f.querySelector(':scope > .pg-cnt:not(.pg-cnt--ghost)'), html = pkCntHTML({ id: f.dataset.pkf }, f.parentElement.classList.contains('is-wide'));
+      return [f, old, html];
+    });
+    if (plan.some(([, old, html]) => !!old !== !!html || (old && old.classList.contains('pg-cnt--stg') !== /pg-cnt--stg/.test(html)))) return false;
+    plan.forEach(([, old, html]) => {
+      if (!old) return;
+      const t = document.createElement('div'); t.innerHTML = html; const n = t.firstElementChild; if (!n) return;
+      ['left', 'right', 'top'].forEach(k => { if (old.style[k]) n.style[k] = old.style[k]; });
+      pkStgSet.delete(old); old.replaceWith(n);
+    });
+    pkCntEnd(st);
+    return true;
+  }
   let pkQtT = 0;
   function pkQtShow(id, kept) {
     const st = document.querySelector(`#cm-body .pk-fstrip.pk-lg[data-pkid="${CSS.escape(id)}"]`); if (!st) return;
