@@ -20726,3 +20726,24 @@ a.exp-fl:hover { text-decoration: underline; }
    كان يُرفع عن الحاويتين ما دامت مفتوحة، ففاض كلُّ ما يعتمد عليه: خطُّ الترويسة إلى حافّة اللوحة، والترويسةُ المرفوعةُ فوق المربّع
    («التداخل الغريب»)، وشريطُ المجلدات وزخارفُ الترويسة. ويبقى للمساحة طبقتُها فوق جاراتها ما دامت مروحتُها مفتوحة */
 #cm-body .pk-split > :is(.pk-src, .kt-view, .pk-bank):has(.pk-varc--fan.is-fan) { position: relative; z-index: 30; }
+
+/* ===== مثلّثُ المجلد (ROADMAP-FOLDER-TOGGLES · المرحلة ١) =====
+   مثلّثُ البنك نفسُه في صدر كبسولة المجلد الذي فيه مجلدات، **أخٌ للوجه** (الوجهُ زرٌّ ولا زرَّ داخل زرّ)،
+   موضوعٌ فوق حشوته: الوجهُ يزيد حشوتَه بقدره (‎12px‎ = ‎PK_TW_W‎) فلا يتحرّك الاسمُ ولا الأيقونة تحته.
+   ووسطُه على وسط السطر الأوّل (‎7 + 24/2 = 19‎) في المطويّ والمفتوح معًا. مطويًّا يشير إلى الاسم، ومفتوحًا إلى تحت */
+.pk-fstrip.pk-lg .pg-box { position: relative; }
+.pk-fstrip.pk-lg .pg-box.has-tw > .pg-face { padding-inline-start: 28px; }
+.pk-fstrip.pk-lg .pg-box.has-tw.is-wide > .pg-face { padding-inline-start: 24px; }
+.pk-fstrip.pk-lg .pg-tw {
+  position: absolute; z-index: 2; top: 7px; inset-inline-start: 4px; width: 24px; height: 24px; padding: 0; margin: 0;
+  display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--lgx-ink); opacity: .55;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity .15s ease, background-color .15s ease;
+}
+.pk-fstrip.pk-lg .pg-tw > svg { width: 10px; height: 10px; display: block; transform: rotate(90deg); transition: transform .22s cubic-bezier(.22, 1, .36, 1); }
+html[data-lang="en"] .pk-fstrip.pk-lg .pg-tw > svg { transform: rotate(-90deg); }
+.pk-fstrip.pk-lg .pg-tw[aria-expanded="true"] > svg,
+html[data-lang="en"] .pk-fstrip.pk-lg .pg-tw[aria-expanded="true"] > svg { transform: rotate(0deg); }
+.pk-fstrip.pk-lg .pg-tw:hover { opacity: .9; background: var(--lgx-hov); }
+.pk-fstrip.pk-lg .pg-tw:focus-visible { outline: 2px solid color-mix(in srgb, var(--c, #8a97a3) 75%, transparent); outline-offset: 0; opacity: .9; }
+html.pk-ptr .pk-fstrip .pg-tw:focus-visible { outline: none; }
+@media (prefers-reduced-motion: reduce) { .pk-fstrip.pk-lg .pg-tw > svg { transition: none; } }
