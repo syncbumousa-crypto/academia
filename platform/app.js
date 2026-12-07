@@ -10598,7 +10598,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const cap = c.querySelector(':scope > .pg-cap--stg'); if (!cap) return;
     const fr = f.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = f.offsetWidth ? fr.width / f.offsetWidth : 1;
     const rtl = getComputedStyle(f).direction === 'rtl', pad = parseFloat(getComputedStyle(f)[rtl ? 'paddingLeft' : 'paddingRight']) || 0;
-    const room = (rtl ? cr.right - fr.left : fr.right - cr.left) / (k || 1) - pad * .5, need = +cap.dataset.w + 2;
+    /* (والهلالُ يمدّ حول الكبسولة ‎PK_RIM_O + 1.75‎: يُحسب في حاجتها، وإلّا فاض عن المربّع فظهر شريطُ تمريرٍ في الصفّ) */
+    const room = (rtl ? cr.right - fr.left : fr.right - cr.left) / (k || 1) - pad * .5, need = +cap.dataset.w + 2 + PK_RIM_O + 2;
     if (room < need) {
       /* وما أُعيد مفتوحًا بعد الرسم (‎pg-cnt--now‎ بلا حركة) يتّسع مربّعُه بلا حركةٍ كذلك */
       const now = c.classList.contains('pg-cnt--now'); if (now) box.style.transition = 'none';
