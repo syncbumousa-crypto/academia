@@ -20987,3 +20987,6 @@ html[data-theme="dark"] #cm-body .pk-hideall:hover { background: linear-gradient
 .pk--edit .x3:not(.jr-peek) .x3-st > .x3-rimw > .x3-tgb,
 .pk--edit .pk-bank .x3.jr-peek:not(.jr-peek--sw) .x3-st > .x3-rimw > .x3-tgb { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .pk--edit .x3 .x3-st > .x3-rimw { transition: none; } }
+/* (طلبُ صاحب الموقع: «بوضع التحرير، ما يحتاج تظهر كبسولات الاكتمال على المجلدات») — لا دائرةَ ولا هلالَ ولا قوسَ توسيعٍ في شريط مجلدات التحرير */
+#cm-body .pk--edit .pk-fstrip .pg-face > .pg-cnt,
+#cm-body .pk--edit .pk-fstrip .pg-box > .pg-tgb { display: none !important; }
