@@ -8373,13 +8373,14 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* ===== (طلبُ صاحب الموقع: «بوضع النشر، لما المستخدم يضغط مساحة البنك ويكون لسى ما حدد شي، الازرار هذي تكون موجودة تحت بس 0:0 ومكتوب لم يتم
      تحديد اسئلة بعد. وتكون باهتة وما يمدي يضغط عليها») — أزرارُ التحديد نفسُها في تذييل البنك المنشور: العدّادان صفران، ومكانَ «إلغاء التحديد»
      الخبر، والفعلان معطَّلان؛ فإذا حُدِّد شيءٌ كتب ‎cxBarPaint‎ فوقها في الخانة نفسِها، وإذا خلا التحديدُ عادت ===== */
-  const pkBankNoSel = () => `<span class="cx-ftsel is-empty" aria-disabled="true"><span class="cx-ftsel__sep" aria-hidden="true"></span><span class="cx-selbar__body cx-ftsel__body">`
+  const pkBankNoSel = () => `<span class="cx-ftsel is-empty" data-nosel="1" aria-disabled="true"><span class="cx-ftsel__sep" aria-hidden="true"></span><span class="cx-selbar__body cx-ftsel__body">`
     + `<span class="cx-selbar__c"><i>${PK_IC.folder}</i><b>0</b></span><span class="cx-selbar__c"><i>${PK_IC.card}</i><b>0</b></span>`
     + `<span class="cx-selbar__sep"></span><span class="cx-selbar__none">${esc(T().cxBarNone)}</span><span class="cx-selbar__sep"></span>`
     + `<span class="cx-selbar__acts"><button type="button" class="cx-selbar__b cx-selbar__b--act cx-selbar__b--pri" disabled tabindex="-1">${CX_BAR_IC.test}<em>${esc(T().cxBarTest)}</em></button></span>`
     + `<span class="cx-selbar__sep"></span><button type="button" class="cx-selbar__b cx-selbar__b--act" disabled tabindex="-1">${CX_BAR_IC.link}<em>${esc(T().cxBarLink)}</em></button></span></span>`;
-  const pkBankNoSelPut = () => document.querySelectorAll('#cm-body .post.pk-act--bank:not(.pk--edit) .cx-acttools').forEach(sl => {
-    if (!sl.querySelector(':scope > .cx-ftsel') && !sl.children.length) sl.insertAdjacentHTML('beforeend', pkBankNoSel()); });
+  /* (وما كان مكانُه مكانَ الباهتة — ‎data-nosel‎ يبقى على الخانة وإن كتب فوقها التحديد — تعود إليه الباهتةُ إذا خلا التحديد) */
+  const pkBankNoSelKeep = () => [...document.querySelectorAll('#cm-body .cx-ftsel[data-nosel]')].map(f => f.parentElement);
+  const pkBankNoSelPut = sl => sl.forEach(x => { if (x.isConnected && !x.querySelector(':scope > .cx-ftsel')) x.insertAdjacentHTML('beforeend', pkBankNoSel()); });
   function cxBarPaint(deck) {
     const bar = $('#cx-selbar');
     if (!bar) return;
@@ -8397,7 +8398,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const slot = cxRoadSel ? null : cxSelRo ? pubSlot() : cmView.mode === 'edit' ? document.querySelector('#cm-body .pk--edit .cx-acttools') : null;
     const inFoot = !!slot;
     const ftOff = () => document.querySelectorAll('#cm-body .cx-ftsel').forEach(x => x.remove());
-    const off = () => { ftOff(); pkBankNoSelPut(); if (!bar.hidden) { bar.hidden = true; bar.innerHTML = ''; cxBarSig = ''; } };
+    const off = () => { const ks = pkBankNoSelKeep(); ftOff(); pkBankNoSelPut(ks); if (!bar.hidden) { bar.hidden = true; bar.innerHTML = ''; cxBarSig = ''; } };
     if (!live || !cxSel.size) { off(); return; }
     const d = deck || cxDeck();
     const nc = cxSelLeaves(d).length, nf = cxSelFolders(d);
@@ -11187,6 +11188,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }, true);
   function pkActTools(id, pub) {
     const a = id ? pkActOf(id) : 'mid';
+    if (!a && pub && pkBankOn(id) && !pkSplitOn(id) && pkMidOff[id]) return pkBankNoSel();   /* (البنكُ وحدَه في المنشورة: أزرارُ التحديد باهتةً — طلبُ صاحب الموقع) */
     if (!a) return pub && !(pkBankOn(id) && !pkSplitOn(id) && pkMidOff[id]) ? `<button type="button" class="pk-hideall" data-pkhideall>${esc(T().pkHideAll)}</button>` : '';   /* والبنكُ وحدَه في المنشورة بلا «إخفاء الكل» */   /* لا نشِطة: لا أدوات */
     /* وفي النشر بلا مصادر: لا كتابَ يُقلَّب، فلا أدواتَ له (كانت أزرارُ التقليب تظهر دوائرَ خاوية) */
     if (a === 'book' && pub && !pkSrcAny(id)) return '';
