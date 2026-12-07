@@ -11430,6 +11430,25 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     pkPlusClose(null);
   }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('#cm-body .cx-plus.is-open')) { e.preventDefault(); e.stopPropagation(); pkPlusClose(null); } }, true);
+  /* (طلبُ صاحب الموقع) لا مساحةَ نشِطة ⇐ العجلةُ (وإصبعا لوحة اللمس) فوق أيٍّ من المساحات الثلاث تُمرّر الصفحةَ نفسها
+     (شريطُ المساهمات الأساسيّ) لا شريطَ المساحة ولا لوحَها — حتى يلمس المستخدمُ مساحةً فتصير عجلتُها لها.
+     والتكبيرُ بـ‎Ctrl/⌘‎ أو قرصِ اللوحة يبقى لمن تحته */
+  const pkWheelHost = el => {
+    for (let n = el && el.parentElement; n && n !== document.body; n = n.parentElement) {
+      const oy = getComputedStyle(n).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 1) return n;
+    }
+    return document.scrollingElement || document.documentElement;
+  };
+  document.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.metaKey) return;
+    const sp = e.target.closest && e.target.closest('#cm-body .post-ytmain > .pk-split'); if (!sp) return;
+    const post = sp.closest('.post'); if (!post || /(^|\s)pk-act--(book|mid|bank)(\s|$)/.test(post.className)) return;
+    if (e.target.closest('.cx-acttools, .pk-kcmenu')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
+    pkWheelHost(post).scrollBy({ top: e.deltaY * k, left: 0, behavior: 'instant' });
+  }, { capture: true, passive: false });
   /* تبديلُ المنطقة النشِطة بلا إعادة رسم: صنفُ المربّع وخانةُ الذيل وحدهما */
   function pkActSet(post, id, a) {
     if (!post || !id || pkActOf(id) === a && post.classList.contains('pk-act--' + a)) return;
