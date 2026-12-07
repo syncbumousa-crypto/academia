@@ -11992,6 +11992,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       return [f, old, html];
     });
     if (plan.some(([, old, html]) => !!old !== !!html || (old && old.classList.contains('pg-cnt--stg') !== /pg-cnt--stg/.test(html)))) return false;
+    const rimPre = pkRimPre();
     plan.forEach(([, old, html]) => {
       if (!old) return;
       const t = document.createElement('div'); t.innerHTML = html; const n = t.firstElementChild; if (!n) return;
@@ -11999,6 +12000,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       pkStgSet.delete(old); old.replaceWith(n);
     });
     pkCntEnd(st);
+    /* (بلاغُ صاحب الموقع: «الزر اللي فوق الكبسولة والإطار حق الإكمال تبقى بمكانها») هلالُ الإكمال وزرُّ قوسه يتبعان الكبسولةَ بمراقبٍ على قدرها
+       (‎pkRimAll‎ يربطه بعد كلّ رسم) — والكبسولاتُ المبدَّلةُ هنا لم يُربط بها، فبقيا حيث كانت الدائرة حين نزلت هي تحت الاسم */
+    pkRimAll(rimPre);
     return true;
   }
   let pkQtT = 0;
