@@ -27951,7 +27951,21 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     let live = true;
     /* والصفحاتُ المتتاليةُ تُفصَّل على رسمة مساحتها في الإطار نفسِه — كانت تلحقها بعد إطارات فتفيض صفحتُها خارج المساحة وهي تضيق
        (طلبُ صاحب الموقع) */
-    const loop = () => { if (!live || !card.isConnected) return; pkBandDraw(card, []); card.querySelectorAll('.pk-src__view.is-scr').forEach(v => v.pkBk && bkScrFit(v.pkBk)); requestAnimationFrame(loop); };
+    /* (ROADMAP-SMOOTH · قيس 2026-12-07) الإطارُ الأوّلُ الذي يُرسم فيه محتوى المساحة الداخلة يأخذ ‎~83ms‎، فتقطع الحركةُ نصفَ
+       مسافتها في إطارٍ واحد فتبدو قفزة. فساعةُ حركات المساهمة تُبطَّأ في الإطار الطويل: ما زاد على ‎17ms‎ يُردّ من وقتها الجاري —
+       فلا تخطو في إطارٍ أكثرَ من إطارٍ عاديّ، وتطول الحركةُ قليلًا حين يثقل الرسم بدل أن تقفز */
+    let tPrev = 0;
+    const pace = now => {
+      const dt = tPrev ? now - tPrev : 0; tPrev = now;
+      if (dt <= 28 || bkReduce()) return;
+      const back = Math.min(dt - 17, 120);
+      card.getAnimations({ subtree: true }).forEach(a => { try {
+        if (a.playState !== 'running' || a.currentTime == null) return;
+        const t = a.effect && a.effect.getComputedTiming(); if (!t || !isFinite(t.endTime)) return;
+        a.currentTime = Math.max(0, a.currentTime - back);
+      } catch (e) {} });
+    };
+    const loop = now => { if (!live || !card.isConnected) return; pace(now); pkBandDraw(card, []); card.querySelectorAll('.pk-src__view.is-scr').forEach(v => v.pkBk && bkScrFit(v.pkBk)); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
     /* (لا تُنتظر حركةٌ بلا نهاية — كسهم التنبيه ‎pkUpNudge‎ في الملخّص الفارغ: كان خروجُ البنك يقف عندها فلا يُرسم أبدًا) */
     const fin = a => { try { const t = a.effect && a.effect.getComputedTiming(); return !!t && isFinite(t.endTime); } catch (e) { return false; } };
