@@ -14556,7 +14556,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (!prev || bkReduce()) return;
     /* ما كان يُرى: موضعُها السابقُ في التخطيط وانتقالُها الجاري — فتبدأ منه (والمبنيّةُ للتوّ من موضع سابقتها) */
     const dx = prev.x - at.lx + (at.vx - at.lx), dy = prev.y - at.ly + (at.vy - at.ly); if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
-    [...e.children].forEach(ch => { (ch._esA || { cancel() {} }).cancel(); ch._esA = ch.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22, 1, .36, 1)' }); });
+    /* (والانتقالُ الجديد لا يُطبَّق إلّا في الإطار التالي: فيُوضع موضعُ البداية في الإطار نفسِه نمطًا ثابتًا، ويُرفع حين يجري الانتقال) */
+    const t = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    [...e.children].forEach(ch => {
+      (ch._esA || { cancel() {} }).cancel(); ch.style.transform = t;
+      ch._esA = ch.animate([{ transform: t }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+      requestAnimationFrame(() => { if (ch.style.transform === t) ch.style.removeProperty('transform'); });
+    });
   })) : null;
   function pkEsWatch() { if (pkEsRO) document.querySelectorAll('#cm-body .pk-es').forEach(e => { if (!e._esObs) { e._esObs = 1; pkEsRO.observe(e); } }); }
   const PK_UP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
