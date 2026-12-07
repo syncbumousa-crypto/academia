@@ -13874,8 +13874,16 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const clip0 = `inset(-${M}px ${rtl ? `-${M}px` : sx0} ${sy0} ${rtl ? sx0 : `-${M}px`} round ${rad})`, clip1 = `inset(-${M}px -${M}px -${MB}px -${M}px round ${rad})`;
       const tr0 = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, org = rtl ? 'right top' : 'left top';
       b.animate([{ transformOrigin: org, transform: tr0, clipPath: (gx || gy) ? clip0 : 'none' }, { transformOrigin: org, transform: 'none', clipPath: (gx || gy) ? clip1 : 'none' }], { duration: T, easing: E });
-      if (Math.abs(sx - 1) > .01 || Math.abs(sy - 1) > .01)
+      if (Math.abs(sx - 1) > .01 || Math.abs(sy - 1) > .01) {
         f.animate([{ transformOrigin: org, transform: `scale(${1 / sx}, ${1 / sy})` }, { transformOrigin: org, transform: 'none' }], { duration: T, easing: E });
+        /* (والمثلّثُ أخو الوجه لا ابنُه: كان يُمدّ بمقياس المربّع فيقع ‎19px‎ تحت مكانه حين يُطوى المجلد. فيُعاكَس مثله، وأصلُ معاكسته
+           زاويةُ المربّع نفسُها — فيبقى حيث يجب) */
+        const tw = b.querySelector(':scope > .pg-tw');
+        if (tw && tw.offsetParent) {
+          const ox = rtl ? b.offsetWidth - tw.offsetLeft : -tw.offsetLeft, oy = -tw.offsetTop, to = `${ox}px ${oy}px`;
+          tw.animate([{ transformOrigin: to, transform: `scale(${1 / sx}, ${1 / sy})` }, { transformOrigin: to, transform: 'none' }], { duration: T, easing: E });
+        }
+      }
       pkWordsFly(f, b, wm.get(f.dataset.pkf), rtl, E, T);
     });
   }
