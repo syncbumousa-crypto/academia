@@ -13844,6 +13844,18 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     clearTimeout(strip.pkFxT);
     strip.pkFxT = setTimeout(() => strip.querySelectorAll('.pg-row--fx').forEach(r => r.classList.remove('pg-row--fx')), 420);
     const E = PKFX_EZ_PANE, T = 280, moved = new Set();   /* (منحنى الشريط نفسُه: يتحرّكان معًا) */
+    /* ===== والصفُّ لا يقصّ ما يطوى فيه (بلاغُ صاحب الموقع: «لما اضيقه احس فيها اغلاط … ما احسه سموذ») =====
+       الصفُّ يمرّ أفقيًّا (‎overflow-x: auto‎) فيقصّ عموديًّا كذلك؛ وفي الطيّ يُرسم بقامته الأخيرة والمربّعاتُ تبدأ بقامتها القديمة
+       (مقياس) — فكان أسفلُها يُقصّ ومعه دوائرُ السطر الثاني وكلماتُه، والطيُّ يبدو مبتورًا. فيُمدّ قاعُ الصفّ بقدر ما زادت القديمة
+       (حشوةٌ تحته يقابلها هامشٌ سالب: لا يتغيّر التخطيط) ويُطوى ذلك مع المربّعات */
+    strip.querySelectorAll('.pg-row').forEach(row => {
+      if (!row.offsetParent) return;
+      let o0 = 0, n0 = 0;
+      [...row.children].forEach(bx => { const fc = bx.querySelector && bx.querySelector(':scope > .pg-face'); const o = fc && m.get(fc.dataset.pkf); if (!o) return; o0 = Math.max(o0, o.height); n0 = Math.max(n0, bx.getBoundingClientRect().height); });
+      const d = o0 - n0; if (d < 1) return;
+      const cs = getComputedStyle(row), pb = parseFloat(cs.paddingBottom) || 0, mb = parseFloat(cs.marginBottom) || 0;
+      row.animate([{ paddingBottom: (pb + d) + 'px', marginBottom: (mb - d) + 'px' }, { paddingBottom: pb + 'px', marginBottom: mb + 'px' }], { duration: T, easing: E });
+    });
     strip.querySelectorAll('.pg-face[data-pkf]').forEach(f => {
       const b = f.parentElement; if (!b.offsetParent) return;
       const o = m.get(f.dataset.pkf), n = b.getBoundingClientRect();

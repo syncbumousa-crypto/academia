@@ -20842,3 +20842,6 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
 .pk-fstrip.pk-lg .pg-row:has(> .pg-box.is-wide) > .pg-box:not(.is-wide) > .pg-face:not(:has(> .pg-cnt)) > .pg-nm::after { padding-inline-start: 0; }   /* (بلا دائرة: لا حجزَ في آخر الاسم) */
 /* مِقياسُ اسم المجلد في سطرٍ واحد (‎pkNmLines‎): نسخةٌ خفيّةٌ داخل الاسم ترث خطَّه، تُقرأ ثمّ تُزال في المهمّة نفسها */
 .pg-nmx { position: absolute; inset-inline-start: 0; top: 0; visibility: hidden; white-space: nowrap; pointer-events: none; width: max-content; max-width: none; }
+/* (بلاغُ صاحب الموقع: في الطيّ «يظهر بالسطر فوق قبل ما يخلص الترانزشن») والكلماتُ تسير: الاسمُ لا يقصّ ولا يُظهر «…» — كانت قاعدةُ
+   الاسم المغلق (‎nowrap · ellipsis · hidden‎) أقوى من ‎.pg-wfx‎ فتظهر «…» في السطر الأوّل حالًا وتُبتر الكلماتُ الذاهبةُ إليها */
+.pk-fstrip.pk-lg .pg-box > .pg-face.pg-wfx > .pg-nm { overflow: visible !important; text-overflow: clip !important; }
