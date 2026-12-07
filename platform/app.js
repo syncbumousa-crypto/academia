@@ -7577,7 +7577,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     let capPre = null; try { capPre = t('capPre', pkCapPre); } catch (e) {}
     let rimPre = null; try { rimPre = t('rimPre', pkRimPre); } catch (e) {}
     let rowSl = null; try { rowSl = pkRowScrollKeep(); pkRowSlLast = rowSl; setTimeout(() => { if (pkRowSlLast === rowSl) pkRowSlLast = null; }, 0); } catch (e) {}   /* (الكبسولاتُ المفتوحةُ تبقى مفتوحةً بعد أيّ رسم — طلبُ صاحب الموقع) */
+    let spPk = null; try { spPk = spPark(); } catch (e) {}
     try { return t('render0', renderCmSection0); } finally {
+      try { spUnpark(spPk); } catch (e) {}
       try { pkRowScrollPut(rowSl); } catch (e) {}
       try { t('reactPin', pkReactPin); } catch (e) {}
       try { t('treeRim', pkTreeRimFit); } catch (e) {}
@@ -49173,11 +49175,59 @@ void main() {
       f.className = 'pk-sp__frame'; f.setAttribute('sandbox', SP_SANDBOX); f.setAttribute('allow', SP_ALLOW);
       f.setAttribute('title', state.lang === 'en' ? 'Summary space' : 'مساحة الملخّص'); f.setAttribute('loading', 'eager');
       f.src = SP_RUNNER + '?v=' + (window.AC_VER || 1);
-      m.appendChild(f);
+      m.appendChild(f); spSize(m.closest('.pk-sp__box'));
       SP_FR.set(f, { key, id: m.dataset.pkid, hb: 0, t0: Date.now(), n: 0, nt: 0, bad: 0, page: m.dataset.page || 'index.html' });
       spWatch();
     });
   }
+  /* ===== الإطارُ يعيش عبر إعادة الرسم =====
+     كلُّ ‎renderCmSection‎ يُبدّل عنصرَ المساهمة كلَّه متى تغيّر نصُّه (فتحُ البنك أو الكتاب، إكمالُ بطاقة، عدّادٌ …) —
+     فكان الإطارُ يُهدم ويُبنى: الصفحةُ تختفي ويُعاد تحميلُها كاملة (المشغّلُ والجسرُ و‎~450KB‎ وخطوطُها وسكربتاتُها).
+     فقبل الرسم يُركن كلُّ إطارٍ حيٍّ في حاضنةٍ خارج القسم بـ‎moveBefore‎ (نقلٌ يحفظ حالةَ الإطار: لا إعادةَ تحميل)،
+     وبعده يُعاد إلى موضعه الجديد إن بقي (المساحةُ نفسُها والصفحةُ نفسُها)، وإلّا يُزال. والمتصفّحُ بلا ‎moveBefore‎ كما كان */
+  var spCanMove = typeof Element !== 'undefined' && 'moveBefore' in Element.prototype;
+  var spHold = null;
+  function spPark() {
+    if (!spCanMove || !SP_FR.size) return null;
+    const out = [];
+    for (const [f, r] of SP_FR) {
+      const m = f.isConnected && f.parentElement; if (!m || !m.closest('#cm-body')) continue;
+      if (!spHold) { spHold = document.createElement('div'); spHold.setAttribute('aria-hidden', 'true');
+        spHold.style.cssText = 'position:fixed;left:-20000px;top:0;overflow:hidden;pointer-events:none;contain:strict'; }
+      if (!spHold.isConnected) document.body.appendChild(spHold);
+      const b = m.getBoundingClientRect(); spHold.style.width = Math.round(b.width) + 'px'; spHold.style.height = Math.round(b.height) + 'px';
+      try { spHold.moveBefore(f, null); } catch (e) { continue; }
+      out.push([f, r, m.dataset.spk, m.dataset.pkid, m.dataset.page || '']);
+    }
+    return out.length ? out : null;
+  }
+  function spUnpark(list) {
+    if (!list) return;
+    for (const [f, r, key, id, page] of list) {
+      if (f.parentElement !== spHold) continue;
+      const m = [...document.querySelectorAll('#cm-body .pk-sp__mount[data-spk]')].find(x => x.dataset.spk === key && x.dataset.pkid === id
+        && (x.dataset.page || '') === page && !x.querySelector('iframe'));
+      if (m) { try { m.moveBefore(f, null); spShown(null, m.closest('.pk-sp__box')); spSize(m.closest('.pk-sp__box')); continue; } catch (e) {} }
+      if (spIO) spIO.unobserve(f); SP_FR.delete(f); f.remove();
+    }
+  }
+  /* ===== الحجمُ ثابتٌ أثناء الحركة =====
+     فتحُ مساحةٍ بجانبها يُحرّك هامشَها إطارًا إطارًا، فكان الإطارُ يتغيّر عرضُه كلَّ إطار: الصفحةُ تُعيد تخطيطَها
+     (ومثلُ صفحة اللوح تُعيد «ملاءمتَها» مع كلّ ‎resize‎) — ثقلٌ واهتزاز. فمتى بدأ الصندوقُ يتغيّر يُثبَّت الإطارُ بحجمه السابق
+     مثبّتًا بالحافّة الساكنة (الزائدُ مقصوص)، ويأخذ حجمَه الجديد مرّةً واحدةً بعد أن يسكن */
+  var spRO = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => {
+    const box = e.target, f = box.querySelector('iframe.pk-sp__frame'), r = box.getBoundingClientRect(), p = box._spR;
+    box._spR = { left: r.left, right: r.right, width: r.width, height: r.height };
+    if (!f || !p || (Math.abs(p.width - r.width) < 1 && Math.abs(p.height - r.height) < 1)) return;
+    if (!box._spFz) {
+      box._spFz = 1; const fromLeft = Math.abs(r.left - p.left) > Math.abs(r.right - p.right);
+      Object.assign(f.style, { width: Math.round(p.width) + 'px', height: Math.round(p.height) + 'px', top: '0', bottom: 'auto',
+        left: fromLeft ? 'auto' : '0', right: fromLeft ? '0' : 'auto' });
+    }
+    clearTimeout(box._spT);
+    box._spT = setTimeout(() => { box._spFz = 0; ['width', 'height', 'top', 'bottom', 'left', 'right'].forEach(k => f.style[k] = ''); }, 160);
+  })) : null;
+  function spSize(box) { if (spRO && box && !box._spO) { box._spO = 1; spRO.observe(box); } }
   var spFrameOf = src => { for (const [f, r] of SP_FR) { if (!f.isConnected) { SP_FR.delete(f); continue; } if (f.contentWindow === src) return [f, r]; } return [null, null]; };
   var spSend = (f, m) => { try { f.contentWindow.postMessage(m, SP_ORIGIN); } catch (e) {} };
   var spEv = (key, n, d) => { for (const [f, r] of SP_FR) if (r.key === key && f.isConnected) spSend(f, { t: 'ac:ev', n, d }); };
