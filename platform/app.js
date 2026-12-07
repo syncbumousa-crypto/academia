@@ -28648,12 +28648,25 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        فالخارجُ من الحلقة ينزلق كذلك: الشريطُ يتنفّس إلى قامته الجديدة، والحلقةُ تذوب حيث كانت،
        والوجوهُ الآتيةُ تظهر في مكانها بلا حركة (‎quiet‎) — كما طُلب من قبل */
     const leave = todo.filter(([, sp, html]) => sp.dataset.sig === FACES_LD && html !== FACES_LD);
-    const flip = enter.length || leave.length ? cmTabsFlipStart() : null;
+    /* ===== وبين كتابين معروفين: الصفُّ يظهر أو يُطوى فينزلق كذلك (طلبُ صاحب الموقع: «قفزاتٌ في الطول مع التمرير السريع») =====
+       كان الانزلاقُ للحلقة وحدَها. فإذا انتقل المستخدمُ بين كتابين وجوهُهما معروفةٌ (مزارةٍ أو في الختم) وتبويبٌ فيه
+       وجوهٌ هنا وليس فيه هناك، طُوي صفُّه (‎is-none‎) أو ظهر دفعةً: فقفزت أيقونتُه واسمُه ١٤٫٥ بكسلًا في إطارٍ واحد —
+       وإن كان هو أطولَ التبويبات قفز الشريطُ كلُّه. فكلُّ تبويبٍ يتبدّل فيه **وجودُ** الصفّ يدخل الانزلاقَ نفسَه:
+       الأيقونةُ والاسمُ ينزلقان، والشريطُ يتنفّس، والوجوهُ الذاهبةُ تذوب. والآتيةُ لا تنطّ (‎quiet‎): تتلاشى إلى الظهور
+       بعد أن يبدأ الاسمُ صعودَه، فلا تُرسم تحته وهو بعدُ في موضعه القديم */
+    const noneOf = html => { if (html === FACES_LD) return false; const t = document.createElement('span'); t.innerHTML = html; return !t.querySelector('.cm-face:not(.cm-face--me)'); };
+    const shift = todo.filter(([, sp, html]) => sp.dataset.sig != null && sp.dataset.sig !== FACES_LD && html !== FACES_LD && sp.classList.contains('is-none') !== noneOf(html));
+    const arrive = shift.filter(([, sp]) => sp.classList.contains('is-none'));
+    const flip = enter.length || leave.length || shift.length ? cmTabsFlipStart() : null;
     todo.forEach(([btn, span, html]) => {
       span.dataset.sig = html; span.innerHTML = html;
-      span.classList.toggle('is-none', html !== FACES_LD && !span.querySelector('.cm-face:not(.cm-face--me)'));
+      span.classList.toggle('is-none', noneOf(html));
     });
-    if (flip) cmTabsFlipEnd(flip, new Set(enter.concat(leave).map(([b]) => b.dataset.tab)), null, new Set(leave.map(([b]) => b.dataset.tab)));
+    if (flip) {
+      const ids = list => new Set(list.map(([b]) => b.dataset.tab));
+      cmTabsFlipEnd(flip, ids(enter.concat(leave, shift)), null, ids(leave.concat(shift)));
+      arrive.forEach(([, span]) => span.querySelectorAll('.cm-face').forEach(f => f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 200, easing: 'ease-out', fill: 'backwards' })));
+    }
   }
 
   /* أيقونات أزرار التبويبات (مختارة من مختبر الأيقونات) — تُرسم فوق التسمية، وترث لون الزرّ
@@ -33963,7 +33976,14 @@ void main() {
       old[b.dataset.tab] = { ic: ic && ic.getBoundingClientRect(), nm: nm && nm.getBoundingClientRect(),
         fc: fr ? { html: f.outerHTML, x: fr.left - br.left, y: fr.top - br.top, w: fr.width, h: fr.height } : null };
     });
-    return { old, h0: T.getBoundingClientRect().height };
+    const h0 = T.getBoundingClientRect().height;
+    /* ===== والانزلاقُ السابقُ يُطفأ بعد أن يُقاس (التمريرُ السريعُ بين الكتب) =====
+       كلُّ كتابٍ يمرّ يبدأ انزلاقًا والسابقُ لم يتمّ (٦٢٠ms): فتتراكم الحركاتُ على الأيقونة الواحدة والشريط، ويتنازع
+       آخرُها وما تحته حتى ينتهي كلٌّ في وقته. والقياسُ أعلاه أُخذ من **الموضع المرئيّ** (مع الحركة الجارية)، فيبدأ
+       الجديدُ من حيث تقف العينُ تمامًا، ثمّ يُطفأ القديمُ فلا يبقى إلّا انزلاقٌ واحد */
+    T.getAnimations().forEach(a => a.cancel());
+    T.querySelectorAll('button[data-tab] .cm-tabic, button[data-tab] .cm-tabnm').forEach(el => el.getAnimations().forEach(a => a.cancel()));
+    return { old, h0 };
   }
   function cmTabsFlipEnd(st, only, fan, quiet) {
     const T = document.getElementById('cm-tabs');
