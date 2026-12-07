@@ -4872,6 +4872,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   let cxHdUp = false;                      // رأسُ المكبَّرة مرفوعٌ خلف حدّها (ROADMAP-HEADFOLD) — حالُ نظرة
   let cxFtDn = false;
   let cxFtGone = false;   /* التحرير: نُقر خارج المساحات الثلاث فاختفى التذييلُ كلُّه (ومكانُه محجوز) حتى تُلمس إحداها */
+  /* ومساهماتٌ ظهر تذييلُ تحريرها مرّةً: يبقى ظاهرًا وإن انطفأت مساحاتُها وأُعيد رسمُها (طلبُ صاحب الموقع: «يبقى الشريط السفلي على حالته») */
+  const cxFtSeen = new Set();
   let cxFull = false;                      // والمكبَّرةُ تملأ الشاشةَ كلَّها (درجةٌ ثالثة) — حالُ نظرة                      // وقاعُها مطويٌّ تحت خطّه السفليّ (مرآةُ الرأس) — حالُ نظرة
 
   function showCmTab(t) {
@@ -11137,7 +11139,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     post.classList.remove('pk-act--book', 'pk-act--mid', 'pk-act--bank');
     if (now) post.classList.add('pk-act--' + now);
     /* التحريرُ يبدأ بلا تذييلٍ ولا خطِّه (طلبُ صاحب الموقع): يظهران بحركة أوّلَ ما تُلمس إحدى المساحات الثلاث */
-    if (post.classList.contains('pk--edit')) cxFtHide(post, !now);
+    /* (طلبُ صاحب الموقع: «يبقى الشريط السفلي على حالته») ولا يُخفى إذا انطفأت المساحاتُ بنقرٍ خارجها — يظهر بأوّل لمسٍ ويبقى */
+    if (post.classList.contains('pk--edit') && now) cxFtHide(post, false);
     const slot = post.querySelector('.cx-acttools'), html0 = slot ? slot.innerHTML : null;
     if (slot) slot.dataset.fill = pkFillKey();
     if (slot) { slot.innerHTML = pkActTools(id, post.classList.contains('pk--maxpub') || post.classList.contains('pk--framepub')); if (cxSel.size) cxBarPaint(); }   /* وأزرارُ التحديد في التذييل تعود بعد إعادة بنائه */   /* والمتّسعةُ في موضعها منشورةٌ كذلك: أدواتُ القارئ لا المحرّر */
@@ -11163,7 +11166,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* إخفاءُ تذييل التحرير كلِّه وإظهارُه في مكانه المحجوز — بحركة */
   function cxFtHide(post, on) {
     if (!post.classList.contains('pk--edit')) return;
-    cxFtGone = on && !!pkActOf((post.querySelector('[data-pkview][data-pkid]') || {}).dataset?.pkid);
+    const fid = (post.querySelector('[data-pkview][data-pkid]') || {}).dataset?.pkid;
+    if (!on && fid) cxFtSeen.add(fid);   /* (ظهر مرّةً فيبقى ظاهرًا عبر إعادة الرسم — ‎cxFtSeen‎) */
+    cxFtGone = on && !!pkActOf(fid);
     if (post.classList.contains('pk--ftnone') === on) return;
     if (on) { const ae = document.activeElement; if (ae && ae.closest && ae.closest('.vt-foot')) ae.blur(); }
     if (!bkReduce()) { post.classList.add('pk--ftanim'); clearTimeout(cxFtHide.t); cxFtHide.t = setTimeout(() => post.classList.remove('pk--ftanim'), 300); }
@@ -27093,17 +27098,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   /* ===== التذييلُ يُطوى بنقرٍ خارج المساحات الثلاث، ويُبسط بلمس إحداها (طلبُ صاحب الموقع) =====
      طيُّ القاع القائم (‎cxFtSet‎): الأزرارُ تختفي بحركة ويبقى الخطُّ وحده. ولا يُطوى بما يخدم المساحاتِ نفسَها:
      التذييلُ وخطّاه، ورؤوسُ المساحات وأيقوناتُها، وشريطُ المجلدات، والمقابضُ بينها، والقوائمُ الطافية */
-  const CX_FT_KEEP = '.vt-foot, .pk-pubfoot, .pk-ftline, .pk-hdline, .cx-acttools, .pk-blkh, .pk-icrow, .pk-ic, .pk-fstrip, .pk-splh, .pk-varc, #pk-srcpop, .psp-sub, .cx-plus, .pk-lnk__pop, [role="dialog"], [role="menu"], [role="listbox"]';
-  window.addEventListener('pointerdown', e => {
-    if (cxFtDn || e.button > 0) return;
-    const t = e.target; if (!t || !t.closest) return;
-    const card = document.querySelector('#cm-body .pk--max, #cm-body .pk--frame'); if (!card) return;
-    if (t.closest('#cm-body :is(.pk--max, .pk--frame) .post-ytmain > .pk-split > :is(.pk-src, .kt-view, .pk-bank)')) return;
-    if (t.closest(CX_FT_KEEP)) return;
-    /* في التحرير يختفي التذييلُ كلُّه بخطّه (طلبُ صاحب الموقع)، وفي النشر يُطوى ويبقى خطُّه */
-    if (card.classList.contains('pk--edit')) { cxFtHide(card, true); return; }
-    cxFtSet(true, true);
-  }, true);
+  /* ===== أُلغي (طلبُ صاحب الموقع: «لما أضغط برّا المساحات الشريط السفلي يتضيّق… يبقى على حالته سواء كان واسع أو ضيّق») =====
+     كان النقرُ خارج المساحات الثلاث يطوي التذييلَ في النشر ويُخفيه كلَّه في التحرير. فلا يتغيّر التذييلُ الآن إلّا بيد صاحبه:
+     خطُّه (‎data-ftfold‎ · ‎cxFtSet‎)، و‎Esc‎ */
   function cxHdMeasure(card) {
     /* (طلبُ صاحب الموقع) كلُّ مساهمةٍ مفتوحة لا الأولى وحدها: كانت التي تحتها تفقد طبقةَ كتلها (‎.pk-band‎) بعد كلّ رسم
        فتفيض صفحاتُ مصدرها خارج مساحتها */
@@ -28102,7 +28099,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* والضيّقُ يلبس لافتةَ الغلاف كالمنشورة (طلبُ صاحب الموقع): صفًّا بأزرارها، ومفتوحًا بإطاراتها بلا أزرار */
     /* والمكبَّرةُ كذلك (طلبُ صاحب الموقع): اللافتةُ نفسُها، وبلا مساحةٍ مفتوحةٍ أزرارُها فيها كالمنشورة المكبَّرة */
     const pcEd = icOn, pcCls = pcEd ? (edRow ? ' pk--pc' : ' pk--pc pk--pcopen' + (cxMax && !one ? ' pk--pcnone' : '')) : '';
-    return `<div class="post pk pk--peek pk--edit pk--pack${icx}${pcCls}${blank && !pcEd ? ' pk--blank' : ''}${act}${cxMax ? ' pk--max' : ''}${fr && !cxMax && !edRow ? ' pk--frame' : ''}${fr && cxHdUp ? ' pk--hdup' : ''}${fr && cxFtDn ? ' pk--ftdn' : ''}${fr && (!pkActOf(p.id) || cxFtGone) ? ' pk--ftnone' : ''}${vwAlt ? ' pk--vwalt' : ''}" data-pi="${i}" data-sub="cards"${icx ? ` data-pkicid="${esc(p.id)}"` : ''}>
+    return `<div class="post pk pk--peek pk--edit pk--pack${icx}${pcCls}${blank && !pcEd ? ' pk--blank' : ''}${act}${cxMax ? ' pk--max' : ''}${fr && !cxMax && !edRow ? ' pk--frame' : ''}${fr && cxHdUp ? ' pk--hdup' : ''}${fr && cxFtDn ? ' pk--ftdn' : ''}${fr && ((!pkActOf(p.id) && !cxFtSeen.has(p.id)) || cxFtGone) ? ' pk--ftnone' : ''}${vwAlt ? ' pk--vwalt' : ''}" data-pi="${i}" data-sub="cards"${icx ? ` data-pkicid="${esc(p.id)}"` : ''}>
       ${cxMaxBtn()}
       <div class="post-yt">
         ${fr ? cxGlobs() : ''}
