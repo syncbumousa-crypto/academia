@@ -13487,7 +13487,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (!id || post.pkIcBusy) return;
     if (b && (pkGone[id] || []).includes(b.dataset.pkic)) return;   /* مساحةٌ فارغةٌ في المنشورة لا تُفتح */
     post.pkIcBusy = true;
-    pkSbHide();
+    pkSbHide(1000, post.classList.contains('pk--icrow') ? 'all' : b ? b.dataset.pkic : x.closest('.pk-src') ? 'book' : x.closest('.pk-bank') ? 'bank' : 'mid');
     if (b && post.classList.contains('pk--icrow')) return pkIcExpand(id, b.dataset.pkic, post);   /* من الصفّ الضيّق: تتّسع على مساحتها */
     if (b) { post.pkIcBusy = false; return pkIcToggle(post, b.dataset.pkic); }
     else pkIcGo(id, null, x);
@@ -13511,9 +13511,14 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       }).filter(Boolean);
     } else if (card.pkSbFz) { card.pkSbFz.forEach(e => e.style.removeProperty('overflow-y')); card.pkSbFz = null; }
   }
-  function pkSbHide(ms = 1000) {
+  /* ‏‎k‎: المساحةُ التي تتحرّك (‎book/mid/bank‎) — شريطُها وحدَه يُخفى، وشرائطُ الباقيات تبقى (طلبُ صاحب الموقع) */
+  function pkSbHide(ms = 1000, k) {
     const c = document.getElementById('cm-body'); if (!c) return;
-    c.classList.add('pk-sbhide'); clearTimeout(pkSbHide.t); pkSbHide.t = setTimeout(() => c.classList.remove('pk-sbhide'), ms);
+    const k1 = /^(book|mid|bank)$/.test(k || '') ? k : 'all';
+    /* (لمسةٌ ثانيةٌ في أثناء الأولى على مساحةٍ أخرى: تُخفى كلُّها حتى تقف) */
+    c.dataset.sbk = c.classList.contains('pk-sbhide') && c.dataset.sbk && c.dataset.sbk !== k1 ? 'all' : k1;
+    c.classList.add('pk-sbhide'); clearTimeout(pkSbHide.t);
+    pkSbHide.t = setTimeout(() => { c.classList.remove('pk-sbhide'); delete c.dataset.sbk; }, ms);
   }
   const pkViewBar = (where, id, extra = '') => `<span class="pk-vbar${where === 'edit' ? ' pk-vbar--edit' : ''}" role="group" aria-label="${esc(T().pkViewBar)}">
     <span class="pk-vbar__cap pk-vbar__cap--solo pk-vbar__cap--nm">${pkVbBtn(id, 'source', PK_SRC_IC).replace('</svg></button>', `</svg><span class="pk-vbar__nm">${esc(T().pkEsSrcT)}</span></button>`)}</span>

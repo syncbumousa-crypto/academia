@@ -20039,15 +20039,30 @@ html[data-theme="dark"] .cx-lnw > .cx-lnall { border-inline-start-color: rgba(25
 .post > .pk-fsb > i::before { content: ''; position: absolute; inset: -2px 0 -8px; }   /* مَسكةٌ أعرض من خطّه الرفيع */
 /* المساحاتُ وهي تنفتح أو تنطوي أو تتحرّك: أشرطةُ تمريرها مخفيّة (تفيض لحظاتٍ والقامةُ تتحرّك، ثمّ لا داعي) */
 /* وأثناء حركة التبديل (‎pk--fxrun‎) يبقى الشريطُ في مكانه شفّافًا — حضورُه مثبَّتٌ (‎pkSbFreeze‎) فلا يتغيّر العرض */
-#cm-body.pk-sbhide .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view--tree, .pk-src) { scrollbar-width: none; }
-#cm-body.pk-sbhide .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view--tree, .pk-src)::-webkit-scrollbar { display: none; }
+/* (طلبُ صاحب الموقع: «المشكلة الحين تصير مع مساحة الملخص ومساحة البنك» — شريطا البنك تحت ويسار يختفيان ثمّ يرجعان) كان الإخفاءُ على كلّ
+   المساحات ما لمستَ أيقونةَ واحدة: فشريطُ الباقية يغيب ثانيةً ثمّ يعود. فصار على المساحة التي تنفتح أو تنطوي وحدَها (‎data-sbk‎ على الوعاء —
+   ‎pkSbHide‎)، والباقيةُ يبقى شريطُها ويتحرّك معها. («all»: فتحُ المساهمة من صفّها وكلُّ ما لا يُعرف فيه المساحة) */
+#cm-body.pk-sbhide:is(:not([data-sbk]), [data-sbk="all"]) .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view--tree, .pk-src),
+#cm-body.pk-sbhide[data-sbk="bank"] .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards),
+#cm-body.pk-sbhide[data-sbk="mid"] .pk-split .kt-view--tree,
+#cm-body.pk-sbhide[data-sbk="book"] .pk-split .pk-src { scrollbar-width: none; }
+#cm-body.pk-sbhide:is(:not([data-sbk]), [data-sbk="all"]) .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view--tree, .pk-src)::-webkit-scrollbar,
+#cm-body.pk-sbhide[data-sbk="bank"] .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards)::-webkit-scrollbar,
+#cm-body.pk-sbhide[data-sbk="mid"] .pk-split .kt-view--tree::-webkit-scrollbar,
+#cm-body.pk-sbhide[data-sbk="book"] .pk-split .pk-src::-webkit-scrollbar { display: none; }
 /* (ROADMAP-MID-SCROLLBAR) والملخّصُ (جدولُه وبطائقُه) يُخفى شريطُه بلونه لا بإزالته — إزالتُه كانت تُسقط مجراه فيضيق المحتوى ويُزاح ‎4px‎ حين
    يعود (قِيس بعد ‎~1s‎ من الدخول): يبقى المجرى، ويتلاشى المقبضُ إلى الظهور حين يُرفع الصنف */
-#cm-body.pk-sbhide .pk-split > .kt-view:not(.kt-view--tree) { --pk-sbo: 0; transition: none; }
+#cm-body.pk-sbhide:is(:not([data-sbk]), [data-sbk="all"]) .pk-split > .kt-view:not(.kt-view--tree), #cm-body.pk-sbhide[data-sbk="mid"] .pk-split > .kt-view:not(.kt-view--tree) { --pk-sbo: 0; transition: none; }
 /* و‎scrollbar-color‎ لفايرفوكس وحده: كروم إن رآها ترك الشريطَ الرفيعَ المرسوم (‎::-webkit-scrollbar‎) إلى شريطه العريض — فيتغيّر العرض */
-@supports not selector(::-webkit-scrollbar) { .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src) { scrollbar-color: transparent transparent; } }
-.pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr)::-webkit-scrollbar-thumb,
-.pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr)::-webkit-scrollbar-track { background: transparent !important; border-color: transparent !important; }
+@supports not selector(::-webkit-scrollbar) { #cm-body:is(:not([data-sbk]), [data-sbk="all"]) .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr), #cm-body[data-sbk="bank"] .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards), #cm-body[data-sbk="mid"] .pk--fxrun .pk-split .kt-view, #cm-body[data-sbk="book"] .pk--fxrun .pk-split :is(.pk-src, .cbk-scr) { scrollbar-color: transparent transparent; } }
+#cm-body:is(:not([data-sbk]), [data-sbk="all"]) .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr)::-webkit-scrollbar-thumb,
+#cm-body[data-sbk="bank"] .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards)::-webkit-scrollbar-thumb,
+#cm-body[data-sbk="mid"] .pk--fxrun .pk-split .kt-view::-webkit-scrollbar-thumb,
+#cm-body[data-sbk="book"] .pk--fxrun .pk-split :is(.pk-src, .cbk-scr)::-webkit-scrollbar-thumb,
+#cm-body:is(:not([data-sbk]), [data-sbk="all"]) .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards, .kt-view, .pk-src, .cbk-scr)::-webkit-scrollbar-track,
+#cm-body[data-sbk="bank"] .pk--fxrun .pk-split :is(.pk-bank, .pk-bank > .x3, .pk-bank > #cm-cards)::-webkit-scrollbar-track,
+#cm-body[data-sbk="mid"] .pk--fxrun .pk-split .kt-view::-webkit-scrollbar-track,
+#cm-body[data-sbk="book"] .pk--fxrun .pk-split :is(.pk-src, .cbk-scr)::-webkit-scrollbar-track { background: transparent !important; border-color: transparent !important; }
 /* ===== مجلداتُ الملخّص تنزل تحت أيقونة المساحة (طلبُ صاحب الموقع) =====
    الأيقونةُ في زاوية المساحة على مستوى المجلدات، فإذا مُرِّر الصفُّ دخل أوّلُها تحتها فبدا مغطًّى. فالمجلداتُ تنزل تحتها
    وتمتدّ إلى حافّة المساحة اليمنى كما تمتدّ إلى اليسرى (لا تشارك الأيقونةَ سطرها) */
