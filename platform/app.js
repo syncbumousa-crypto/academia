@@ -14834,6 +14834,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         if (scr0 != null && old.scr) { old.scrMute = performance.now() + 400; old.scr.scrollTop = scr0; }
         old.view.style.transform = '';
         old.view = view;
+        bkScrUsrBind(old);   /* (ويدُ القارئ تُسمع في الوعاء الجديد — وإلّا لم تظهر حبّةُ عدد الصفحات بعد النقل) */
         /* ونقلُ قائمة الصفحات المتتالية يُصفّر تمريرَها: تُردّ إلى صفحتها */
         if (old.scroll) {
           /* وعاءُ العرض الجديد يلبس صنفَ القائمة (كان يبقى على القديم المنفصل فتفقد القائمةُ استدارتَها ومرجعَها) */
@@ -30732,10 +30733,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     sc.addEventListener('scroll', b.scrOn, { passive: true });
     /* (طلبُ صاحب الموقع) حبّةُ عدد الصفحات تظهر لتحريك القارئ نفسِه — لا لتمريرٍ يجريه الموقع (الدخولُ إلى الصفحات المتتالية
        على موضعه، وملاءمةُ المقاس): يُحفظ وقتُ آخر لمسةٍ منه (عجلة، إصبع، مفاتيح، شريطُ التمرير) */
-    if (!b.view.scrUsr) {
-      const usr = b.view.scrUsr = () => { b.scrUserAt = performance.now(); };
-      ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(t => b.view.addEventListener(t, usr, { passive: true, capture: true }));
-    }
+    bkScrUsrBind(b);
     /* اتّسعت المساحةُ كثيرًا: تُعاد الصفحاتُ الظاهرةُ بدقّتها الجديدة */
     b.scrRO = new ResizeObserver(() => {
       const w = sc.clientWidth; if (!w) return;
@@ -31449,6 +31447,19 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const post = b.view && b.view.closest('.post'); if (post) post.querySelectorAll('[data-bkzv]').forEach(x => { x.textContent = t; });   /* وزرُّ التذييل */
   }
   /* الحبّةُ تظهر مع الحركة وتختفي بعد سكونها؛ والتقريبُ يفتح نسبتَه ‎5‎ ثوانٍ ثمّ تنطوي وتختفي */
+  /* ===== لمسةُ القارئ تُسجَّل على الوعاء الذي فيه الكتابُ **الآن** (طلبُ صاحب الموقع: «كبسولةُ عدد الصفحات ما عادت تظهر») =====
+     الحبّةُ لا تظهر إلّا إذا مرّر القارئُ بيده (‎scrUserAt‎ حديث). وكان مستمعُ يده يُعلَّق مرّةً على ‎b.view‎ حين تُبنى القائمة.
+     ثمّ صار الكتابُ المركَّبُ يُنقل كما هو إلى وعاءٍ جديدٍ مع كلّ رسمةٍ للمساهمة (‎ROADMAP-SPLIT‎ · المرحلة ٣: التكبيرُ، وإعادةُ
+     الفتح…) — فبقي المستمعُ على الوعاء القديم المنفصل، ولم تُسجَّل يدُ القارئ بعدها، فلم تظهر الحبّةُ أبدًا.
+     فالربطُ دالّةٌ تُنادى حين تُبنى القائمةُ **وحين يُنقل الكتاب**، ولا تربط الوعاءَ الواحدَ مرّتين. والمستمعُ سلبيٌّ (‎passive‎)
+     ويكتب وقتًا فقط — لا قياسَ ولا رسم — فلا ثقلَ على التمرير */
+  function bkScrUsrBind(b) {
+    const v = b && b.view; if (!v) return;
+    v.scrB = b;   /* (الوعاءُ يدلّ على كتابه الحاليّ — فإن رُبط من قبلُ لكتابٍ آخر كتب للجديد) */
+    if (v.scrUsr) return;
+    const usr = v.scrUsr = () => { if (v.scrB) v.scrB.scrUserAt = performance.now(); };
+    ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(t => v.addEventListener(t, usr, { passive: true, capture: true }));
+  }
   function bkScrPing(b, zoom) {
     if (!zoom && b.scrMute && performance.now() < b.scrMute) return;   /* ردُّ التمرير بعد نقل الصفحات ليس تمريرًا */
     const t = b.scrTop; if (!t) return;
