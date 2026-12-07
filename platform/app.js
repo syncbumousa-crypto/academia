@@ -13665,6 +13665,18 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       t.style.right = 'auto'; t.style.left = x.toFixed(1) + 'px'; t.style.top = y.toFixed(1) + 'px';
     });
   }
+  /* ===== عرضُ الاسم في سطرٍ واحد — بالخطّ لا بالتخطيط (بلاغُ صاحب الموقع: «لما اضغط اي مجلد يعاد رسم المجلدات وتتحرك») =====
+     كان قدرُ المربّع (‎--pk-need‎) يُقاس من ‎scrollWidth‎ الاسم: وهو عرضُه في سطرٍ إن كان سطرًا، وعرضُ مربّعه إن انكسر على أسطر، ويتبدّل
+     وكلماتُه تسير — فقيس في نقرةٍ واحدةٍ مرّتين بقيمتين (‎231 ← 286‎، وأبناءُ اللوح ‎123 ← 130‎)، فتبدّل أدنى اللوح (‎270 ↔ 289‎) واهتزّت
+     الألواحُ وإخوتُها بعد كلّ نقرة. والدائرةُ تُحسب بقدرها الثابت (‎18‎) لا بعرضها وكبسولتُها منبسطة.
+     فالآن يُقاس النصُّ بخطّه المحسوب (لوحُ رسمٍ خفيّ) — لا يتبدّل بانكسارٍ ولا بحركةٍ ولا باختيار */
+  const pkNmCv = document.createElement('canvas').getContext('2d'), pkNmCache = new Map();
+  const pkNmLine = nm => {
+    const cs = getComputedStyle(nm), font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, tx = (nm.textContent || '').replace(/\s+/g, ' ').trim();
+    const key = font + '|' + cs.letterSpacing + '|' + tx; let w = pkNmCache.get(key);
+    if (w == null) { pkNmCv.font = font; w = pkNmCv.measureText(tx).width + (parseFloat(cs.letterSpacing) || 0) * tx.length; if (pkNmCache.size > 800) pkNmCache.clear(); pkNmCache.set(key, w); }
+    return w;
+  };
   const pkPT = (k, a) => { if (window.__pkProf) window.__pkProf.push([k, Math.round(performance.now() - a)]); return performance.now(); };
   function pkFit(strip, force) {
     /* (قِيس حيًّا: نقرةُ المثلّث كانت تُجري ‎pkFit‎ أربعَ مرّاتٍ في المهمّة نفسها — بعد البناء، وبعد النقر، وفي ‎FLIP‎ — وفي كلّ مرّةٍ
@@ -13681,14 +13693,14 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (!b._needOnce) { b._needOnce = 1; b.style.transition = 'none'; fresh.push(b); }
       const nm = b.querySelector(':scope > .pg-face > .pg-nm');
       const cn = b.querySelector(':scope > .pg-face > .pg-cnt');
-      if (nm && nm.scrollWidth) b.style.setProperty('--pk-need', Math.ceil(nm.scrollWidth + (parseFloat(getComputedStyle(nm).marginInlineEnd) || 0) + 16 + 8 + 32 + 4 + (cn ? cn.offsetWidth + PK_CNT_GAP : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)) + 'px');
+      if (nm && nm.firstChild && (nm.offsetParent || nm.scrollWidth)) b.style.setProperty('--pk-need', Math.ceil(pkNmLine(nm) + 2 + (parseFloat(getComputedStyle(nm).marginInlineEnd) || 0) + 16 + 8 + 32 + 4 + (cn ? 18 + PK_CNT_GAP : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)) + 'px');
     });
     /* ومراجعةٌ بعد القياس: اسمٌ ما زال مقصوصًا ومربّعُه دون السقف (‎220‎) — خطٌّ وصل بعد القياس، أو في الوجه ما لم يُحسب —
        يُزاد حدُّه بقدر ما نقص بالضبط. فلا يُرى «مجلـ…» إلّا في اسمٍ أطولَ من السقف */
     strip.querySelectorAll('.pg-box:not(.is-wide)').forEach(b => {
       const nm = b.querySelector(':scope > .pg-face > .pg-nm');
-      if (!nm || !nm.clientWidth) return;
-      const miss = nm.scrollWidth - nm.clientWidth, w = b.getBoundingClientRect().width;
+      if (!nm || !nm.clientWidth || nm.parentElement.classList.contains('pg-wfx') || getComputedStyle(nm).whiteSpace !== 'nowrap') return;   /* (وكلماتُه تسير أو أسطرُه منكسرة: ‎scrollWidth‎ لا يقول قدرَه) */
+      const miss = nm.scrollWidth - nm.clientWidth, w = b.offsetWidth;
       if (miss > 0 && w < 260) b.style.setProperty('--pk-need', Math.ceil(Math.min(260, w + miss + 1)) + 'px');
     });
     if (fresh.length) { void strip.offsetWidth; fresh.forEach(b => b.style.removeProperty('transition')); }
@@ -13731,9 +13743,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
            منكسرًا قاس أقلَّ من قدره، فضاق مغلقٌ ‎260 → 249‎ حين فُتح غيرُه) */
         const nm = b.querySelector(':scope > .pg-face > .pg-nm'), cn = b.querySelector(':scope > .pg-face > .pg-cnt');
         if (!nm || !nm.firstChild) return 260;
-        const rg = document.createRange(); rg.selectNodeContents(nm);
-        const tw = [...rg.getClientRects()].reduce((t, r) => t + r.width, 0);
-        return Math.min(260, Math.ceil(tw + 28 + 16 + 8 + 32 + 4 + (cn ? 18 + PK_CNT_GAP : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)));
+        const tw = pkNmLine(nm);   /* (كان مجموعَ مستطيلات النصّ — فيُعدّ كلُّ كلمةٍ مرّتين: غلافُها ونصُّها) */
+        return Math.min(260, Math.ceil(tw + 2 + (cn ? 28 : 0) + 16 + 8 + 32 + 4 + (cn ? 18 + PK_CNT_GAP : 0) + (b.classList.contains('has-tw') ? PK_TW_W : 0)));
       });
       /* قسمةُ ‎flex: 1 1 0‎ بحدٍّ أدنى: من زاد أدناه عن النصيب ثبت عليه، ويُعاد النصيبُ على الباقين حتى لا يزيد أحد */
       const w = kids.map(() => 0), free = new Set(kids.map((_, k) => k));
