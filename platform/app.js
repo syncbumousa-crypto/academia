@@ -7559,6 +7559,17 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const pkRowScrollKeep = () => { const m = new Map(); document.querySelectorAll('#cm-body .pk-fstrip .pg-row').forEach(r => { if (r.scrollLeft) m.set(pkRowKey(r), r.scrollLeft); }); return m; };
   let pkRowSlLast = null;   /* (وما يُضبط في المهمّة نفسها بعد الرسم (‎pkFit‎) يردّه كذلك: عرضُ الصفّ تغيّر فربّما قُصر التمرير) */
   const pkRowScrollPut = m => { if (m && m.size) document.querySelectorAll('#cm-body .pk-fstrip .pg-row').forEach(r => { const v = m.get(pkRowKey(r)); if (v != null && r.scrollLeft !== v) r.scrollLeft = v; }); };
+  /* الإعجابُ تحت الغلاف بـ‎6px‎ على حافّته — مطويّةً ومفتوحة بالقياس نفسِه (طلبُ صاحب الموقع: «ابغى موضع الزرين يكون ثابت») */
+  const pkReactPin = () => document.querySelectorAll('#cm-body .post.pk--pc').forEach(p => {
+    const m = p.querySelector(':scope > .post-yt > .post-ytmain'), r = m && m.querySelector(':scope > .post-react'), c = m && m.querySelector(':scope > .pc-ban .pc-art');
+    if (!r || !c || !m.offsetWidth) return;
+    const mr = m.getBoundingClientRect(), cr = c.getBoundingClientRect(); if (!cr.height) return;
+    const k = mr.width / m.offsetWidth || 1, rtl = getComputedStyle(m).direction === 'rtl';
+    r.style.setProperty('--rk-y', ((cr.bottom - mr.top) / k + 6).toFixed(1) + 'px');
+    r.style.setProperty('--rk-x', ((rtl ? mr.right - cr.right : cr.left - mr.left) / k).toFixed(1) + 'px');
+  });
+  window.addEventListener('resize', () => { clearTimeout(pkReactPin.t); pkReactPin.t = setTimeout(pkReactPin, 120); });
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => pkReactPin());
   function renderCmSection() {
     /* (‎window.__pkProf = []‎ في الطرفيّة: تُسجَّل مدّةُ كلّ خطوةٍ من خطوات الرسم — لتتبّع القفزات) */
     const P = window.__pkProf, t = (k, f) => { if (!P) return f(); const a = performance.now(); try { return f(); } finally { P.push([k, Math.round(performance.now() - a)]); } };
@@ -7568,6 +7579,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     let rowSl = null; try { rowSl = pkRowScrollKeep(); pkRowSlLast = rowSl; setTimeout(() => { if (pkRowSlLast === rowSl) pkRowSlLast = null; }, 0); } catch (e) {}   /* (الكبسولاتُ المفتوحةُ تبقى مفتوحةً بعد أيّ رسم — طلبُ صاحب الموقع) */
     try { return t('render0', renderCmSection0); } finally {
       try { pkRowScrollPut(rowSl); } catch (e) {}
+      try { t('reactPin', pkReactPin); } catch (e) {}
       [['far', cmFarWatch], ['splFit', pkSplFitAll], ['srcH', pkSrcHFit], ['hlAfter', hlAfterRender], ['prefetch', bk2Prefetch], ['lightNew', pkLightNew],
         ['stripAnim', () => pkStripAnim(stPre)], ['capPost', () => pkCapPost(capPre)], ['capKeep', pkCapKeepNow], ['rimAll', () => pkRimAll(rimPre)], ['esWatch', pkEsWatch]]
         .forEach(([k, f]) => { try { t(k, f); } catch (e) {} });
