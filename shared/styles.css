@@ -20915,3 +20915,10 @@ html[data-theme="dark"] .x3-rimw:has(> .x3-tgb:is(:hover, :focus-visible)) > .pg
 /* (طلبُ صاحب الموقع: «زيد المسافة شوي بين اسطر مجلدات البنك») — دائرةُ مجلد البنك صار لها هلالٌ تحتها وقوسٌ فوقها (‎~6px‎ كلٌّ منهما)، فالفُرجةُ ‎12 → 20‎ */
 #cm-body .pk-bank .x3-st { margin-bottom: 20px; }
 #cm-body .pk-bank .x3-st:last-child { margin-bottom: 0; }
+/* ===== (طلبُ صاحب الموقع: «الكبسولات ابيها تكون جنب المكان حق مجلدها وبس ما يحتاج يطلع خط تفرعي لها») البنكُ المنشور =====
+   لا قضيبَ رحلةٍ يصل الدوائر (‎.x3::before‎) ولا خطَّ فرعٍ من الدائرة إلى صفّها (‎.x3-hd::before/::after‎): كلُّ دائرةٍ جنب مجلدها وحدَها.
+   والحاشيةُ (‎53‎ — 1773/1775) كانت تُغلب بقاعدةٍ أعلى خصوصيّةً (‎:is(.x3, #cm-cards)‎ بمعرّف) فتبقى ‎34‎ — فتُكتب هنا بخصوصيّتها */
+#cm-body .post-ytmain > .pk-split > .pk-bank.is-ro > :is(.x3, #cm-cards).cx-ro:not(.cx-nodot):not(.cx-nojr) { padding-inline-start: 53px; }
+#cm-body .pk-bank.is-ro > .x3.cx-ro::before,
+#cm-body .pk-bank.is-ro .x3.cx-ro .x3-st > .x3-hd::before,
+#cm-body .pk-bank.is-ro .x3.cx-ro .x3-st > .x3-hd::after { content: none; }
