@@ -164,6 +164,12 @@ const TOOLS = [
         required: ['op'] } } },
       required: ['code', 'area', 'ops'] },
     annotations: { readOnlyHint: false, destructiveHint: true } },
+  { name: 'summary_cards', title: 'Write the cards of a summary folder',
+    description: "Write the concept cards of a summary folder (front, back, minutes) — the same cards a user adds. For a folder that shows a space page, give each card the same key as the page part it stands for (data-ac-item=\"key\"): then the folder's count, completion ring and time come from these cards, the reader's tick in the page is Academia's own completion, and the Cards and Table views of that folder show them (the Canvas view shows your page). Same key updates the card.",
+    inputSchema: { type: 'object', properties: { code: { type: 'string' }, folder: { type: 'string', description: 'Folder id or key' },
+      cards: { type: 'array', maxItems: 300, items: { type: 'object', properties: { key: { type: 'string' }, front: { type: 'string' }, back: { type: 'string' }, minutes: { type: 'number', minimum: 0, maximum: 99 } }, required: ['key', 'front'] } },
+      delete_keys: { type: 'array', items: { type: 'string' } } }, required: ['code', 'folder'] },
+    annotations: { readOnlyHint: false, destructiveHint: true } },
   { name: 'folder_icons', title: 'Find folder icons',
     description: 'Search the icon set Academia offers for folders (the same picker users have). Returns slugs to pass as icon in folders.',
     inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'English words, e.g. "money", "book", "chart"' } }, required: ['query'] },
@@ -400,6 +406,15 @@ async function callTool(name, a, who) {
     await db.prepare('INSERT INTO mcp_inbox (id, uid, code, kind, payload, ts, done) VALUES (?,?,?,?,?,?,0)')
       .bind('mi' + rand(9), uid, c.code, 'fold2', JSON.stringify({ area, ops, by: await clientName(who.cid) }), now()).run();
     return { ok: true, area, ops: ops.length, problems: bad, note: 'Applied in seconds if Academia is open (otherwise next time). Read my_contribution afterwards to see ids.' };
+  }
+  if (name === 'summary_cards') {
+    const folder = clip(a.folder, 160).trim(); if (!folder) return { error: 'folder is required (id or key)' };
+    const cards = (Array.isArray(a.cards) ? a.cards : []).slice(0, 300).map(x => ({ key: clip(x && x.key, 120).trim(), front: clip(x && x.front, 2000), back: clip(x && x.back, 6000), minutes: x && x.minutes != null ? Math.max(0, Math.min(99, +x.minutes || 0)) : undefined })).filter(x => x.key);
+    const del = (Array.isArray(a.delete_keys) ? a.delete_keys : []).slice(0, 300).map(v => clip(v, 120)).filter(Boolean);
+    if (!cards.length && !del.length) return { error: 'nothing to write' };
+    await db.prepare('INSERT INTO mcp_inbox (id, uid, code, kind, payload, ts, done) VALUES (?,?,?,?,?,?,0)')
+      .bind('mi' + rand(9), uid, c.code, 'cards2', JSON.stringify({ folder, cards, del, by: await clientName(who.cid) }), now()).run();
+    return { ok: true, folder, written: cards.length, deleted: del.length, note: 'Applied in seconds if Academia is open.' };
   }
   /* ===== البنك بالأنواع الأربعة — يدخل الواردَ والموقعُ يدمجه بالمفاتيح ===== */
   if (name === 'bank_write') {

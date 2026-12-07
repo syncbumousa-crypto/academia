@@ -21,6 +21,10 @@ The summary area of a contribution can be a **programmed space**: a small websit
 - A summary folder with page set shows that space page (index.html, ch2.html…) when selected; the strip, completion ring, count and time stay Academia's.
 - Never draw folder tabs, chapter pickers or any Academia-like UI inside your page.
 
+## Cards, count, completion and views
+- For a folder that shows a page, write its concept cards with summary_cards (one per page part; key = the part's data-ac-item). Academia counts them, shows the completion ring and time on the folder, and the reader's ✓ in your page (data-ac-done) is Academia's own completion.
+- The view switcher (Canvas · Cards · Table) stays Academia's: Canvas shows your page; Cards and Table show those cards. academia.view() / onView tell you the view; academia.onZoom(z) lets you handle the footer zoom buttons (otherwise the page body is zoomed).
+
 ## How it is shown
 - The page fills the summary area (width changes when the user opens/closes the sources and bank areas — make it responsive). It scrolls inside itself.
 - The reader sees everything at a glance. Do not hide content behind "click to start" buttons.

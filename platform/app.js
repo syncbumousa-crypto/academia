@@ -11196,7 +11196,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   document.addEventListener('click', e => {
     const z = e.target.closest && e.target.closest('#cm-body [data-kcvf]'); if (!z) return;
     e.preventDefault(); e.stopPropagation();
-    const po = z.closest('.post'), cv = po && po.querySelector('.kt-view--tree .kcv'), V = cv && kcvView(cv); if (!V) return;
+    const po = z.closest('.post'), cv = po && po.querySelector('.kt-view--tree .kcv'), V = cv && kcvView(cv);
+    if (!V) { const fr = po && po.querySelector('.pk-space iframe.pk-sp__frame'); if (fr) spZoomCmd(fr, z.dataset.kcvf, z); return; }   /* (ROADMAP-MCP2) المجلدُ المبرمَج: أدواتُ التكبير تخاطب صفحته */
     const k = z.dataset.kcvf, menu = z.closest('.pk-kczoom') && z.closest('.pk-kczoom').querySelector('.pk-kcmenu');
     if (k === 'menu') { pkKcMenu(z.closest('.pk-kczoom'), menu.hidden); return; }
     pkKcMenu(z.closest('.pk-kczoom'), false);
@@ -15780,7 +15781,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (lab && (cxMax || cxMaxPub) && chPdfMeta(cmCode, cmTabSel) && bk2Ok()) (window.requestIdleCallback || setTimeout)(() => { bk2Lib().catch(() => {}); });
     /* وقوسُ طرق العرض لا يظهر والملخّصُ بلا مفهوم — حتى تُضغط «إضافة مفهوم» (طلبُ صاحب الموقع) */
     const nCards = flatCards(deck).length;
-    const midH = wrap && !pkMidOff[id] ? pkBlkH('mid', id, nCards).replace('</span>', '</span>' + (nCards || pkVaArm[id] ? pkVDots(id) : '')).replace(/<\/div>$/, (nCards ? pkQtArc(id, 'mid') : '') + '</div>') : '';   /* وقوسُ الكمية والزمن يسارًا */
+    const midH = wrap && !pkMidOff[id] ? pkBlkH('mid', id, nCards).replace('</span>', '</span>' + (nCards || pkVaArm[id] || spAnyPage(deck) ? pkVDots(id) : '')).replace(/<\/div>$/, (nCards ? pkQtArc(id, 'mid') : '') + '</div>') : '';   /* وقوسُ الكمية والزمن يسارًا */
     /* ومنطقةُ المجلدات وهي فارغة: مكانٌ مرقّطٌ يقول إنّها لمجلدات الملخّص (طلبُ صاحب الموقع) — وفي التحرير ينقر فيضيف أوّلَ فصل */
     const fph = midH ? `<div class="pk-fstrip-ph">`
       + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${PK_VIEWS[0][1]}</svg>`
@@ -15821,9 +15822,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       + ((viewH => wrap ? pkSplitWrap(id, v, ed, viewH, pack) : viewH)(
         /* والرسمةُ («انقر هنا لتلخّص المادة») باقيةٌ ما لم يُكتب صفٌّ واحد ولو أُضيفت مجلدات (طلبُ صاحب الموقع).
            وهي ‎kt-view‎ بمجلدها المختار: فـ«+ صفّ» من التذييل يضيف إليه، ثمّ يُرسم العرضُ مكانها */
-        lab && v !== 'folder' && ed && wrap && !flatCards(deck).length && !spPageOf(deck, sel) ? `<div class="kt-view pk-split__ph pk-split__esr" data-ktf="${esc(sel)}">${pkEs('mid')}</div>`
+        lab && v !== 'folder' && ed && wrap && !flatCards(deck).length && !(v === 'tree' && spPageOf(deck, sel)) ? `<div class="kt-view pk-split__ph pk-split__esr" data-ktf="${esc(sel)}">${pkEs('mid')}</div>`
         : wait && v !== 'folder' ? `<div class="kt-view pk-split__ph pk-await pk-split__esr">${pkEsAwait(id)}</div>`
-        : lab && spPageOf(deck, sel) ? spFolderHTML(id, spPageOf(deck, sel))   /* (ROADMAP-MCP2) مجلدٌ صفحتُه مبرمَجة */
+        : lab && v === 'tree' && spPageOf(deck, sel) ? spFolderHTML(id, spPageOf(deck, sel))   /* (ROADMAP-MCP2) مجلدٌ صفحتُه مبرمَجة: في عرض اللوح صفحتُه، وفي البطائق والجدول بطائقُه */
         : lab && v !== 'folder' ? ktViewHTML(id, sel, v, folds, ed ? null : (pack && pack.deck === deck ? pack : { deck }), !ed)
         /* مكانُ العرض بلا كلام (طلبُ صاحب الموقع) — كان: اسمُ العرض واسمُ المجلد و«قريبًا» */
         : `<div class="pk-vwph" aria-hidden="true"></div>`));
@@ -49118,6 +49119,23 @@ void main() {
     let hit = null; const w = a => (a || []).some(n => n.t === 'f' && (n.id === fid ? (hit = n, true) : w(n.ch)));
     w(deck); return hit && hit.sp ? String(hit.sp) : null;
   }
+  const spAnyPage = deck => (function w(a) { return (a || []).some(n => n.t === 'f' && (n.sp || w(n.ch))); })(deck);
+  /* بطائقُ الصفحة الحقيقيّة: مفاهيمُ في المجلد مفتاحُها ‎ak‎ = ‎data-ac-item‎ في الصفحة — فالعددُ والإكمالُ والعروضُ الأخرى أصليّة */
+  const spDeckOf = id => { try { return (pkPostUid[id] || actingAs()) === actingAs() ? ((cardDataRaw(cmCode) || {}).deck || []) : ((spPub[id] || {}).deck || []); } catch (e) { return []; } };
+  const spNodeByKey = (id, k) => { let hit = null; const w = a => (a || []).some(n => n.t === 'f' ? w(n.ch) : (n.ak === k ? (hit = n, true) : false)); w(spDeckOf(id)); return hit; };
+  /* التكبيرُ من شريط المساحة يصل الصفحة: ‎academia.onZoom‎، وإلّا يُكبَّر جسمُها */
+  function spZoomCmd(fr, k, z) {
+    const r = SP_FR.get(fr); if (!r) return;
+    const STEPS = [.5, .67, .75, .9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+    const cur = r.zoom || 1;
+    if (k === 'menu') { const bar = z.closest('.pk-kczoom'), m = bar && bar.querySelector('.pk-kcmenu'); if (m) pkKcMenu(bar, m.hidden); return; }
+    pkKcMenu(z.closest('.pk-kczoom'), false);
+    let nz = cur;
+    if (k === 'in') nz = STEPS.find(x => x > cur + .001) || 2; else if (k === 'out') nz = [...STEPS].reverse().find(x => x < cur - .001) || .5;
+    else if (k === 'one' || k === 'fit') nz = 1; else if (k === 'z') nz = Math.max(.5, Math.min(2, +z.dataset.z || 1)); else if (k === 'map') return;
+    r.zoom = nz; spSend(fr, { t: 'ac:ev', n: 'zoom', d: nz });
+    const v = fr.closest('.post') && fr.closest('.post').querySelector('.pk-kczoom .pk-bkzoom__v'); if (v) v.textContent = Math.round(nz * 100) + '%';
+  }
   function spFolderHTML(id, page) {
     const key = spKey(id), s = key && SP.get(key);
     if (!key || isGuest() || !SRV_ON()) return `<div class="kt-view pk-space" data-pkid="${esc(id)}"></div>`;
@@ -49167,7 +49185,7 @@ void main() {
     const files = await spBundle(r.key, s); if (!files || !f.isConnected) return;
     r.ver = s.ver;
     spSend(f, { t: 'ac:load', entry: r.page && files[r.page] != null ? r.page : 'index.html', files,
-      ctx: { theme: pkDark() ? 'dark' : 'light', lang: state.lang || 'ar', title: state.lang === 'en' ? 'Summary space' : 'مساحة الملخّص' } });
+      ctx: { theme: pkDark() ? 'dark' : 'light', lang: state.lang || 'ar', title: state.lang === 'en' ? 'Summary space' : 'مساحة الملخّص', view: pkVwOf(r.id), zoom: r.zoom || 1, scroll: ((s.scroll || {})[r.page || 'index.html']) || 0 } });
   }
   /* ===== الحارس: نبضُ المشغّل كلَّ ثانيتين؛ انقطاعُه ⇐ الإطارُ يُزال ولافتةٌ مكانه ===== */
   var spWatchT = 0;
@@ -49193,6 +49211,9 @@ void main() {
   var spPub = {};   /* رقمُ المساهمة المنشورة ⇐ بياناتُها (للبنك عند القارئ) */
   var spQbFlat = id => { const out = []; const w = a => (a || []).forEach(n => { if (n.t === 'f') w(n.ch); else out.push(n); }); w(spQb(id)); return out; };
   var SPK = s => String(s == null ? '' : s).slice(0, 120);
+  let spRenderT = 0;
+  const spDone = (id, key) => { const out = new Set(spProg(key).done), ok = state.ktok || {};
+    (function w(a) { (a || []).forEach(n => { if (n.t === 'f') w(n.ch); else if (n.ak && ok[recId(n)]) out.add(n.ak); }); })(spDeckOf(id)); return [...out]; };
   async function spCall(f, r, d) {
     const s = SP.get(r.key) || {}, id = r.id, a = d.a;
     const res = (ok, data, err) => spSend(f, { t: 'ac:res', id: d.id, ok, data, err });
@@ -49210,10 +49231,14 @@ void main() {
       }
       case 'progress.done': {
         const k = SPK(a && a.key); if (!k) return res(false, null, 'key');
-        const P = spProg(r.key), set = new Set(P.done); a.v ? set.add(k) : set.delete(k); P.done = [...set].slice(0, 2000); save();
-        spPaintStrip(r.key); spEv(r.key, 'progress', { done: P.done }); return res(true, true);
+        const node = spNodeByKey(id, k);
+        if (node) { const m = state.ktok || (state.ktok = {}), rid = recId(node); if (a.v) m[rid] = 1; else delete m[rid]; }   /* بطاقةٌ حقيقيّة: إكمالُ الموقع نفسُه */
+        else { const P = spProg(r.key), set = new Set(P.done); a.v ? set.add(k) : set.delete(k); P.done = [...set].slice(0, 2000); }
+        save(); spEv(r.key, 'progress', { done: spDone(id, r.key) });
+        clearTimeout(spRenderT); spRenderT = setTimeout(() => renderCmSection(), 700);   /* دائرةُ المجلد تُعاد (والصفحةُ تعود لموضعها) */
+        return res(true, true);
       }
-      case 'progress.get': return res(true, { done: spProg(r.key).done });
+      case 'progress.get': return res(true, { done: spDone(id, r.key) });
       case 'store.get': { const S = (state.spStore || {})[r.key] || {}; return res(true, S[SPK(a)] === undefined ? null : S[SPK(a)]); }
       case 'store.set': {
         const St = state.spStore || (state.spStore = {}), S = St[r.key] || (St[r.key] = {});
@@ -49270,6 +49295,7 @@ void main() {
     if (d.t === 'ac:hb') { r.hb = now; return; }
     if (d.t === 'ac:runner') { r.hb = now; spLoad(f, r); return; }
     if (d.t === 'ac:page') { r.page = String(d.page || '').slice(0, 200); return; }
+    if (d.t === 'ac:scroll') { const s = SP.get(r.key); if (s) (s.scroll || (s.scroll = {}))[r.page || 'index.html'] = Math.max(0, +d.y || 0); return; }
     if (d.t === 'ac:call' && typeof d.m === 'string' && typeof d.id === 'string') { spCall(f, r, d).catch(() => {}); return; }
   });
   /* الوضعُ الداكن يتبع الموقع */
@@ -49343,6 +49369,24 @@ void main() {
       } catch (e) {}
     });
   }
+  /* بطائقُ المفاهيم التي تقابل أجزاءَ الصفحة (‎summary_cards‎): في مجلدها، بمفاتيحها — العددُ والإكمالُ والبطائقيُّ والجدولُ أصليّة */
+  function spCardsMerge(d, it) {
+    const deck = d.deck || (d.deck = []); let fold = null;
+    (function w(a) { return a.some(n => n.t === 'f' && ((n.id === it.folder || n.ak === it.folder) ? (fold = n, true) : w(n.ch || []))); })(deck);
+    if (!fold) return;
+    const ch = fold.ch || (fold.ch = []), all = [];
+    (function w(a) { a.forEach(n => { if (n.t === 'f') w(n.ch || []); else all.push({ n, a }); }); })(ch);
+    (it.del || []).forEach(k => all.filter(e => e.n.ak === k).forEach(e => { const i = e.a.indexOf(e.n); if (i >= 0) e.a.splice(i, 1); }));
+    (it.cards || []).forEach(x => {
+      if (!x || !x.key) return;
+      const ex = all.find(e => e.n.ak === x.key && e.a.includes(e.n));
+      const f = esc(String(x.front || '')), b = esc(String(x.back || '')).replace(/\n/g, '<br>');
+      if (ex) { ex.n.f = f; ex.n.b = b; if (x.minutes != null) ex.n.tm = Math.max(0, Math.min(99, +x.minutes || 0)) * 60; return; }
+      const n = { id: newId(), t: 'c', ctype: 'basic', f, b, ak: x.key, ai: it.by || 'AI' };
+      if (x.minutes != null) n.tm = Math.max(0, Math.min(99, +x.minutes || 0)) * 60;
+      ch.push(n);
+    });
+  }
   function spBankMerge(d, it) {
     const qb = d.qb || (d.qb = []), all = [];
     const walk = (a, par) => a.forEach((n, i) => { if (n.t === 'f') walk(n.ch || (n.ch = []), n); else all.push({ n, a, par }); });
@@ -49386,6 +49430,7 @@ void main() {
         const d = cardDataRaw(it.code);
         if (it.kind === 'qb2') { spBankMerge(d, it); done.push(it.id); continue; }
         if (it.kind === 'fold2') { spFoldOps(d, it); done.push(it.id); continue; }
+        if (it.kind === 'cards2') { spCardsMerge(d, it); done.push(it.id); continue; }
         const ch = it.kind === 'qb'
           ? it.items.map(x => Object.assign({ id: newId(), t: 'q', ctype: 'basic', f: String(x.q || ''), ok: x.ok | 0, b: li(x.o || []) }, x.ex ? { ex: String(x.ex) } : {}))
           : it.items.map(x => ({ id: newId(), t: 'c', ctype: 'basic', f: String(x.f || ''), b: String(x.b || '') }));   /* (نصٌّ كبطائق البذرة: يُهرَّب عند العرض) */
