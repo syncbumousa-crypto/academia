@@ -27775,7 +27775,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         const ic = el.parentElement.querySelector(':scope > .pk-blkh .pk-blkh__ic');
         const ir = ic && ic.getBoundingClientRect(), er = el.getBoundingClientRect();
         if (ir && ir.width && ir.bottom > er.top) {
-          const right = ir.left + ir.width / 2 > er.left + er.width / 2, G = 9;
+          const right = ir.left + ir.width / 2 > er.left + er.width / 2, G = k === 'bank' ? 4 : 9;   /* (البنكُ: فُسحةٌ أصغر فتصعد دوائرُه تحت الأيقونة — طلبُ صاحب الموقع: «نودي العناصر يمين وفوق اكثر») */
           T = { right, tw: right ? er.right - ir.left + G : ir.right - er.left + G, th: ir.bottom - er.top + G };
         }
       }
