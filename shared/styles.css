@@ -20969,3 +20969,11 @@ html[data-theme="dark"] #cm-body .pk-bank.is-ro .x3.cx-ro .x3-sub.has-rail::befo
   background: var(--u-surf, #fff); box-shadow: 0 6px 16px -10px rgba(20, 35, 63, .35); display: inline-flex; align-items: center;
   font: 700 12px/1 'IBM Plex Sans Arabic', sans-serif; color: var(--c-ink-soft); white-space: nowrap; }
 html[data-theme="dark"] #cm-body .cx-ftsel .cx-selbar__none { border-color: rgba(255, 255, 255, .14); background: linear-gradient(rgba(255, 255, 255, .1), rgba(255, 255, 255, .05)); color: var(--u-tx, #e9eef0); }
+/* (طلبُ صاحب الموقع: «مساحة الملخص، زر اخفاء الكل … ثيمه مثل ثيم ازرار مساحة المصادر ومساحة البنك») كبسولةٌ كأدوات التذييل: حدٌّ واحد،
+   استدارةٌ تامّة، ظلٌّ خفيف، قامة ‎34px‎ وخطُّها ووزنُها */
+#cm-body .pk-hideall { height: 34px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--u-line); border-radius: 999px;
+  background: var(--u-surf, #fff); box-shadow: 0 6px 16px -10px rgba(20, 35, 63, .35); display: inline-flex; align-items: center; gap: 6px;
+  font: 700 12px/1 'IBM Plex Sans Arabic', sans-serif; color: var(--c-ink-soft); cursor: pointer; transition: background .15s, box-shadow .15s; }
+html[data-theme="dark"] #cm-body .pk-hideall { border-color: rgba(255, 255, 255, .14); background: linear-gradient(rgba(255, 255, 255, .1), rgba(255, 255, 255, .05)); color: var(--u-tx, #e9eef0); }
+#cm-body .pk-hideall:hover { background: rgba(225, 193, 114, .16); border-color: var(--u-line); }
+html[data-theme="dark"] #cm-body .pk-hideall:hover { background: linear-gradient(rgba(255, 255, 255, .15), rgba(255, 255, 255, .08)); border-color: rgba(255, 255, 255, .14); }
