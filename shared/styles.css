@@ -20994,7 +20994,10 @@ html[data-theme="dark"] #cm-body .pk-hideall:hover { background: linear-gradient
 #cm-body .pk--edit .pk-fstrip .pg-face > .pg-cnt,
 #cm-body .pk--edit .pk-fstrip .pg-box > .pg-tgb { display: none !important; }
 /* لوحُ الملخّص بلا خريطةٍ مصغّرة ولا أزرار تكبيرٍ عليه (طلبُ صاحب الموقع) — التكبيرُ في كبسولة التذييل (‎.pk-kczoom‎) */
-#cm-body .pk-split .kt-view--tree .kcv > :is(.kcv-ui, .kcv-map) { display: none !important; }
+#cm-body .pk-split .kt-view--tree .kcv > .kcv-ui { display: none !important; }
+#cm-body .pk-split .kt-view--tree .kcv:not(.show-map) > .kcv-map { display: none !important; }
+/* (ROADMAP-CANVAS2 ١) الخريطةُ المصغّرة عند طلبها (‎M‎) — في الزاوية السفلى فوق شريط التذييل */
+#cm-body .pk-split .kt-view--tree .kcv.show-map > .kcv-map.on { display: block; z-index: 6; inset-inline-end: 12px; bottom: 12px; animation: pkKcIn .18s ease-out both; }
 #cm-body .pk-kczoom { display: none; }
 #cm-body .post:has(.pk-split .kt-view--tree .kcv) .pk-kczoom { display: inline-flex; margin-inline-start: 8px; }
 /* شبكةُ اللوح كـMiro (‎kcvApply‎ يكتب ‎--g1 · --g2 · --ga · --gr‎): المستوى الظاهرُ كاملًا، ونصفُه يذوب — نقاطٌ خافتة */
@@ -21003,3 +21006,31 @@ html[data-theme="dark"] #cm-body .pk-hideall:hover { background: linear-gradient
     radial-gradient(circle, color-mix(in srgb, var(--kcv-dot) calc(var(--ga, 0) * 100%), transparent) calc(var(--gr, 1px) - .2px), transparent var(--gr, 1px));
   background-size: var(--g2, 20px) var(--g2, 20px), var(--g1, 10px) var(--g1, 10px);
 }
+
+/* ═══ (ROADMAP-CANVAS2 ١) شريطُ لوح الملخّص في التذييل كـMiro: ملاءمة · − · النسبة · + · ⌄ ═══ */
+#cm-body .pk-kczoom { position: relative; align-items: center; }
+#cm-body .pk-kczoom > button[data-kcvf="fit"] svg, #cm-body .pk-kczoom > .pk-kczoom__dd svg { width: 15px; height: 15px; }
+#cm-body .pk-kczoom > .pk-kczoom__dd { width: 24px; }
+#cm-body .pk-kczoom > .pk-kczoom__dd[aria-expanded="true"] svg { transform: rotate(180deg); }
+#cm-body .pk-kczoom > .pk-kczoom__dd svg { transition: transform .18s ease; }
+#cm-body .pk-kczoom > .pk-bkzoom__v { min-width: 46px; font-variant-numeric: tabular-nums; }
+#cm-body .pk-kcmenu {
+  position: absolute; bottom: calc(100% + 8px); inset-inline-end: 0; z-index: 40; min-width: 196px; padding: 6px;
+  display: flex; flex-direction: column; gap: 1px; border-radius: 12px;
+  background: var(--u-in-bg, #fff); border: 1px solid var(--u-line, rgba(44, 94, 101, .16));
+  box-shadow: 0 10px 28px -12px rgba(20, 35, 63, .35); animation: pkKcIn .14s ease-out both;
+}
+#cm-body .pk-kcmenu[hidden] { display: none; }
+html[data-theme="dark"] #cm-body .pk-kcmenu { background: #2f3639; border-color: #444c4f; }
+#cm-body .pk-kcmenu > button {
+  all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  height: 32px; padding: 0 10px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--u-ink, #14233f);
+}
+html[data-theme="dark"] #cm-body .pk-kcmenu > button { color: #e7ecee; }
+#cm-body .pk-kcmenu > button:hover, #cm-body .pk-kcmenu > button:focus-visible { background: color-mix(in srgb, var(--u-dash, #2c5e65) 12%, transparent); }
+#cm-body .pk-kcmenu > button[aria-checked="true"] > span::before { content: '✓'; margin-inline-end: 6px; color: var(--u-gold, #c9a25c); }
+#cm-body .pk-kcmenu kbd { font: 11px/1 inherit; font-family: inherit; color: var(--u-lab, #5d6b82); direction: ltr; }
+#cm-body .pk-kcmenu__sep { height: 1px; margin: 4px 6px; background: var(--u-line, rgba(44, 94, 101, .14)); }
+@keyframes pkKcIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+#cm-body .kcv.is-spacepan, #cm-body .kcv.is-spacepan * { cursor: grab !important; }
+#cm-body .kcv.is-panning, #cm-body .kcv.is-panning * { cursor: grabbing !important; }

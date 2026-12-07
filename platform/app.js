@@ -11169,20 +11169,73 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const PK_ZM_IC = (plus) => `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5${plus ? 'M10.5 8v5' : ''}"/></svg>`;
   /* ===== (طلبُ صاحب الموقع: «مساحة الملخص حقت الcanvas … شيل المربع اللي يبين وين مكاني، وشيل مربع + − التكبير، وخلّ تحت ضمن ازرار المساحة
      بالتذييل كبسولة الـ+− حقت التكبير والتصغير») كبسولةُ تكبير لوح الملخّص في التذييل — بثوب كبسولة الكتاب (‎.pk-bkzoom‎)، تُرى ما دام في المساهمة لوح ===== */
-  const pkKcZoomHTML = () => `<span class="pk-bkzoom pk-kczoom" role="group" aria-label="${esc(T().bkZoom || 'التكبير')}">`
+  const PK_KC_FIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg>';
+  const PK_KC_DD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  /* (ROADMAP-CANVAS2 ١ — شريطُ Miro في التذييل) ملاءمة · − · النسبة · + · ⌄ — والقائمة: الخريطةُ المصغّرة (‎M‎) · ‎50/100/200%‎ · ملاءمةُ الكلّ */
+  const pkKcZoomHTML = () => { const en = state.lang === 'en';
+    return `<span class="pk-bkzoom pk-kczoom" role="group" aria-label="${esc(T().bkZoom || 'التكبير')}">`
+    + `<button type="button" data-kcvf="fit" title="${en ? 'Fit to screen (Shift+1)' : 'ملاءمة الشاشة (Shift+1)'}" aria-label="${en ? 'Fit to screen' : 'ملاءمة الشاشة'}">${PK_KC_FIT}</button>`
     + `<button type="button" data-kcvf="out" title="${esc(T().bkZoomOut || 'تصغير')}" aria-label="${esc(T().bkZoomOut || 'تصغير')}">${PK_ZM_IC(false)}</button>`
     + `<button type="button" class="pk-bkzoom__v" data-kcvf="one" title="100%">100%</button>`
-    + `<button type="button" data-kcvf="in" title="${esc(T().bkZoomIn || 'تكبير')}" aria-label="${esc(T().bkZoomIn || 'تكبير')}">${PK_ZM_IC(true)}</button></span>`;
+    + `<button type="button" data-kcvf="in" title="${esc(T().bkZoomIn || 'تكبير')}" aria-label="${esc(T().bkZoomIn || 'تكبير')}">${PK_ZM_IC(true)}</button>`
+    + `<button type="button" class="pk-kczoom__dd" data-kcvf="menu" aria-haspopup="menu" aria-expanded="false" title="${en ? 'More' : 'المزيد'}">${PK_KC_DD}</button>`
+    + `<span class="pk-kcmenu" role="menu" hidden>`
+    + `<button type="button" role="menuitemcheckbox" data-kcvf="map" aria-checked="false"><span>${en ? 'Show minimap' : 'الخريطة المصغّرة'}</span><kbd>M</kbd></button>`
+    + `<i class="pk-kcmenu__sep" aria-hidden="true"></i>`
+    + `<button type="button" role="menuitem" data-kcvf="fit"><span>${en ? 'Fit to screen' : 'ملاءمة الشاشة'}</span><kbd>Shift 1</kbd></button>`
+    + [.5, 1, 2].map(z => `<button type="button" role="menuitem" data-kcvf="z" data-z="${z}"><span>${z * 100}%</span>${z === 1 ? '<kbd>Ctrl 0</kbd>' : ''}</button>`).join('')
+    + `</span></span>`; };
   /* نسبةُ اللوح في كبسولته (من ‎kcvApply‎ بعد كلّ تكبيرٍ أو عجلة) */
   const pkKcZoomSync = cv => { const po = cv.closest('.post'), v = po && po.querySelector('.pk-kczoom .pk-bkzoom__v'), V = kcvView(cv); if (v && V) v.textContent = Math.round(V.z * 100) + '%'; };
   document.addEventListener('click', e => {
     const z = e.target.closest && e.target.closest('#cm-body [data-kcvf]'); if (!z) return;
     e.preventDefault(); e.stopPropagation();
     const po = z.closest('.post'), cv = po && po.querySelector('.kt-view--tree .kcv'), V = cv && kcvView(cv); if (!V) return;
-    const k = z.dataset.kcvf;
-    if (k === 'one') kcvZoom(cv, 1, cv.clientWidth / 2, cv.clientHeight / 2);
-    else kcvZoom(cv, V.z * (k === 'in' ? 1.2 : 1 / 1.2), cv.clientWidth / 2, cv.clientHeight / 2);
+    const k = z.dataset.kcvf, menu = z.closest('.pk-kczoom') && z.closest('.pk-kczoom').querySelector('.pk-kcmenu');
+    if (k === 'menu') { pkKcMenu(z.closest('.pk-kczoom'), menu.hidden); return; }
+    pkKcMenu(z.closest('.pk-kczoom'), false);
+    if (k === 'map') { kcvMapToggle(cv); return; }
+    if (k === 'fit') { kcvFitTo(cv); return; }
+    if (k === 'one') kcvZoomTo(cv, 1);
+    else if (k === 'z') kcvZoomTo(cv, +z.dataset.z);
+    else kcvZoomTo(cv, kcvStep(V.z, k === 'in' ? 1 : -1));
   }, true);
+  /* القائمة: تُفتح فوق الشريط، وتُغلق بنقرٍ خارجها أو ‎Esc‎ */
+  function pkKcMenu(bar, on) {
+    if (!bar) return; const m = bar.querySelector('.pk-kcmenu'), b = bar.querySelector('.pk-kczoom__dd'); if (!m) return;
+    m.hidden = !on; if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (on) { const cv = bar.closest('.post') && bar.closest('.post').querySelector('.kt-view--tree .kcv'), it = m.querySelector('[data-kcvf="map"]');
+      if (it && cv) it.setAttribute('aria-checked', cv.classList.contains('show-map') ? 'true' : 'false'); }
+  }
+  document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.pk-kczoom')) return; document.querySelectorAll('#cm-body .pk-kcmenu:not([hidden])').forEach(m => pkKcMenu(m.closest('.pk-kczoom'), false)); }, true);
+  /* درجاتُ التكبير بالأزرار كـMiro (لا نسبةً ثابتة): تمرّ بالنسب المألوفة */
+  const KCV_STEPS = [.1, .15, .2, .25, .33, .5, .67, .75, 1, 1.25, 1.5, 2, 2.5, 3, 4];
+  const kcvStep = (z, d) => d > 0 ? (KCV_STEPS.find(s => s > z + .001) || KCV.ZMAX) : ([...KCV_STEPS].reverse().find(s => s < z - .001) || KCV.ZMIN);
+  /* التكبيرُ بالأزرار والنسب ينتقل بنعومة (‎200ms‎) حول وسط النظر — والعجلةُ والقرصُ فوريّان نحو المؤشّر كما هما */
+  function kcvZoomTo(cv, nz, mx, my) {
+    const V = kcvView(cv); if (!V) return;
+    nz = Math.max(KCV.ZMIN, Math.min(KCV.ZMAX, nz));
+    if (mx == null) { mx = cv.clientWidth / 2; my = cv.clientHeight / 2; }
+    const z0 = V.z, wx = (mx - V.x) / z0, wy = (my - V.y) / z0;
+    if (bkReduce() || Math.abs(nz - z0) < .001) return kcvZoom(cv, nz, mx, my);
+    cancelAnimationFrame(cv._zr); const t0 = performance.now(), D = 200, e = t => 1 - Math.pow(1 - t, 3);
+    const lz0 = Math.log(z0), lz1 = Math.log(nz);
+    const f = now => { const k = e(Math.min(1, (now - t0) / D)), z = Math.exp(lz0 + (lz1 - lz0) * k);
+      V.z = z; V.x = mx - wx * z; V.y = my - wy * z; kcvApply(cv); if (k < 1) cv._zr = requestAnimationFrame(f); };
+    cv._zr = requestAnimationFrame(f);
+  }
+  /* ملاءمةُ الكلّ بنعومة: تُحسب الغايةُ (‎kcvFit‎) ثمّ يُنتقل إليها */
+  function kcvFitTo(cv) {
+    const V = kcvView(cv); if (!V) return kcvFit(cv);
+    const a = { x: V.x, y: V.y, z: V.z }; kcvFit(cv); const b = Object.assign({}, kcvView(cv));
+    if (bkReduce()) return; PKCV.set(cv.dataset.kcv, Object.assign(kcvView(cv), a)); kcvApply(cv);
+    cancelAnimationFrame(cv._zr); const W = kcvView(cv), t0 = performance.now(), D = 260, e = t => 1 - Math.pow(1 - t, 3);
+    const f = now => { const k = e(Math.min(1, (now - t0) / D)); W.z = Math.exp(Math.log(a.z) + (Math.log(b.z) - Math.log(a.z)) * k);
+      W.x = a.x + (b.x - a.x) * k; W.y = a.y + (b.y - a.y) * k; kcvApply(cv); if (k < 1) cv._zr = requestAnimationFrame(f); };
+    cv._zr = requestAnimationFrame(f);
+  }
+  /* الخريطةُ المصغّرة تُفتح وتُطوى (‎M‎ أو القائمة) — مخفيّةٌ أصلًا */
+  function kcvMapToggle(cv) { cv.classList.toggle('show-map'); kcvMap(cv); }
   function pkBkZoomHTML(id) {
     let z = 1;
     try { const b = Object.values(pkSrcBk).find(b => b && b.scroll && pkSrcBase(hlSidOf(b)) === id); if (b) z = b.scrZ || 1; } catch (e) {}
@@ -16595,7 +16648,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
      وأصلُها على يمين النظر: البطائقُ التي لا موضعَ لها تُرتَّب أعمدةً تمتدّ يسارًا منه (الموقعُ من اليمين)،
      ولا يُكتب موضعُها حتى يحرّكها صاحبُها. وحالُ النظر لكلّ مجلدٍ في الذاكرة (‎PKCV‎) — لا في الرزمة */
   const PKCV = new Map();
-  const KCV = { W: 240, GX: 50, GY: 28, PAD: 24, ZMIN: .25, ZMAX: 2 };
+  const KCV = { W: 240, GX: 50, GY: 28, PAD: 24, ZMIN: .1, ZMAX: 4 };   /* (ROADMAP-CANVAS2 ١: ‎10% – 400%‎ كـMiro — كان ‎25 – 200‎) */
   const kcvKey = (id, sel) => id + '|' + sel;
   /* ===== مناطقُ المجلدات (طلبُ صاحب الموقع): اللوحُ واحد، ولكلّ مجلدٍ داخليٍّ منطقتُه فيه =====
      موضعُ البطاقة (‎n.pos‎) نسبةً إلى أصل مجلدها كما كان — فالقديمُ يبقى كما هو. والمجلدُ الداخليُّ إطارٌ باسمه ولونه
@@ -16787,6 +16840,27 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
     KCVP.pinch = { cv, d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: V.z, wx: (mx - V.x) / V.z, wy: (my - V.y) / V.z };
   }
+  /* (ROADMAP-CANVAS2 ١) إزاحةُ اللوح كـMiro من أيّ مكانٍ فيه — حتى فوق الكروت: بالزرّ الأوسط، أو بسحبٍ مع إمساك المسافة */
+  const KCVSP = { on: false, cv: null };
+  document.addEventListener('pointerover', e => { KCVSP.cv = e.target.closest && e.target.closest('#cm-body .kcv'); }, true);
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || !KCVSP.cv || !KCVSP.cv.isConnected) return;
+    const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    e.preventDefault(); if (!KCVSP.on) { KCVSP.on = true; KCVSP.cv.classList.add('is-spacepan'); }
+  }, true);
+  const kcvSpOff = () => { if (!KCVSP.on) return; KCVSP.on = false; document.querySelectorAll('#cm-body .kcv.is-spacepan').forEach(c => c.classList.remove('is-spacepan')); };
+  document.addEventListener('keyup', e => { if (e.code === 'Space') kcvSpOff(); }, true);
+  window.addEventListener('blur', kcvSpOff);
+  document.addEventListener('pointerdown', e => {
+    if (!(e.button === 1 || (e.button === 0 && KCVSP.on))) return;
+    const cv = e.target.closest && e.target.closest('#cm-body .kcv'); if (!cv) return;
+    const V = kcvView(cv); if (!V) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    KCVP.s = { cv, sx: e.clientX, sy: e.clientY, vx: V.x, vy: V.y, pid: e.pointerId };
+    cv.classList.add('is-panning');
+  }, true);
+  document.addEventListener('auxclick', e => { if (e.button === 1 && e.target.closest && e.target.closest('#cm-body .kcv')) e.preventDefault(); }, true);
+  document.addEventListener('mousedown', e => { if (e.button === 1 && e.target.closest && e.target.closest('#cm-body .kcv')) e.preventDefault(); }, true);
   document.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     const cv = e.target.closest && e.target.closest('#cm-body .kcv');
@@ -16868,11 +16942,16 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   document.addEventListener('keydown', e => {
     const cv = e.target.closest && e.target.closest('#cm-body .kcv');
     if (!cv || e.target !== cv || e.altKey) return;
-    if (cv.classList.contains('is-ro') && !/^(\+|=|-|_|0|Arrow.*)$/.test(e.key)) return;
+    if (cv.classList.contains('is-ro') && !/^(\+|=|-|_|0|!|m|M|Arrow.*)$/.test(e.key)) return;
     if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z' || e.key === 'y' || e.key === 'Y')) {
       e.preventDefault(); kcvUndo(cv, e.key === 'y' || e.key === 'Y' || e.shiftKey); return;
     }
+    /* (ROADMAP-CANVAS2 ١) اختصاراتُ Miro: ‎Ctrl/⌘ 0‎ ‎100%‎ · ‎Ctrl/⌘ ±‎ تكبيرٌ وتصغير · ‎Shift 1‎ ملاءمة · ‎M‎ الخريطة */
+    if ((e.ctrlKey || e.metaKey) && /^(0|\+|=|-|_)$/.test(e.key)) { e.preventDefault(); const V0 = kcvView(cv); if (!V0) return;
+      kcvZoomTo(cv, e.key === '0' ? 1 : kcvStep(V0.z, e.key === '-' || e.key === '_' ? -1 : 1)); return; }
     if (e.ctrlKey || e.metaKey) return;
+    if (e.shiftKey && (e.code === 'Digit1' || e.key === '!')) { e.preventDefault(); kcvFitTo(cv); return; }
+    if ((e.key === 'm' || e.key === 'M' || e.code === 'KeyM') && !e.shiftKey) { e.preventDefault(); kcvMapToggle(cv); return; }
     const V = kcvView(cv); if (!V) return;
     const cx = cv.clientWidth / 2, cy = cv.clientHeight / 2, st = e.shiftKey ? 160 : 48;
     if ((e.key === 'Delete' || e.key === 'Backspace') && KCVL.sel && KCVL.sel.cv === cv) { e.preventDefault(); kcvUndoPush(cv); kcvLinkDel(cv, KCVL.sel.id); return; }
@@ -16883,9 +16962,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       if (d) { e.preventDefault(); const k = KCV.SNAP * (e.shiftKey ? 5 : 1); kcvUndoPush(cv, 'nudge'); kcvMoveBy(cv, sel, d[0] * k, d[1] * k); return; }
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); kcvSelect(cv, new Set()); return; }
     }
-    if (e.key === '+' || e.key === '=') kcvZoom(cv, V.z * 1.2, cx, cy);
-    else if (e.key === '-' || e.key === '_') kcvZoom(cv, V.z / 1.2, cx, cy);
-    else if (e.key === '0') kcvFit(cv);
+    if (e.key === '+' || e.key === '=') kcvZoomTo(cv, kcvStep(V.z, 1), cx, cy);
+    else if (e.key === '-' || e.key === '_') kcvZoomTo(cv, kcvStep(V.z, -1), cx, cy);
+    else if (e.key === '0') kcvFitTo(cv);
     else if (e.key === 'ArrowLeft') { V.x += st; kcvApply(cv); }
     else if (e.key === 'ArrowRight') { V.x -= st; kcvApply(cv); }
     else if (e.key === 'ArrowUp') { V.y += st; kcvApply(cv); }
@@ -17274,7 +17353,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     if (!m || !V) return;
     const cw = cv.clientWidth, ch = cv.clientHeight;
     const vx0 = -V.x / V.z, vy0 = -V.y / V.z, vw = cw / V.z, vh = ch / V.z;
-    const all = !b || (b.x >= vx0 && b.y >= vy0 && b.x + b.w <= vx0 + vw && b.y + b.h <= vy0 + vh);
+    const all = !b || (!cv.classList.contains('show-map') && b.x >= vx0 && b.y >= vy0 && b.x + b.w <= vx0 + vw && b.y + b.h <= vy0 + vh);
     m.classList.toggle('on', !all);
     if (all) return;
     const MW = 168, MH = 112, D = Math.min(window.devicePixelRatio || 1, 2);
