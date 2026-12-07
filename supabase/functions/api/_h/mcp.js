@@ -150,14 +150,24 @@ const TOOLS = [
     description: "Get a temporary upload URL (valid 1 hour, many files) to put files into the space byte-for-byte from your code sandbox — e.g. a file the user attached in the chat, or a page you generated. Never retype a large file or base64. In your sandbox run, once per file: curl -sS -X PUT --data-binary @FILE 'URL&path=index.html&message=...' . Each upload becomes a commit on the current head and the response is JSON (commit id, warnings via space_check). If the request cannot reach the host, tell the user to allow the domain shown in 'host' for code execution network access in Claude settings, then retry.",
     inputSchema: { type: 'object', properties: { code: { type: 'string' } }, required: ['code'] },
     annotations: { readOnlyHint: false, destructiveHint: false } },
-  { name: 'space_folders', title: 'Create or update summary folders',
-    description: "Create, rename, reorder or delete REAL folders in the Academia summary area's folder strip (the native folders above the area, with their completion ring). A folder with page set shows that page of the space (e.g. index.html or ch2.html) when selected. Use this for chapters/sections instead of drawing folder tabs inside your page — never imitate Academia's folders in HTML. Applied in seconds if Academia is open, otherwise next time.",
-    inputSchema: { type: 'object', properties: { code: { type: 'string' },
-      folders: { type: 'array', maxItems: 60, items: { type: 'object', properties: { key: { type: 'string', description: 'Stable id; same key updates the folder' },
-        title: { type: 'string' }, page: { type: 'string', description: 'Space page shown in this folder, e.g. "index.html"; empty string = normal (organized) folder' },
-        position: { type: 'integer', minimum: 0 } }, required: ['key'] } },
-      delete_keys: { type: 'array', items: { type: 'string' } } }, required: ['code'] },
+  { name: 'folders', title: 'Manage folders (summary or bank)',
+    description: "Manage the REAL folders of the user's contribution exactly as a user can in Academia — in the summary strip (area: summary) or the question bank (area: bank). Operations: add (title, optional parent folder, position, color 0-7, icon slug, page), rename, icon (emoji icon slug from folder_icons, or null to clear), color (0-7), page (summary only: show this space page, e.g. \"index.html\", when the folder is selected; null = normal folder), move (to parent / position), merge (move everything from 'folders' into 'into', then remove them), delete (folder and its contents). Refer to folders by id (from my_contribution) or by the key you gave when adding. Never draw folders, tabs or Academia-like UI inside a page — use this. Applied within seconds if Academia is open.",
+    inputSchema: { type: 'object', properties: { code: { type: 'string' }, area: { type: 'string', enum: ['summary', 'bank'] },
+      ops: { type: 'array', minItems: 1, maxItems: 100, items: { type: 'object', properties: {
+        op: { type: 'string', enum: ['add', 'rename', 'icon', 'color', 'page', 'move', 'merge', 'delete'] },
+        folder: { type: 'string', description: 'Folder id or key (all ops except add/merge)' },
+        key: { type: 'string', description: 'add: your stable key for the new folder' },
+        title: { type: 'string' }, parent: { type: 'string', description: 'Parent folder id/key; empty = top level' },
+        position: { type: 'integer', minimum: 0 }, color: { type: 'integer', minimum: 0, maximum: 7 },
+        icon: { type: ['string', 'null'] }, page: { type: ['string', 'null'] },
+        folders: { type: 'array', items: { type: 'string' }, description: 'merge: folders to merge' }, into: { type: 'string', description: 'merge: target folder' } },
+        required: ['op'] } } },
+      required: ['code', 'area', 'ops'] },
     annotations: { readOnlyHint: false, destructiveHint: true } },
+  { name: 'folder_icons', title: 'Find folder icons',
+    description: 'Search the icon set Academia offers for folders (the same picker users have). Returns slugs to pass as icon in folders.',
+    inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'English words, e.g. "money", "book", "chart"' } }, required: ['query'] },
+    annotations: { readOnlyHint: true } },
   { name: 'space_log', title: 'Space history',
     description: 'The commits of the summary space, newest first: id, parent, message, author, time, size.',
     inputSchema: { type: 'object', properties: { code: { type: 'string' }, n: { type: 'integer', minimum: 1, maximum: 200 } }, required: ['code'] },
@@ -243,7 +253,7 @@ async function courseOf(code) {
 /* الشجرةُ مختصرةً للمساعد: مجلداتٌ وبطاقاتٌ بلا زخرف */
 function brief(nodes, depth = 0) {
   return (nodes || []).slice(0, 400).map(n => n.t === 'f'
-    ? { folder: T(n.name), items: depth < 4 ? brief(n.ch, depth + 1) : [] }
+    ? Object.assign({ folder: T(n.name), id: n.id }, n.ak ? { key: n.ak } : {}, n.ci != null ? { color: n.ci % 8 } : {}, n.em ? { icon: n.em } : {}, n.sp ? { page: n.sp } : {}, { items: depth < 4 ? brief(n.ch, depth + 1) : [] })
     : n.t === 'q' ? { question: clip(strip(n.f), 400), options: opts(n.b), answer: n.ok }
     : { front: clip(strip(n.f), 400), back: clip(strip(n.b), 600) });
 }
@@ -259,6 +269,12 @@ async function callTool(name, a, who) {
     const rs = await db.prepare('SELECT code, ar, "full" FROM courses WHERE code ILIKE ? OR ar ILIKE ? OR "full" ILIKE ? ORDER BY code LIMIT 15')
       .bind(like, like, like).all();
     return { courses: (rs.results || []).map(r => ({ code: r.code, name: r.ar || r.full || '' })) };
+  }
+  if (name === 'folder_icons') {
+    const q = clip(a.query, 60).toLowerCase().split(/[\s,]+/).filter(Boolean);
+    const all = await emojiSlugs();
+    const hit = all.filter(sl => q.some(w => sl.includes(w))).slice(0, 60);
+    return { icons: hit, note: hit.length ? 'Pass one slug as icon.' : 'No match — try other English words (e.g. book, money, chart, building, lightbulb).' };
   }
   const c = await courseOf(a.code);
   if (!c) return { error: `No course with code "${clip(a.code, 40)}". Use find_course first.` };
@@ -321,16 +337,6 @@ async function callTool(name, a, who) {
       return Object.assign(r, { mode: 'prog', warnings: SP.check(files, await bankKeys(uid, code)), view,
         note: 'Live on Academia in the summary area (draft). The user publishes it with the contribution.' });
     }
-    if (name === 'space_folders') {
-      const items = (Array.isArray(a.folders) ? a.folders : []).slice(0, 60).map(f => ({ key: clip(f && f.key, 120).trim(), title: clip(f && f.title, 160), page: f && f.page != null ? SP.normPath(f.page) : undefined, position: Number.isInteger(f && f.position) ? f.position : undefined })).filter(f => f.key);
-      const del = (Array.isArray(a.delete_keys) ? a.delete_keys : []).slice(0, 60).map(v => clip(v, 120)).filter(Boolean);
-      if (!items.length && !del.length) return { error: 'nothing to do' };
-      const cm = head ? await SP.commitOf(head) : null, missing = items.filter(f => f.page && !(cm && f.page in cm.tree)).map(f => f.page);
-      await db.prepare('INSERT INTO mcp_inbox (id, uid, code, kind, payload, ts, done) VALUES (?,?,?,?,?,?,0)')
-        .bind('mi' + rand(9), uid, code, 'deck2', JSON.stringify({ items, del, by: await clientName(who.cid) }), now()).run();
-      return { ok: true, folders: items.length, deleted: del.length, warnings: missing.map(p => `"${p}" is not a file in the space yet.`),
-        note: 'Folders appear in the summary strip within seconds if Academia is open.' };
-    }
     if (name === 'space_upload_link') {
       const tk = await SP.uploadToken(uid, code, (await clientName(who.cid)) || 'Assistant');
       if (!tk) return { error: 'Uploads are not configured on the server.' };
@@ -370,6 +376,30 @@ async function callTool(name, a, who) {
       const page = a.page && (SP.normPath(a.page) in files) ? SP.normPath(a.page) : 'index.html';
       return { course: code, commit: head, page, files, view, note: 'Preview shown in the chat. Academia features are simulated here.' };
     }
+  }
+  /* ===== المجلداتُ الحقيقيّة — بعمليّات المستخدم نفسِها (إضافة · تسمية · أيقونة · لون · صفحة · نقل · دمج · حذف) ===== */
+  if (name === 'folders') {
+    const area = a.area === 'bank' ? 'bank' : 'summary', OPS = new Set(['add', 'rename', 'icon', 'color', 'page', 'move', 'merge', 'delete']);
+    const ops = [], bad = [];
+    (Array.isArray(a.ops) ? a.ops : []).slice(0, 100).forEach((o, i) => {
+      if (!o || !OPS.has(o.op)) return bad.push(`#${i + 1}: unknown op`);
+      const x = { op: o.op };
+      ['folder', 'key', 'title', 'parent', 'into'].forEach(k => { if (o[k] != null) x[k] = clip(o[k], 160); });
+      if (Number.isInteger(o.position)) x.position = Math.max(0, o.position);
+      if (Number.isInteger(o.color)) x.color = Math.max(0, Math.min(7, o.color));
+      if (o.icon !== undefined) x.icon = o.icon == null ? null : clip(o.icon, 60).replace(/[^a-z0-9-]/gi, '').toLowerCase();
+      if (o.page !== undefined) x.page = o.page == null || o.page === '' ? null : SP.normPath(o.page);
+      if (Array.isArray(o.folders)) x.folders = o.folders.slice(0, 50).map(v => clip(v, 160));
+      if (x.op === 'add' && !x.title) return bad.push(`#${i + 1}: add needs title`);
+      if (x.op !== 'add' && x.op !== 'merge' && !x.folder) return bad.push(`#${i + 1}: ${x.op} needs folder`);
+      if (x.op === 'merge' && (!x.into || !(x.folders || []).length)) return bad.push(`#${i + 1}: merge needs folders and into`);
+      if (x.op === 'page' && area !== 'summary') return bad.push(`#${i + 1}: page is for summary folders`);
+      ops.push(x);
+    });
+    if (!ops.length) return { error: 'nothing to do', problems: bad };
+    await db.prepare('INSERT INTO mcp_inbox (id, uid, code, kind, payload, ts, done) VALUES (?,?,?,?,?,?,0)')
+      .bind('mi' + rand(9), uid, c.code, 'fold2', JSON.stringify({ area, ops, by: await clientName(who.cid) }), now()).run();
+    return { ok: true, area, ops: ops.length, problems: bad, note: 'Applied in seconds if Academia is open (otherwise next time). Read my_contribution afterwards to see ids.' };
   }
   /* ===== البنك بالأنواع الأربعة — يدخل الواردَ والموقعُ يدمجه بالمفاتيح ===== */
   if (name === 'bank_write') {
@@ -413,6 +443,14 @@ async function callTool(name, a, who) {
     return { course: c.code, bank: walk(d.qb) };
   }
   return { error: 'unknown tool' };
+}
+/* أيقوناتُ المجلدات = منتقي الموقع نفسُه (‎platform/emoji.js‎) — تُقرأ مرّةً وتُحفظ */
+let EMO = null;
+async function emojiSlugs() {
+  if (EMO) return EMO;
+  try { const t = await (await fetch('https://acdemia.com/platform/emoji.js')).text(); EMO = [...new Set([...t.matchAll(/["']\d{4}_([a-z0-9-]+)_[0-9a-f-]+["']/g)].map(m => m[1]))]; }
+  catch (e) { EMO = []; }
+  return EMO;
 }
 /* مفاتيحُ أسئلة البنك المربوطة (لفحص ‎data-ac-q‎): ما في المساهمة وما ينتظر في الوارد */
 async function bankKeys(uid, code) {

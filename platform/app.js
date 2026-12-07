@@ -49142,7 +49142,7 @@ void main() {
         name = (f && (f.getAttribute('data-ac-title') || f.getAttribute('data-ac-folder'))) || (d.title || '').trim(); } catch (e) {}
       const D = cardDataRaw(cmCode); if (!D) return; D.deck = D.deck || [];
       if ((function w(a) { return (a || []).some(n => n.t === 'f' && (n.sp || w(n.ch))); })(D.deck)) return;
-      const f = { id: newId(), t: 'f', name: (name || (state.lang === 'en' ? 'Summary' : 'الملخّص')).slice(0, 160), ci: 0, open: true, ch: [], sp: 'index.html', ai: 'Claude' };
+      const f = { id: newId(), t: 'f', name: (name || (state.lang === 'en' ? 'Summary' : 'الملخّص')).slice(0, 160), ci: pickFolderColor(D.deck), open: true, ch: [], sp: 'index.html', ai: 'Claude' };
       D.deck.push(f); pkFs[id] = f.id; save(); renderCmSection();
     } catch (e) {} finally { setTimeout(() => spMigrating.delete(key), 30000); }
   }
@@ -49307,21 +49307,40 @@ void main() {
      الموصّلُ لا يكتب في المساهمة (المتصفّحُ يدفع نسختَه فوقها) بل في صندوق وارد. فيُسحب هنا: تُجذب المادّةُ أوّلًا
      (فلا تُنشأ مساهمةٌ ثانيةٌ فوق ما على الخادم)، ثمّ يُلحق المجلدُ بالملخّص أو البنك موسومًا بمن كتبه، ثمّ يُعلَّم مدموجًا */
   /* (ROADMAP-MCP2) أسئلةُ البنك بالأنواع الأربعة، بالمفاتيح: المفتاحُ الموجودُ يُحدَّث، والجديدُ يُضاف إلى مجلده، والمحذوفُ يُزال */
-  /* مجلداتُ الملخّص الحقيقيّة التي يصنعها المساعد (‎space_folders‎): بالمفتاح ‎ak‎، وكلٌّ يعرض صفحةً من المساحة */
-  function spDeckMerge(d, it) {
-    const deck = d.deck || (d.deck = []), all = [];
-    const w = a => a.forEach(n => { if (n.t === 'f') { all.push({ n, a }); w(n.ch || (n.ch = [])); } }); w(deck);
-    (it.del || []).forEach(k => all.filter(e => e.n.ak === k).forEach(e => { const i = e.a.indexOf(e.n); if (i >= 0) e.a.splice(i, 1); }));
-    (it.items || []).forEach((x, i) => {
-      if (!x || !x.key) return;
-      const ex = all.find(e => e.n.ak === x.key && e.a.includes(e.n));
-      if (ex) { if (x.title) ex.n.name = String(x.title).slice(0, 160); if (x.page) ex.n.sp = String(x.page).slice(0, 200); else if (x.page === '') delete ex.n.sp; return; }
-      const f = { id: newId(), t: 'f', name: String(x.title || x.key).slice(0, 160), ci: deck.filter(n => n.t === 'f').length % 8, open: true, ch: [], ak: x.key, ai: it.by || 'AI' };
-      if (x.page) f.sp = String(x.page).slice(0, 200);
-      /* مجلدٌ مبرمَجٌ بلا مفتاحٍ سابق يأخذ مكانَ المجلد الذي صُنع تلقائيًّا لنفس الصفحة (فلا يتكرّر) */
-      const auto = f.sp && all.find(e => !e.n.ak && e.n.sp === f.sp && e.a.includes(e.n));
-      if (auto) { auto.n.ak = x.key; auto.n.name = f.name; return; }
-      if (Number.isInteger(x.position) && x.position >= 0) deck.splice(Math.min(deck.length, x.position), 0, f); else deck.push(f);
+  /* (ROADMAP-MCP2) مجلداتُ الملخّص والبنك بعمليّات المستخدم نفسِها — يرسلها المساعدُ عبر الموصّل (‎folders‎):
+     إضافة · تسمية · أيقونة (من منتقي الوجوه) · لون · صفحة (مجلدٌ مبرمَج) · نقل · دمج · حذف. يُعرف المجلدُ بمعرّفه أو بمفتاح المساعد (‎ak‎) */
+  function spFoldOps(d, it) {
+    const root = it.area === 'bank' ? (d.qb || (d.qb = [])) : (d.deck || (d.deck = []));
+    const find = ref => { let hit = null; const w = (a, par) => a.some(n => n.t === 'f' && ((n.id === ref || n.ak === ref) ? (hit = { n, a, par }, true) : w(n.ch || (n.ch = []), n))); if (ref) w(root, null); return hit; };
+    const holder = ref => { if (!ref) return root; const h = find(ref); return h ? (h.n.ch || (h.n.ch = [])) : null; };
+    const place = (arr, node, pos) => { if (Number.isInteger(pos) && pos >= 0) arr.splice(Math.min(arr.length, pos), 0, node); else arr.push(node); };
+    (it.ops || []).forEach(o => {
+      try {
+        if (o.op === 'add') {
+          if (o.key && find(o.key)) return;
+          const arr = holder(o.parent) || root;
+          const f = { id: newId(), t: 'f', name: String(o.title || '').slice(0, 160), ci: o.color != null ? o.color : pickFolderColor(root), open: true, ch: [], ai: it.by || 'AI' };
+          if (o.key) f.ak = o.key; if (o.icon && emURL(o.icon)) f.em = o.icon; if (o.page && it.area !== 'bank') f.sp = o.page;
+          place(arr, f, o.position); return;
+        }
+        if (o.op === 'merge') {
+          const into = find(o.into); if (!into) return;
+          (o.folders || []).forEach(ref => { const h = find(ref); if (!h || h.n === into.n) return;
+            (into.n.ch || (into.n.ch = [])).push(...(h.n.ch || []));
+            if (h.n.links) into.n.links = (into.n.links || []).concat(h.n.links);
+            const i = h.a.indexOf(h.n); if (i >= 0) h.a.splice(i, 1); });
+          return;
+        }
+        const h = find(o.folder); if (!h) return;
+        if (o.op === 'rename') h.n.name = String(o.title || '').slice(0, 160);
+        else if (o.op === 'icon') { if (o.icon && emURL(o.icon)) h.n.em = o.icon; else delete h.n.em; }
+        else if (o.op === 'color') h.n.ci = o.color;
+        else if (o.op === 'page') { if (it.area !== 'bank') { if (o.page) h.n.sp = o.page; else delete h.n.sp; } }
+        else if (o.op === 'move') {
+          const arr = o.parent ? holder(o.parent) : root; if (!arr || (o.parent && find(o.parent) && (function inside(n, ref) { return (n.ch || []).some(c => c.id === ref || c.ak === ref || inside(c, ref)); })(h.n, o.parent))) return;
+          const i = h.a.indexOf(h.n); if (i >= 0) h.a.splice(i, 1); place(arr, h.n, o.position);
+        } else if (o.op === 'delete') { const i = h.a.indexOf(h.n); if (i >= 0) h.a.splice(i, 1); }
+      } catch (e) {}
     });
   }
   function spBankMerge(d, it) {
@@ -49366,7 +49385,7 @@ void main() {
         if (!codes.has(it.code)) { codes.add(it.code); try { await srvPull(it.code, true); } catch (e) {} }
         const d = cardDataRaw(it.code);
         if (it.kind === 'qb2') { spBankMerge(d, it); done.push(it.id); continue; }
-        if (it.kind === 'deck2') { spDeckMerge(d, it); done.push(it.id); continue; }
+        if (it.kind === 'fold2') { spFoldOps(d, it); done.push(it.id); continue; }
         const ch = it.kind === 'qb'
           ? it.items.map(x => Object.assign({ id: newId(), t: 'q', ctype: 'basic', f: String(x.q || ''), ok: x.ok | 0, b: li(x.o || []) }, x.ex ? { ex: String(x.ex) } : {}))
           : it.items.map(x => ({ id: newId(), t: 'c', ctype: 'basic', f: String(x.f || ''), b: String(x.b || '') }));   /* (نصٌّ كبطائق البذرة: يُهرَّب عند العرض) */

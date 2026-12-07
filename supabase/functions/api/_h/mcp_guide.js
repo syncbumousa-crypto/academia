@@ -17,9 +17,9 @@ The summary area of a contribution can be a **programmed space**: a small websit
 - After that, change it with space_commit edits [{old,new}] — small exact replacements.
 
 ## Folders (important)
-- Chapters/sections are REAL Academia folders: create them with space_folders (key, title, page). Each folder shows one page of the space (index.html, ch2.html…). The folder strip, its completion ring, count and time are Academia's own.
-- Never draw folder tabs, chapter pickers or Academia-like navigation inside your page — it duplicates Academia's UI.
-- One page per folder is simplest. The page fills the summary area edge to edge.
+- Folders are Academia's own (the strip above the summary area, and the bank's folders). Manage them only with the folders tool — the same actions a user has: add, rename, icon (folder_icons), color, page, move, merge, delete.
+- A summary folder with page set shows that space page (index.html, ch2.html…) when selected; the strip, completion ring, count and time stay Academia's.
+- Never draw folder tabs, chapter pickers or any Academia-like UI inside your page.
 
 ## How it is shown
 - The page fills the summary area (width changes when the user opens/closes the sources and bank areas — make it responsive). It scrolls inside itself.
