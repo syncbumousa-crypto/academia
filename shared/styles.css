@@ -20846,3 +20846,6 @@ html.pk-ptr .pk-fstrip .pg-tgb:focus-visible { outline: none; }
    الاسم المغلق (‎nowrap · ellipsis · hidden‎) أقوى من ‎.pg-wfx‎ فتظهر «…» في السطر الأوّل حالًا وتُبتر الكلماتُ الذاهبةُ إليها */
 .pk-fstrip.pk-lg .pg-box > .pg-face.pg-wfx > .pg-nm { overflow: visible !important; text-overflow: clip !important; clip-path: inset(-60px -1px -60px -1px); }
 /* (ويُقصّ جانباه وحدهما: الكلمةُ التي يُرى أوّلُها قبل «…» كانت تمتدّ كاملةً فوق الدائرة حتى تنتهي الحركة؛ والأسطرُ فوقه وتحته لا تُقصّ) */
+/* (بلاغُ صاحب الموقع: «الـhover حق المجلد طالع لبرا») رأسُ المفتوح بهامش ‎6px‎ من كلّ جانب و‎max-width: 100%‎ — فإن طال اسمُه بلغ
+   عرضَ المربّع كلَّه ثمّ زاد الهامشان فخرج ‎6px‎ من الجهة الأخرى، ومعه ظلُّ المرور. فأقصاه عرضُ المربّع بلا هامشيه */
+.pk-fstrip.pk-lg .pg-box.is-wide > .pg-face { max-width: calc(100% - 12px); }
