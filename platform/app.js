@@ -7577,9 +7577,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     let capPre = null; try { capPre = t('capPre', pkCapPre); } catch (e) {}
     let rimPre = null; try { rimPre = t('rimPre', pkRimPre); } catch (e) {}
     let rowSl = null; try { rowSl = pkRowScrollKeep(); pkRowSlLast = rowSl; setTimeout(() => { if (pkRowSlLast === rowSl) pkRowSlLast = null; }, 0); } catch (e) {}   /* (الكبسولاتُ المفتوحةُ تبقى مفتوحةً بعد أيّ رسم — طلبُ صاحب الموقع) */
-    let spPk = null; try { spPk = spPark(); } catch (e) {}
     try { return t('render0', renderCmSection0); } finally {
-      try { spUnpark(spPk); } catch (e) {}
+      try { spRebind(); } catch (e) {}
       try { pkRowScrollPut(rowSl); } catch (e) {}
       try { t('reactPin', pkReactPin); } catch (e) {}
       try { t('treeRim', pkTreeRimFit); } catch (e) {}
@@ -11199,7 +11198,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const z = e.target.closest && e.target.closest('#cm-body [data-kcvf]'); if (!z) return;
     e.preventDefault(); e.stopPropagation();
     const po = z.closest('.post'), cv = po && po.querySelector('.kt-view--tree .kcv'), V = cv && kcvView(cv);
-    if (!V) { const fr = po && po.querySelector('.pk-space iframe.pk-sp__frame'); if (fr) spZoomCmd(fr, z.dataset.kcvf, z); return; }   /* (ROADMAP-MCP2) المجلدُ المبرمَج: أدواتُ التكبير تخاطب صفحته */
+    if (!V) { const fr = po && [...SP_FR].find(([f, r]) => r.mount && r.mount.isConnected && po.contains(r.mount)); if (fr) spZoomCmd(fr[0], z.dataset.kcvf, z); return; }   /* (ROADMAP-MCP2) المجلدُ المبرمَج: أدواتُ التكبير تخاطب صفحته */
     const k = z.dataset.kcvf, menu = z.closest('.pk-kczoom') && z.closest('.pk-kczoom').querySelector('.pk-kcmenu');
     if (k === 'menu') { pkKcMenu(z.closest('.pk-kczoom'), menu.hidden); return; }
     pkKcMenu(z.closest('.pk-kczoom'), false);
@@ -49168,74 +49167,96 @@ void main() {
       D.deck.push(f); pkFs[id] = f.id; save(); renderCmSection();
     } catch (e) {} finally { setTimeout(() => spMigrating.delete(key), 30000); }
   }
+  /* ===== طبقةُ الإطارات (ROADMAP-MCP2 · السلاسة) =====
+     الإطارُ من موقعٍ آخر، وقيس على صفحةٍ حقيقيّة: **نقلُه** في الصفحة (لأنّ الرسمَ يُبدّل عنصرَ المساهمة) يكلّف إطارًا بـ‎~140ms‎،
+     و**كلُّ تغيّرٍ في حجمه** ‎~130ms‎ (المتصفّحُ ينتظر الصفحةَ لترسم نفسها) — ومع الإطار مخفيًّا تنبسط المساحةُ المجاورة بنعومة
+     (‎20‎ خطوةً كلٌّ ‎33ms‎). فالإطارُ لا يسكن المساهمةَ أصلًا: يعيش في طبقةٍ ثابتةٍ بجانب ‎#cm-body‎ لا يمسّها الرسم، ونافذتُه
+     تُوضع فوق صندوق المساحة كلَّ إطارِ رسم — موضعًا وقصًّا (رخيصان: لا يمسّان الصفحة). وحجمُه لا يتغيّر ما دامت حركةٌ جارية:
+     يبقى مثبّتًا بالحافّة الساكنة، ثمّ يأخذ حجمَه مرّةً حين تسكن، ويُخبَر بالحافّة (‎ac:ev anchor‎) فلا ينزاح ما يراه القارئ */
+  var spHost = null, spTickOn = 0;
+  function spHostEl() {
+    const cb = document.getElementById('cm-body'); if (!cb) return null;
+    if (!spHost) { spHost = document.createElement('div'); spHost.className = 'pk-sp-host'; spHost.setAttribute('aria-hidden', 'false'); }
+    if (spHost.parentElement !== cb.parentElement || spHost.previousElementSibling !== cb) cb.after(spHost);
+    return spHost;
+  }
+  var spMountOf = r => { const m = r.mount; return m && m.isConnected ? m : null; };
+  var spBoxOf = f => { const r = SP_FR.get(f); const m = r && spMountOf(r); return m ? m.closest('.pk-sp__box') : null; };
+  var spKill = (f, r) => { if (spIO) spIO.unobserve(f); SP_FR.delete(f); (r && r.win ? r.win : f).remove(); if (r && r.mount) r.mount.classList.remove('is-live'); };
   /* الإطارُ يُصنع بعد الرسم (لا في نصّ HTML): فيُسجَّل قبل أن يتكلّم */
   function spMountAll() {
+    const host = spHostEl(); if (!host) return;
+    const bound = new Set([...SP_FR.values()].map(r => r.mount));
     document.querySelectorAll('#cm-body .pk-sp__mount[data-spk]').forEach(m => {
-      if (m.querySelector('iframe')) return;
-      const key = m.dataset.spk, f = document.createElement('iframe');
+      if (bound.has(m)) return;
+      const key = m.dataset.spk, f = document.createElement('iframe'), win = document.createElement('div');
+      win.className = 'pk-sp-win';
       f.className = 'pk-sp__frame'; f.setAttribute('sandbox', SP_SANDBOX); f.setAttribute('allow', SP_ALLOW);
       f.setAttribute('title', state.lang === 'en' ? 'Summary space' : 'مساحة الملخّص'); f.setAttribute('loading', 'eager');
       f.src = SP_RUNNER + '?v=' + (window.AC_VER || 1);
-      m.appendChild(f); spSize(m.closest('.pk-sp__box'));
-      SP_FR.set(f, { key, id: m.dataset.pkid, hb: 0, t0: Date.now(), n: 0, nt: 0, bad: 0, page: m.dataset.page || 'index.html' });
-      spWatch();
+      const r = { key, id: m.dataset.pkid, hb: 0, t0: Date.now(), n: 0, nt: 0, bad: 0, page: m.dataset.page || 'index.html', page0: m.dataset.page || 'index.html', mount: m, win };
+      win.appendChild(f); host.appendChild(win); m.classList.add('is-live');
+      SP_FR.set(f, r); spPlace(f, r, true);
+      spWatch(); spTick();
     });
   }
-  /* ===== الإطارُ يعيش عبر إعادة الرسم =====
-     كلُّ ‎renderCmSection‎ يُبدّل عنصرَ المساهمة كلَّه متى تغيّر نصُّه (فتحُ البنك أو الكتاب، إكمالُ بطاقة، عدّادٌ …) —
-     فكان الإطارُ يُهدم ويُبنى: الصفحةُ تختفي ويُعاد تحميلُها كاملة (المشغّلُ والجسرُ و‎~450KB‎ وخطوطُها وسكربتاتُها).
-     فقبل الرسم يُركن كلُّ إطارٍ حيٍّ في حاضنةٍ خارج القسم بـ‎moveBefore‎ (نقلٌ يحفظ حالةَ الإطار: لا إعادةَ تحميل)،
-     وبعده يُعاد إلى موضعه الجديد إن بقي (المساحةُ نفسُها والصفحةُ نفسُها)، وإلّا يُزال. والمتصفّحُ بلا ‎moveBefore‎ كما كان */
-  var spCanMove = typeof Element !== 'undefined' && 'moveBefore' in Element.prototype;
-  var spHold = null;
-  function spPark() {
-    if (!spCanMove || !SP_FR.size) return null;
-    const out = [];
-    for (const [f, r] of SP_FR) {
-      const m = f.isConnected && f.parentElement; if (!m || !m.closest('#cm-body')) continue;
-      if (!spHold) { spHold = document.createElement('div'); spHold.setAttribute('aria-hidden', 'true');
-        spHold.style.cssText = 'position:fixed;left:-20000px;top:0;overflow:hidden;pointer-events:none;contain:strict'; }
-      if (!spHold.isConnected) document.body.appendChild(spHold);
-      const b = m.getBoundingClientRect(); spHold.style.width = Math.round(b.width) + 'px'; spHold.style.height = Math.round(b.height) + 'px';
-      try { spHold.moveBefore(f, null); } catch (e) { continue; }
-      out.push([f, r, m.dataset.spk, m.dataset.pkid, m.dataset.page || '']);
+  /* بعد كلّ رسم: كلُّ إطارٍ حيٍّ يُربط بصندوقه الجديد (المساحةُ نفسُها والصفحةُ نفسُها) — بلا نقلٍ ولا تحميل؛ وما لا صندوقَ له يُزال */
+  function spRebind() {
+    if (typeof SP_FR === 'undefined' || !SP_FR.size) return;
+    const ms = [...document.querySelectorAll('#cm-body .pk-sp__mount[data-spk]')], used = new Set();
+    for (const [f, r] of [...SP_FR]) {
+      if (r.mount && r.mount.isConnected) { used.add(r.mount); continue; }
+      const m = ms.find(x => !used.has(x) && x.dataset.spk === r.key && x.dataset.pkid === r.id && (x.dataset.page || 'index.html') === (r.page0 || r.page));
+      if (!m) { spKill(f, r); continue; }
+      used.add(m); r.mount = m; m.classList.add('is-live');
+      if (r.shown) { const L = m.closest('.pk-sp__box').querySelector('.pk-sp__load'); if (L) L.remove(); }   /* الصفحةُ حيّة: لا شاشةَ تحميل */
+      spPlace(f, r, false);
     }
-    return out.length ? out : null;
+    spTick();
   }
-  function spUnpark(list) {
-    if (!list) return;
-    for (const [f, r, key, id, page] of list) {
-      if (f.parentElement !== spHold) continue;
-      const m = [...document.querySelectorAll('#cm-body .pk-sp__mount[data-spk]')].find(x => x.dataset.spk === key && x.dataset.pkid === id
-        && (x.dataset.page || '') === page && !x.querySelector('iframe'));
-      if (m) { try { m.moveBefore(f, null); const bx = m.closest('.pk-sp__box'), L = bx.querySelector('.pk-sp__load'); if (L) L.remove(); spSize(bx); continue; } catch (e) {} }   /* الصفحةُ حيّة: لا شاشةَ تحميلٍ ولا ذوبان */
-      if (spIO) spIO.unobserve(f); SP_FR.delete(f); f.remove();
-    }
+  /* النافذةُ فوق الصندوق: موضعٌ وقصٌّ كلَّ إطار، والحجمُ الداخليُّ حين يسكن */
+  function spPlace(f, r, now) {
+    const host = spHost, m = spMountOf(r), box = m && m.closest('.pk-sp__box'), win = r.win;
+    if (!host || !box) { if (win) win.style.visibility = 'hidden'; return; }
+    const b = box.getBoundingClientRect();
+    if (!b.width || !b.height) { win.style.visibility = 'hidden'; return; }
+    const h = host.getBoundingClientRect(), x = Math.round(b.left - h.left), y = Math.round(b.top - h.top);
+    const W = Math.round(b.width), H = Math.round(b.height), iw = box.clientWidth, ih = box.clientHeight, bl = box.clientLeft, bt = box.clientTop;
+    if (win.style.visibility) win.style.visibility = '';
+    const tr = `translate(${x}px,${y}px)`; if (win.style.transform !== tr) win.style.transform = tr;
+    if (r.ww !== W || r.wh !== H) { r.ww = W; r.wh = H; win.style.width = W + 'px'; win.style.height = H + 'px'; }
+    const cs = getComputedStyle(box), cp = cs.clipPath, br = cs.borderRadius;
+    if (r.cp !== cp) { r.cp = cp; win.style.clipPath = cp === 'none' ? '' : cp; }
+    if (r.br !== br) { r.br = br; win.style.borderRadius = br; }
+    /* الحجمُ الداخليّ: يُطبَّق فورًا أوّلَ مرّة، وبعدها حين تسكن الحركة (لا حركةَ جارية والحجمُ ثابتٌ ‎80ms‎) */
+    const t = performance.now();
+    if (r.tw !== iw || r.th !== ih) { if (r.tw !== iw || r.th !== ih) r.chg = t; r.tw = iw; r.th = ih; }
+    if (r.fw == null || now) { r.fw = iw; r.fh = ih; r.side = 'left'; r.fx0 = b.left; r.fx1 = b.right; }
+    else if (r.fw !== iw || r.fh !== ih) {
+      if (r.side0 == null) r.side0 = Math.abs(b.left - r.fx0) > Math.abs(b.right - r.fx1) ? 'right' : 'left';   /* الحافّةُ الساكنة */
+      const post = box.closest('.post');
+      const busy = post && post.getAnimations({ subtree: true }).some(a => { try { const k = a.effect && a.effect.getComputedTiming(); return a.playState === 'running' && !!k && isFinite(k.endTime); } catch (er) { return false; } });
+      r.side = r.side0;
+      if (!busy && t - r.chg > 80) {
+        spSend(f, { t: 'ac:ev', n: 'anchor', d: { side: r.side0, dw: iw - r.fw, dh: ih - r.fh } });
+        r.fw = iw; r.fh = ih; r.side0 = null; r.side = 'left'; r.fx0 = b.left; r.fx1 = b.right;
+      }
+    } else { r.fx0 = b.left; r.fx1 = b.right; r.side0 = null; }
+    const fl = r.side === 'right' ? bl + iw - r.fw : bl;
+    const st = f.style, w = r.fw + 'px', hh = r.fh + 'px', l = fl + 'px', tp = bt + 'px';
+    if (st.width !== w) st.width = w; if (st.height !== hh) st.height = hh; if (st.left !== l) st.left = l; if (st.top !== tp) st.top = tp;
   }
-  /* ===== الحجمُ أثناء حركة المساحات المجاورة =====
-     الإطارُ من موقعٍ آخر: كلُّ تغيّرٍ في عرضه يجعل المتصفّحَ ينتظر الصفحةَ لترسم نفسها بالحجم الجديد قبل أن يُكمل
-     (قيس: إطاراتٌ ‎250–417ms‎ والعرضُ يقفز ‎1219→830‎ دفعةً) — فالتغيّرُ إطارًا إطارًا هو الثقل. فمتى بدأ الصندوقُ يتغيّر
-     يُثبَّت الإطارُ بحجمه السابق عند الحافّة الساكنة (الزائدُ مقصوص)، وحين يسكن يأخذ حجمَه الجديد مرّةً واحدة —
-     ويُخبَر قبلها بالحافّة الساكنة (‎ac:ev anchor‎) فتُبقي الصفحةُ محتواها مكانه: لا قفزة (كانت القفزةُ أنّ الصفحة
-     تعيد «ملاءمتها» أو تُبقي مركزَها فينزاح ما يراه القارئ) */
-  var spRO = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => {
-    const box = e.target, f = box.querySelector('iframe.pk-sp__frame'), r = box.getBoundingClientRect(), p = box._spR;
-    if (!box._spFz) box._spR = { left: r.left, right: r.right, width: r.width, height: r.height };
-    if (!f || !p || (Math.abs(p.width - r.width) < 1 && Math.abs(p.height - r.height) < 1 && !box._spFz)) return;
-    if (!box._spFz) {
-      box._spFz = 1; box._spSide = Math.abs(r.left - p.left) > Math.abs(r.right - p.right) ? 'right' : 'left';   /* الحافّةُ الساكنة */
-      Object.assign(f.style, { width: Math.round(p.width) + 'px', height: Math.round(p.height) + 'px', top: '0', bottom: 'auto',
-        left: box._spSide === 'left' ? '0' : 'auto', right: box._spSide === 'right' ? '0' : 'auto' });
-    }
-    clearTimeout(box._spT);
-    box._spT = setTimeout(() => {
-      const q = box.getBoundingClientRect(), o = box._spR;
-      spSend(f, { t: 'ac:ev', n: 'anchor', d: { side: box._spSide, dw: Math.round(q.width - o.width), dh: Math.round(q.height - o.height) } });
-      box._spFz = 0; box._spR = { left: q.left, right: q.right, width: q.width, height: q.height };
-      ['width', 'height', 'top', 'bottom', 'left', 'right'].forEach(k => f.style[k] = '');
-    }, 140);
-  })) : null;
-  function spSize(box) { if (spRO && box && !box._spO) { box._spO = 1; spRO.observe(box); } }
+  /* ما دام إطارٌ حيٌّ والتبويبُ ظاهر: تُطابَق النوافذُ صناديقَها كلَّ إطار (قراءةُ المواضع وحدها حين لا يتغيّر شيء) */
+  function spTick() {
+    if (spTickOn) return; spTickOn = 1;
+    const loop = () => {
+      if (!SP_FR.size) { spTickOn = 0; return; }
+      if (document.visibilityState === 'visible') for (const [f, r] of SP_FR) { if (!f.isConnected) { SP_FR.delete(f); continue; } spPlace(f, r, false); }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  function spSize() {}
   var spFrameOf = src => { for (const [f, r] of SP_FR) { if (!f.isConnected) { SP_FR.delete(f); continue; } if (f.contentWindow === src) return [f, r]; } return [null, null]; };
   var spSend = (f, m) => { try { f.contentWindow.postMessage(m, SP_ORIGIN); } catch (e) {} };
   var spEv = (key, n, d) => { for (const [f, r] of SP_FR) if (r.key === key && f.isConnected) spSend(f, { t: 'ac:ev', n, d }); };
@@ -49277,8 +49298,8 @@ void main() {
   }
   const spStops = new Map(), spStopsN = new Map();   /* ‏‎key|page‎ ⇐ وقتُ آخر توقّف · عددُ الإعادات */
   function spStop(f, r) {
-    const box = f.closest('.pk-sp__box'), k = r.key + '|' + (r.page || ''), t = spStops.get(k) || 0;
-    if (spIO) spIO.unobserve(f); SP_FR.delete(f); f.remove(); spStops.set(k, Date.now());
+    const box = spBoxOf(f), k = r.key + '|' + (r.page || ''), t = spStops.get(k) || 0;
+    spKill(f, r); spStops.set(k, Date.now());
     /* لا كلامَ عن «توقّف» أبدًا (طلبُ صاحب الموقع): يُعاد التحميلُ بصمت حتى ثلاثَ مرّاتٍ في دقيقتين،
        ثمّ يُترك مكانُها هادئًا: «اضغط لعرض الصفحة» */
     const n = Date.now() - t < 120000 ? (spStopsN.get(k) || 0) + 1 : 1; spStopsN.set(k, n);
@@ -49288,7 +49309,8 @@ void main() {
   }
   /* الصفحةُ ظهرت: تذوب شاشةُ التحميل (ولا تعود في الإطار نفسه) */
   function spShown(f, box) {
-    box = box || (f && f.isConnected && f.closest('.pk-sp__box')); if (!box) return;
+    if (f) { const r = SP_FR.get(f); if (r) r.shown = 1; }
+    box = box || (f && f.isConnected && spBoxOf(f)); if (!box) return;
     const L = box.querySelector('.pk-sp__load'); if (!L || L.classList.contains('is-out')) return;
     L.classList.add('is-out'); setTimeout(() => L.remove(), 450);
   }

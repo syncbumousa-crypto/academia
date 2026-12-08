@@ -21094,8 +21094,8 @@ html[data-theme="dark"] .pk-sp__log { background: #2a3134; border-color: #444c4f
 #cm-body .pk-split > .kt-view.pk-space > .pk-sp__box { height: auto; min-height: 420px; }
 #cm-body .pk--max .pk-split > .kt-view.pk-space > .pk-sp__box { min-height: 0; }
 @media (max-width: 760px) { #cm-body .pk-split > .kt-view.pk-space > .pk-sp__box { min-height: 300px; } #cm-body .pk--max .pk-split > .kt-view.pk-space > .pk-sp__box { min-height: 0; } }
-#cm-body .post:has(.pk-split .pk-space iframe) .pk-kczoom { display: inline-flex; margin-inline-start: 8px; }
-#cm-body .post:has(.pk-split .pk-space iframe) .pk-kczoom [data-kcvf="map"] { display: none; }
+#cm-body .post:has(.pk-split .pk-space .pk-sp__mount.is-live) .pk-kczoom { display: inline-flex; margin-inline-start: 8px; }
+#cm-body .post:has(.pk-split .pk-space .pk-sp__mount.is-live) .pk-kczoom [data-kcvf="map"] { display: none; }
 /* (ROADMAP-MCP2) والصفحةُ المبرمَجةُ كاللوح تمامًا: تنزل إلى قاع مساحة الملخّص بين فجوتَي الأيقونتين، ويقصّها ‎pkKcvNotch‎ على شكلها */
 #cm-body .pk--icx.pk--icB .post-ytmain > .pk-split > .kt-view.pk-space { padding-bottom: 0; }   /* (طلبُ صاحب الموقع) إلى حافّة المساحة نفسِها — لا شريطَ تحتها */
 #cm-body .pk--icx.pk--icB .pk-split > .kt-view.pk-space > .pk-sp__box { min-height: 448px; }
@@ -21122,3 +21122,8 @@ html[data-theme="dark"] #cm-body .pk-sp__load > i { background: #333b3f; border-
 #cm-body .pk-sp__load > .l3 { top: calc(7% + 118px + 26%); width: 50%; height: 12px; border-radius: 6px; animation-delay: .75s; }
 @keyframes pkSpPulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #cm-body .pk-sp__load > i { animation: none; opacity: .8; } }
+
+/* ═══ (ROADMAP-MCP2 · السلاسة) طبقةُ إطارات المساحات: بجانب ‎#cm-body‎ لا داخله — الرسمُ لا يمسّها؛ ونوافذُها تُوضع فوق صناديقها ═══ */
+.pk-sp-host { position: relative; z-index: 1; width: 0; height: 0; flex: none; align-self: flex-start; pointer-events: none; }
+.pk-sp-host > .pk-sp-win { position: absolute; left: 0; top: 0; overflow: hidden; pointer-events: auto; will-change: transform; contain: layout paint; }
+.pk-sp-host > .pk-sp-win > iframe.pk-sp__frame { position: absolute; left: 0; top: 0; border: 0; background: transparent; color-scheme: normal; padding: 0; margin: 0; border-radius: 0; display: block; }
