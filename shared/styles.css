@@ -21135,3 +21135,7 @@ html[data-theme="dark"] #cm-body .pk-sp__load > i { background: #333b3f; border-
    فصفحتُه بخلفيّتها الداكنة تغطّي الجوف، فلا يظهر الفتحُ إلّا في الفُرَج حوله: إطارٌ فاتحٌ غريب.
    فكتلةُ الملخّص وفيها مساحةٌ مبرمجةٌ حيّة تبقى بلونها الأصليّ وهي نشِطة — كما هي والمساحةُ وحدها */
 #cm-body .post:has(.post-ytmain > .pk-split > .kt-view.pk-space .pk-sp__mount.is-live) > .pk-band path.pk-blk.is-on[data-k="mid"] { fill: var(--pk-blk); }
+/* (طلبُ صاحب الموقع: الخطُّ الفاتح حول اللوح المبرمج) صندوقُ المساحة حدُّه فاتحٌ ‎1px‎ وفوقه خطُّ الفجوات (‎.pk-nclip‎) بضعفه:
+   الإطارُ كان داخل الحدّ فيبقى الحدُّ حلقةً فاتحةً حول صفحةٍ داكنة. وفيه مساحةٌ حيّة: لا حدَّ ولا خطّ — والإطارُ يملؤه كلَّه */
+#cm-body .pk-sp__box:has(> .pk-sp__mount.is-live) { border-color: transparent !important; }
+#cm-body .pk-sp__box:has(> .pk-sp__mount.is-live) > .pk-nclip { display: none !important; }
