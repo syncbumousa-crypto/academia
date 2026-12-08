@@ -49220,7 +49220,7 @@ void main() {
     if (!host || !box) { if (win) win.style.visibility = 'hidden'; return; }
     const b = box.getBoundingClientRect();
     if (!b.width || !b.height) { win.style.visibility = 'hidden'; return; }
-    const h = host.getBoundingClientRect(), x = Math.round(b.left - h.left), y = Math.round(b.top - h.top);
+    const h = host.getBoundingClientRect(), x = +(b.left - h.left).toFixed(2), y = +(b.top - h.top).toFixed(2);
     const W = Math.round(b.width), H = Math.round(b.height), iw = box.clientWidth, ih = box.clientHeight, bl = box.clientLeft, bt = box.clientTop;
     if (win.style.visibility) win.style.visibility = '';
     const tr = `translate(${x}px,${y}px)`; if (win.style.transform !== tr) win.style.transform = tr;

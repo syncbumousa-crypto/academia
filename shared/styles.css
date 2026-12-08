@@ -21127,3 +21127,5 @@ html[data-theme="dark"] #cm-body .pk-sp__load > i { background: #333b3f; border-
 .pk-sp-host { position: relative; z-index: 1; width: 0; height: 0; flex: none; align-self: flex-start; pointer-events: none; }
 .pk-sp-host > .pk-sp-win { position: absolute; left: 0; top: 0; overflow: hidden; pointer-events: auto; will-change: transform; contain: layout paint; }
 .pk-sp-host > .pk-sp-win > iframe.pk-sp__frame { position: absolute; left: 0; top: 0; border: 0; background: transparent; color-scheme: normal; padding: 0; margin: 0; border-radius: 0; display: block; }
+/* ما ينكشف من الصندوق أثناء اتّساعه (قبل أن يأخذ الإطارُ حجمَه الجديد): نقاطُ اللوح لا فراغ */
+#cm-body .pk-space > .pk-sp__box { background-image: radial-gradient(var(--u-dash, rgba(44, 94, 101, .38)) 1px, transparent 1.3px); background-size: 20px 20px; }
