@@ -26,15 +26,19 @@
   var MQ   = window.matchMedia('(max-width: 600px)');
   var FLAG = 'academia:mobile-ui';
 
+  /* المنصّة (‎platform/‎) تُشعلها لكلّ زوّار الجوال (‎window.AC_MOBILE_DEFAULT‎)، ويطفئها ‎?mobile=0‎ في متصفّحه.
+     وصفحةُ المسلخ القديمة تبقى بالمفتاح كما كانت */
   function flagOn() {
     try {
       var q = new URLSearchParams(location.search).get('mobile');
       if (q === '1') localStorage.setItem(FLAG, '1');
-      if (q === '0') localStorage.removeItem(FLAG);
-      return localStorage.getItem(FLAG) === '1';
-    } catch (e) { return false; }
+      if (q === '0') localStorage.setItem(FLAG, '0');
+      var v = localStorage.getItem(FLAG);
+      return window.AC_MOBILE_DEFAULT ? v !== '0' : v === '1';
+    } catch (e) { return !!window.AC_MOBILE_DEFAULT; }
   }
-  var TABS = ['market', 'library', 'past'];
+  /* المنصّةُ: «استكشاف» بابُ المكتبة (تبويبُ ‎market‎ مخفيٌّ فيها)؛ وصفحةُ المسلخ: ‎market‎ */
+  var TABS = document.querySelector('.sidebar .tabs [data-tab="explore"]') ? ['explore', 'library', 'past'] : ['market', 'library', 'past'];
   var root = document.documentElement;
 
   var TX = {
@@ -45,7 +49,7 @@
   };
 
   // احتياطٌ إن لم يُترجم المحرّكُ اسمَ التبويب (‎«الاختبارات»‎ يبقى عربيًّا في الإنجليزيّة)
-  var TAB_EN = { market: 'Library', library: 'Nook', past: 'Exams' };
+  var TAB_EN = { market: 'Library', explore: 'Explore', library: 'Nook', past: 'Exams' };
 
   var ICON = {
     person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
@@ -162,9 +166,17 @@
         var s = src(tab);
         var tx = s && s.querySelector('.tab-tx');
         var name = tx ? tx.textContent : '';
+        if (tab === 'explore') name = lang() === 'en' ? 'Library' : 'المكتبة';   /* «استكشاف» بابُ المكتبة في المنصّة، ويُقصّ في المبدّل */
         if (lang() === 'en' && /[\u0600-\u06FF]/.test(name)) name = TAB_EN[tab];
         label.textContent = name;
-        b.classList.toggle('is-on', !!s && s.classList.contains('is-active'));
+        var on = !!s && s.classList.contains('is-active');
+        /* داخلَ مجتمعٍ يكون النشطُ ‎market‎ (مكتبتُه): فـ«المكتبة» هي المضاءة */
+        if (tab === 'explore' && !on) {
+          var mk = src('market'), pm = document.getElementById('panel-market');
+          on = (!!mk && mk.classList.contains('is-active')) ||
+               (!document.querySelector('.sidebar .tabs .is-active') && !!pm && !pm.hidden && pm.offsetParent !== null);
+        }
+        b.classList.toggle('is-on', on);
       }
     });
     // اسمُ الموقع كما يكتبه المحرّكُ في الشريط الجانبيّ (يتبع اللغة)
@@ -183,7 +195,6 @@
     page.querySelectorAll('[data-seg="theme"] button').forEach(function (b) { b.classList.toggle('is-on', b.dataset.v === theme); });
     page.querySelectorAll('[data-seg="lang"] button').forEach(function (b) { b.classList.toggle('is-on', b.dataset.v === lang()); });
     if (cardsHost) queueCards();
-    if (spot) placeSpot();
   }
 
   // الصفحةُ تُمرَّر في ‎body‎ (لا في النافذة): يُلبَس الرأسُ زجاجَه متى غادرت أعلاها
@@ -306,88 +317,10 @@
     cardsHost = tabsSeen = cardsMO = bodyMO = null;
   }
 
-  /* ---------- الضوءُ يتنقّل (الاتّجاه «ك») ----------
-     صفحةُ المكتبة ثلاثُ مراحل لا تتحرّك من أماكنها: الكتب ← البنود ← المساهمات.
-     الحاليّةُ ملوّنةٌ والتوهّجُ خلفها، والأخريان رماديّتان. تُحفظ في ‎html[data-m-focus]‎:
-       books — أوّلَ الدخول، أو بلمس منطقة الكتب وهي رماديّة (اللمسةُ الأولى تُرجع الضوءَ فقط)
-       tabs  — بعد اختيار كتاب
-       body  — بعد اختيار بند
-     ولا يُمسّ شيءٌ من عمل المحرّك: النقراتُ تمرّ إليه كما هي، إلّا تلك اللمسةَ الأولى. */
-  var spot = null, spotRaf = 0, focusMO = null;
-  function setFocus(f) {
-    if (root.getAttribute('data-m-focus') === f) return;
-    root.setAttribute('data-m-focus', f);
-    placeSpot();
-  }
-  function zoneOf(f) {
-    if (f === 'books') return document.querySelector('#panel-market .market-box');
-    if (f === 'tabs') return document.querySelector('#market-course #cm-tabs');
-    return document.querySelector('#market-course #cm-body');
-  }
-  function placeSpot() {
-    if (spotRaf) return;
-    spotRaf = requestAnimationFrame(function () {
-      spotRaf = 0;
-      var panel = document.getElementById('panel-market');
-      var z = zoneOf(root.getAttribute('data-m-focus') || 'books');
-      if (!panel || !z) return;
-      if (!spot || !spot.isConnected) {
-        spot = document.createElement('div');
-        spot.className = 'm-spot';
-        spot.setAttribute('aria-hidden', 'true');
-        panel.insertBefore(spot, panel.firstChild);
-      }
-      var pr = panel.getBoundingClientRect(), zr = z.getBoundingClientRect();
-      // البطنُ قد يطول كثيرًا: يُضاء أوّلُه لا وسطُه
-      var h = Math.min(Math.max(zr.height, 160), 340);
-      spot.style.top = (zr.top - pr.top - 60) + 'px';
-      spot.style.height = (h + 120) + 'px';
-    });
-  }
-  function onFocusClick(e) {
-    if (!root.classList.contains('m-app')) return;
-    var t = e.target;
-    if (!t.closest || !t.closest('#panel-market')) return;
-    var f = root.getAttribute('data-m-focus') || 'books';
-    if (t.closest('.market-box')) {
-      if (f !== 'books') {
-        // الكتبُ رماديّة: اللمسةُ ترجّع لها الضوءَ ولا تختار شيئًا بعد
-        e.preventDefault(); e.stopPropagation();
-        setFocus('books');
-        return;
-      }
-      if (t.closest('.book-reel')) setFocus('tabs');
-      return;
-    }
-    if (t.closest('#market-course #cm-tabs button')) {
-      if (t.closest('.cm-face--me')) return;   // «+» يفتح المساهمة ولا يبدّل المرحلة
-      setFocus('body');
-      return;
-    }
-    if (t.closest('#market-course #cm-tabs') && f === 'books') setFocus('tabs');
-  }
-  function startFocus() {
-    root.setAttribute('data-m-focus', 'books');
-    document.addEventListener('click', onFocusClick, true);
-    window.addEventListener('resize', placeSpot);
-    var mc = document.getElementById('market-course');
-    if (mc) { focusMO = new MutationObserver(placeSpot); focusMO.observe(mc, { childList: true, subtree: true }); }
-    placeSpot();
-    setTimeout(placeSpot, 800);
-  }
-  function stopFocus() {
-    root.removeAttribute('data-m-focus');
-    document.removeEventListener('click', onFocusClick, true);
-    window.removeEventListener('resize', placeSpot);
-    if (focusMO) focusMO.disconnect();
-    if (spot) spot.remove();
-    spot = focusMO = null;
-  }
-
   /* ---------- التشغيل والإطفاء مع عرض الشاشة ---------- */
   function apply() {
     if (MQ.matches && flagOn()) {
-      if (!bar) { build(); watch(); if (CARDS) startCards(); startFocus(); }
+      if (!bar) { build(); watch(); if (CARDS) startCards(); }
       root.classList.add('m-app');
       sync();
     } else if (bar) {
@@ -397,7 +330,6 @@
       bar.remove(); page.remove();
       bar = page = null;
       stopCards();
-      stopFocus();
     }
   }
 
