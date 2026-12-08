@@ -21129,3 +21129,9 @@ html[data-theme="dark"] #cm-body .pk-sp__load > i { background: #333b3f; border-
 .pk-sp-host > .pk-sp-win > iframe.pk-sp__frame { position: absolute; left: 0; top: 0; border: 0; background: transparent; color-scheme: normal; padding: 0; margin: 0; border-radius: 0; display: block; }
 /* ما ينكشف من الصندوق أثناء اتّساعه (قبل أن يأخذ الإطارُ حجمَه الجديد): نقاطُ اللوح لا فراغ */
 #cm-body .pk-space > .pk-sp__box { background-image: radial-gradient(var(--u-dash, rgba(44, 94, 101, .38)) 1px, transparent 1.3px); background-size: 20px 20px; }
+
+/* (طلبُ صاحب الموقع: «أطراف بيضا سخيفة» حول المساحة المبرمجة لمّا تنفتح مساحةٌ ثانية)
+   المنطقةُ النشِطة تفتح لونَ كتلتها (‎--pk-blk-on‎) لتُعرف المختارة. اللوحُ الأصليّ شفّافٌ فيفتح كلُّه معها، أمّا الإطارُ المبرمج
+   فصفحتُه بخلفيّتها الداكنة تغطّي الجوف، فلا يظهر الفتحُ إلّا في الفُرَج حوله: إطارٌ فاتحٌ غريب.
+   فكتلةُ الملخّص وفيها مساحةٌ مبرمجةٌ حيّة تبقى بلونها الأصليّ وهي نشِطة — كما هي والمساحةُ وحدها */
+#cm-body .post:has(.post-ytmain > .pk-split > .kt-view.pk-space .pk-sp__mount.is-live) > .pk-band path.pk-blk.is-on[data-k="mid"] { fill: var(--pk-blk); }
