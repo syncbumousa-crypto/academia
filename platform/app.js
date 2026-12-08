@@ -49233,18 +49233,41 @@ void main() {
     if (r.tw !== iw || r.th !== ih) { if (r.tw !== iw || r.th !== ih) r.chg = t; r.tw = iw; r.th = ih; }
     if (r.fw == null || now) { r.fw = iw; r.fh = ih; r.side = 'left'; r.fx0 = b.left; r.fx1 = b.right; }
     else if (r.fw !== iw || r.fh !== ih) {
-      if (r.side0 == null) r.side0 = Math.abs(b.left - r.fx0) > Math.abs(b.right - r.fx1) ? 'right' : 'left';   /* الحافّةُ الساكنة */
       const post = box.closest('.post');
-      const busy = post && post.getAnimations({ subtree: true }).some(a => { try { const k = a.effect && a.effect.getComputedTiming(); return a.playState === 'running' && !!k && isFinite(k.endTime); } catch (er) { return false; } });
+      const live = post ? post.getAnimations({ subtree: true }).filter(a => { try { const k = a.effect && a.effect.getComputedTiming(); return a.playState === 'running' && !!k && isFinite(k.endTime); } catch (er) { return false; } }) : [];
+      const busy = live.length > 0;
+      if (r.side0 == null) {
+        r.side0 = Math.abs(b.left - r.fx0) > Math.abs(b.right - r.fx1) ? 'right' : 'left';   /* الحافّةُ الساكنة */
+        /* الصندوقُ يتّسع (إغلاقُ مساحةٍ مجاورة): لو بقي الإطارُ بحجمه القديم لانكشف ما حوله فارغًا طولَ الحركة.
+           فيأخذ حجمَه **النهائيّ** من أوّل إطار — مثبّتًا بالحافّة الساكنة — والصندوقُ يكشفه شيئًا فشيئًا: المحتوى جاهزٌ تحته.
+           والحجمُ النهائيُّ يُقرأ بتقديم الحركات إلى ما قبل نهايتها بلحظة ثمّ إعادتها (قراءةٌ لا تُرى) */
+        const fin = spFinalSize(box, live);
+        if (fin && (fin.w > r.fw + 1 || fin.h > r.fh + 1)) {
+          spSend(f, { t: 'ac:ev', n: 'anchor', d: { side: r.side0, dw: fin.w - r.fw, dh: fin.h - r.fh } });
+          r.fw = Math.max(r.fw, fin.w); r.fh = Math.max(r.fh, fin.h); r.grow = 1;
+        }
+      }
       r.side = r.side0;
+      if (r.grow && !busy && t - r.chg > 80 && iw <= r.fw && ih <= r.fh) {   /* انتهى الاتّساع: الحجمُ مضبوطٌ سلفًا */
+        r.grow = 0; r.fw = iw; r.fh = ih; r.side0 = null; r.side = 'left'; r.fx0 = b.left; r.fx1 = b.right;
+      }
       if (!busy && t - r.chg > 80) {
         spSend(f, { t: 'ac:ev', n: 'anchor', d: { side: r.side0, dw: iw - r.fw, dh: ih - r.fh } });
         r.fw = iw; r.fh = ih; r.side0 = null; r.side = 'left'; r.fx0 = b.left; r.fx1 = b.right;
       }
-    } else { r.fx0 = b.left; r.fx1 = b.right; r.side0 = null; }
+    } else { r.fx0 = b.left; r.fx1 = b.right; r.side0 = null; r.side = 'left'; r.grow = 0; }
     const fl = r.side === 'right' ? bl + iw - r.fw : bl;
     const st = f.style, w = r.fw + 'px', hh = r.fh + 'px', l = fl + 'px', tp = bt + 'px';
     if (st.width !== w) st.width = w; if (st.height !== hh) st.height = hh; if (st.left !== l) st.left = l; if (st.top !== tp) st.top = tp;
+  }
+  function spFinalSize(box, live) {
+    if (!live.length) return null;
+    const keep = live.map(a => a.currentTime);
+    try {
+      live.forEach(a => { const k = a.effect.getComputedTiming(); a.currentTime = Math.max(0, (k.endTime || 0) - 1); });
+      return { w: box.clientWidth, h: box.clientHeight };
+    } catch (e) { return null; }
+    finally { live.forEach((a, i) => { try { a.currentTime = keep[i]; } catch (e) {} }); }
   }
   /* ما دام إطارٌ حيٌّ والتبويبُ ظاهر: تُطابَق النوافذُ صناديقَها كلَّ إطار (قراءةُ المواضع وحدها حين لا يتغيّر شيء) */
   function spTick() {
