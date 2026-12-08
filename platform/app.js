@@ -49208,13 +49208,34 @@ void main() {
       if (f.parentElement !== spHold) continue;
       const m = [...document.querySelectorAll('#cm-body .pk-sp__mount[data-spk]')].find(x => x.dataset.spk === key && x.dataset.pkid === id
         && (x.dataset.page || '') === page && !x.querySelector('iframe'));
-      if (m) { try { m.moveBefore(f, null); const L = m.closest('.pk-sp__box').querySelector('.pk-sp__load'); if (L) L.remove(); continue; } catch (e) {} }   /* الصفحةُ حيّة: لا شاشةَ تحميلٍ ولا ذوبان */
+      if (m) { try { m.moveBefore(f, null); const bx = m.closest('.pk-sp__box'), L = bx.querySelector('.pk-sp__load'); if (L) L.remove(); spSize(bx); continue; } catch (e) {} }   /* الصفحةُ حيّة: لا شاشةَ تحميلٍ ولا ذوبان */
       if (spIO) spIO.unobserve(f); SP_FR.delete(f); f.remove();
     }
   }
-  /* (كان هنا تثبيتُ حجم الإطار أثناء الحركة ثمّ أخذُه الجديدَ مرّةً عند سكونها — فيقفز في آخرها: شِيل بطلب صاحب الموقع.
-     الإطارُ يتبع المساحةَ إطارًا إطارًا كاللوح الأصليّ، وما يُخفّف الصفحةَ داخله هو ‎<ac-canvas>‎) */
-  function spSize() {}
+  /* ===== الحجمُ أثناء حركة المساحات المجاورة =====
+     الإطارُ من موقعٍ آخر: كلُّ تغيّرٍ في عرضه يجعل المتصفّحَ ينتظر الصفحةَ لترسم نفسها بالحجم الجديد قبل أن يُكمل
+     (قيس: إطاراتٌ ‎250–417ms‎ والعرضُ يقفز ‎1219→830‎ دفعةً) — فالتغيّرُ إطارًا إطارًا هو الثقل. فمتى بدأ الصندوقُ يتغيّر
+     يُثبَّت الإطارُ بحجمه السابق عند الحافّة الساكنة (الزائدُ مقصوص)، وحين يسكن يأخذ حجمَه الجديد مرّةً واحدة —
+     ويُخبَر قبلها بالحافّة الساكنة (‎ac:ev anchor‎) فتُبقي الصفحةُ محتواها مكانه: لا قفزة (كانت القفزةُ أنّ الصفحة
+     تعيد «ملاءمتها» أو تُبقي مركزَها فينزاح ما يراه القارئ) */
+  var spRO = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => {
+    const box = e.target, f = box.querySelector('iframe.pk-sp__frame'), r = box.getBoundingClientRect(), p = box._spR;
+    if (!box._spFz) box._spR = { left: r.left, right: r.right, width: r.width, height: r.height };
+    if (!f || !p || (Math.abs(p.width - r.width) < 1 && Math.abs(p.height - r.height) < 1 && !box._spFz)) return;
+    if (!box._spFz) {
+      box._spFz = 1; box._spSide = Math.abs(r.left - p.left) > Math.abs(r.right - p.right) ? 'right' : 'left';   /* الحافّةُ الساكنة */
+      Object.assign(f.style, { width: Math.round(p.width) + 'px', height: Math.round(p.height) + 'px', top: '0', bottom: 'auto',
+        left: box._spSide === 'left' ? '0' : 'auto', right: box._spSide === 'right' ? '0' : 'auto' });
+    }
+    clearTimeout(box._spT);
+    box._spT = setTimeout(() => {
+      const q = box.getBoundingClientRect(), o = box._spR;
+      spSend(f, { t: 'ac:ev', n: 'anchor', d: { side: box._spSide, dw: Math.round(q.width - o.width), dh: Math.round(q.height - o.height) } });
+      box._spFz = 0; box._spR = { left: q.left, right: q.right, width: q.width, height: q.height };
+      ['width', 'height', 'top', 'bottom', 'left', 'right'].forEach(k => f.style[k] = '');
+    }, 140);
+  })) : null;
+  function spSize(box) { if (spRO && box && !box._spO) { box._spO = 1; spRO.observe(box); } }
   var spFrameOf = src => { for (const [f, r] of SP_FR) { if (!f.isConnected) { SP_FR.delete(f); continue; } if (f.contentWindow === src) return [f, r]; } return [null, null]; };
   var spSend = (f, m) => { try { f.contentWindow.postMessage(m, SP_ORIGIN); } catch (e) {} };
   var spEv = (key, n, d) => { for (const [f, r] of SP_FR) if (r.key === key && f.isConnected) spSend(f, { t: 'ac:ev', n, d }); };
