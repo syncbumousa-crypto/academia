@@ -29,7 +29,7 @@
       if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
   </script>
   <script>
-    window.AC_MINV = 1819;
+    window.AC_MINV = 1820;
     window.AC_MIN = !!AC_MINV && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
     document.write('<link rel="stylesheet" href="../shared/styles' + (AC_MIN ? '.min.css?v=' + AC_MINV : '.css?v=1') + '">');
   </script>
@@ -870,6 +870,7 @@
     }
   </script>
   <!-- الجوال: شريطُ التبويب السفليّ والإعدادات — يعمل تحت ‎600px‎ وحدَه -->
+  <script>window.AC_MOBILE_DEFAULT = true;</script>
   <script src="../shared/mobile.js?v=13"></script>
   <!-- فتحُ مبدِّل المجتمع وإغلاقُه. والخياراتُ بلا أثرٍ بعدُ: وسمٌ ينتظر وصلَه -->
   <script>
