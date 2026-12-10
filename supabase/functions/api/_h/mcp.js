@@ -290,7 +290,7 @@ async function callTool(name, a, who) {
     const ib = await db.prepare('SELECT kind, payload, ts FROM mcp_inbox WHERE uid = ? AND code = ? AND done = 0 ORDER BY ts').bind(uid, c.code).all();
     return { course: { code: c.code, name: c.ar || c.full || '' }, exists: !!p, published: !!(p && p.st === 'pub'), title: T(d.title),
       summary: brief(d.deck), question_bank: brief(d.qb),
-      pending_drafts: (ib.results || []).map(r => { let x = {}; try { x = JSON.parse(r.payload); } catch (e) {} return { kind: r.kind, folder: x.folder, count: (x.items || []).length }; }) };
+      pending_drafts: (ib.results || []).map(r => { let x = {}; try { x = JSON.parse(r.payload); } catch (e) {} return { kind: r.kind, folder: x.folder, area: x.area, count: (x.items || x.ops || x.cards || []).length }; }) };
   }
   if (name === 'add_summary' || name === 'add_questions') {
     const folder = clip(a.folder, 160).trim();
@@ -626,7 +626,8 @@ export async function onRequest({ request, params }) {
       const s = await session(request); if (!s) return J({ error: 'auth' }, 401);
       if (m === 'GET') {
         const rs = await db.prepare('SELECT id, code, kind, payload, ts FROM mcp_inbox WHERE uid = ? AND done = 0 ORDER BY ts LIMIT 100').bind(s.uid).all();
-        return J({ items: (rs.results || []).map(r => { let p = {}; try { p = JSON.parse(r.payload); } catch (e) {} return { id: r.id, code: r.code, kind: r.kind, ts: r.ts, folder: p.folder, items: p.items || [], del: p.del || [], by: p.by || '' }; }) });
+        return J({ items: (rs.results || []).map(r => { let p = {}; try { p = JSON.parse(r.payload); } catch (e) {} /* الحمولةُ كلُّها (كانت تُعاد من حقولٍ ثابتة فتسقط ‎ops/area‎ لأداة المجلدات و‎cards‎ لبطائق الملخص: تصل فارغةً وتُعلَّم منجزة) */
+          return Object.assign({}, p, { id: r.id, code: r.code, kind: r.kind, ts: r.ts, folder: p.folder, items: p.items || [], del: p.del || [], by: p.by || '' }); }) });
       }
       if (m === 'POST') {
         const b = await form(request), ids = (Array.isArray(b.done) ? b.done : []).map(String).slice(0, 100);
