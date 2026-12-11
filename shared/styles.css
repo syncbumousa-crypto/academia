@@ -21139,3 +21139,26 @@ html[data-theme="dark"] #cm-body .pk-sp__load > i { background: #333b3f; border-
    الإطارُ كان داخل الحدّ فيبقى الحدُّ حلقةً فاتحةً حول صفحةٍ داكنة. وفيه مساحةٌ حيّة: لا حدَّ ولا خطّ — والإطارُ يملؤه كلَّه */
 #cm-body .pk-sp__box:has(> .pk-sp__mount.is-live) { border-color: transparent !important; }
 #cm-body .pk-sp__box:has(> .pk-sp__mount.is-live) > .pk-nclip { display: none !important; }
+
+/* ===== «المجموعات»: بابٌ دائريّ قبل تبويبات المادّة (الاقتراحُ ٣ — طلبُ صاحب الموقع) =====
+   ليس قسمَ مساهماتٍ فلا دوائرَ فيه ولا يتّصل بالنافذة كالتبويب: دائرةٌ بلونها الخاصّ،
+   واسمُها تحتها، وحين تُختار تمتلئ. والحالُ الفارغة في ‎.cm-groups-pane‎ إلى أن تُبنى المجموعات */
+:root { --grp-bg: #e2f4f0; --grp-ln: #3a9c8c; --grp-fg: #1d7a6c; --grp-on-fg: #ffffff; --grp-nm: #1d6f63; }
+[data-theme="dark"] { --grp-bg: #0f3b37; --grp-ln: #2f8f80; --grp-fg: #5fd3c0; --grp-on-fg: #06302a; --grp-nm: #c9f5ec; }
+.cm-panel .cm-tabs > button.cm-groups {
+  flex: none !important; align-self: center; position: relative;
+  width: 52px; min-width: 0; height: 52px; padding: 0 !important; margin: 0 0 20px; margin-inline-end: 14px;
+  border-radius: 50% !important; border: 1.5px solid var(--grp-ln); background: var(--grp-bg); color: var(--grp-fg);
+  display: grid !important; place-items: center; transition: background .18s, color .18s, transform .18s;
+}
+.cm-panel .cm-tabs > button.cm-groups .cm-tabic { width: 23px; height: 23px; opacity: 1; }
+.cm-panel .cm-tabs > button.cm-groups:hover { transform: translateY(-1px); background: var(--grp-bg); filter: brightness(1.12); }
+.cm-panel .cm-tabs > button.cm-groups.on { background: var(--grp-fg); color: var(--grp-on-fg); margin-bottom: 20px; z-index: auto; }
+.cm-panel .cm-tabs > button.cm-groups.on::before,
+.cm-panel .cm-tabs > button.cm-groups.on::after { display: none; }
+.cm-groups__nm { position: absolute; top: 100%; margin-top: 4px; inset-inline: -24px; text-align: center; font-size: 11px; font-weight: 700; line-height: 1.2; color: var(--grp-nm); white-space: nowrap; pointer-events: none; }
+.cm-groups-pane { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 56px 20px 64px; }
+.cm-groups-pane__ic { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--grp-bg); color: var(--grp-fg); border: 1.5px solid var(--grp-ln); margin-bottom: 6px; }
+.cm-groups-pane__ic .cm-tabic { width: 28px; height: 28px; }
+.cm-groups-pane b { font-size: 16px; }
+.cm-groups-pane p { margin: 0; font-size: 13.5px; color: var(--u-sub, #8fa6ab); max-width: 360px; line-height: 1.6; }

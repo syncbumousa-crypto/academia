@@ -328,3 +328,8 @@ html.m-app .cm-panel .cm-tabs button.on .cm-face--count { margin-inline-start: -
 
 /* الموقعُ صار يرسم عدسةً بنفسه (‎.srch-ic‎) بعد هذه الواجهة: تكفي عدسةُ الحقل هنا */
 html.m-app #panel-market .searchbox--ic > .srch-ic { display: none; }
+
+/* «المجموعات» على الجوال: دائرةٌ صغيرةٌ بلا اسم، لا تتمدّد كالتبويب المختار */
+html.m-app .cm-panel .cm-tabs > button.cm-groups { flex: none !important; flex-grow: 0 !important; width: 38px; height: 38px; margin: 0 0 4px; margin-inline-end: 4px; }
+html.m-app .cm-panel .cm-tabs > button.cm-groups .cm-tabic { width: 19px; height: 19px; }
+html.m-app .cm-groups__nm { display: none; }
