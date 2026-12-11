@@ -148,3 +148,9 @@ html[data-theme="light"]:root .cm-docmenu .drl-row.on * { color: #123f45 !import
 html[data-theme="light"] .drl-q,
 html[data-theme="light"] .fcol-search { background: #f2f5f5 !important; box-shadow: none !important; border-color: transparent !important; }
 html[data-theme="light"]:root .post-menu__list.cm-docmenu b { color: #123f45 !important; }
+
+/* مجموعاتُ المادّة: لوحٌ أبيضُ مصمتٌ كقائمة الفلاتر في الفاتح */
+html[data-theme="light"]:root .ggw {
+  background: #ffffff; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-ink) 10%, #fff), 0 2px 8px color-mix(in srgb, var(--glass-ink) 6%, transparent), 0 28px 56px -24px color-mix(in srgb, var(--glass-ink) 34%, transparent);
+}

@@ -33,6 +33,7 @@ import * as comments from './_h/comments.js';
 import * as admin    from './_h/admin.js';
 import * as mcp      from './_h/mcp.js';
 import * as space    from './_h/space.js';
+import * as groups   from './_h/groups.js';
 import { oops } from './_err.js';
 import { runCom, COMS } from './_db.js';
 
@@ -50,6 +51,7 @@ const ROUTES = [
   ['/api/admin',    admin],
   ['/api/mcp',      mcp],     /* موصّلُ Claude وChatGPT (ROADMAP-MCP) */
   ['/api/space',    space],   /* المساحةُ المبرمَجة (ROADMAP-MCP2) */
+  ['/api/groups',   groups],  /* مجموعاتُ المادّة */
   /* و‎/api/nook‎ لم تُنقل: ‎udoc‎ خلفتها، والعميل لا يناديها، وجدولها لم يُنشا.
      وتبقى في كلاودفلير للمتصفح الذي لم يُحدَّث حتى يُطفا الخادم القديم. */
 ];

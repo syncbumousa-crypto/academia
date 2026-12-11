@@ -182,3 +182,9 @@ html[data-theme="light"] .xt-skin {
   --u-btntx: #3f6476; --u-av: #dcebf3; --u-badge: #e8f3f9; --u-mid: #c6d9e3;
   --u-stypeon-bg: #1a8abe;
 }
+
+/* مجموعاتُ المادّة: لوحٌ أبيضُ مصمتٌ كقائمة الفلاتر في الفاتح */
+html[data-theme="light"]:root .ggw {
+  background: #ffffff; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-ink) 10%, #fff), 0 2px 8px color-mix(in srgb, var(--glass-ink) 6%, transparent), 0 28px 56px -24px color-mix(in srgb, var(--glass-ink) 34%, transparent);
+}

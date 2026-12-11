@@ -4913,6 +4913,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   $('.cm-panel').addEventListener('click', e => {
     const b = e.target.closest('button[data-tab]'); if (!b) return;
     const t = b.dataset.tab;
+    if (t === 'groups') { grpDoor(); return; }   /* «المجموعات» بابٌ لقائمةٍ عائمة لا تبويبُ قسم */
     /* دائرة «أنا/+» في زر البند = فتح محرر مساهمتي في ذلك البند (بديل كومنت البذرة) */
     if (e.target.closest('.cm-face--me')) {
       if (!memberGate(T().needAcctPost)) return;   /* بابُ المساهمة للأعضاء */
@@ -29502,6 +29503,458 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     },
   };
 
+  /* ============================================================
+     مجموعاتُ المادّة — بابٌ دائريّ ⇐ قائمةٌ زجاجيّة ⇐ نافذةُ محادثةٍ عائمة
+     ============================================================
+     القائمةُ والنافذةُ والفلاترُ زجاجُ لوح فلاتر البحث نفسُه (‎--glass‎ وأخواتها)،
+     فتأخذ ألوانَ كلِّ مجتمعٍ من صفحته بلا شيءٍ يُكتب له. والنافذةُ تُنقل وتُلصق بالحوافّ
+     بآليّة نافذة البطائق حرفًا بحرف (‎cdZoneAt · cdShowZone · cdAimZone · cdMorph · cdSnapTo ·
+     cdHang‎) — منسوخةً لا مستعارة: تلك معلّقةٌ على ‎cardDlg‎ و‎#card-modal‎ ولا تصلح لغيرهما. */
+  const grpURL = q => (ASSET_BASE ? new URL('api/groups' + (q || ''), window.AC_API_BASE || ASSET_BASE).href
+                                  : (window.AC_API_ORIGIN || location.origin) + '/api/groups' + (q || ''));
+  const GL = (ar, en) => (state.lang === 'en' ? en : ar);
+  const GIC = {
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg>',
+    filter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
+    globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5S9.6 5.9 12 3.5z"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4 4 11l6 2 2 6z"/><path d="m10 13 4-4"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/></svg>',
+    reply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8 5 12l5 4"/><path d="M5 12h9a5 5 0 0 1 5 5v1"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  };
+  const GCOL = ['#2f8f80', '#b85a78', '#3f7fbf', '#c08a2e', '#7a62b8', '#4f8a3c', '#c0644a', '#3a8aa8'];
+  const gColor = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return GCOL[Math.abs(h) % GCOL.length]; };
+  const gAbbr = n => { const w = String(n || '').trim().split(/\s+/); const d = w.find(x => /\d/.test(x)); return esc(d ? d.replace(/[^\d٠-٩]/g, '').slice(0, 3) || w[0].slice(0, 2) : (w[0] || '؟').slice(0, 1)); };
+  const gTime = ts => {
+    if (!ts) return '';
+    const d = new Date(ts), n = new Date(), loc = state.lang === 'en' ? 'en-GB' : 'ar-SA';
+    if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' });
+    const y = new Date(n); y.setDate(n.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return GL('أمس', 'Yesterday');
+    return d.toLocaleDateString(loc, { day: 'numeric', month: 'short' });
+  };
+  const G = { code: null, list: [], loaded: false, pop: null, flt: null, fltOpen: false, sort: 'new', show: 'all', q: '',
+              dock: null, gid: null, msgs: [], meta: null, poll: 0, reply: null, W: { dx: 0, dy: 0, snap: null, pre: null } };
+  async function grpJ(q, opt) {
+    const r = await apiFetch(grpURL(q), opt);
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    return { ok: r.ok, status: r.status, j };
+  }
+  const grpPost = (p, body) => grpJ(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+  function grpDoorEl() { return document.querySelector('#cm-tabs .cm-groups'); }
+  function grpBadge() {
+    const d = grpDoorEl(); if (!d) return;
+    d.classList.toggle('is-open', !!(G.pop || G.dock));
+    const n = G.list.reduce((s, g) => s + (g.unread || 0), 0);
+    let em = d.querySelector('.cm-groups__n');
+    if (!n) { if (em) em.remove(); return; }
+    if (!em) { em = document.createElement('em'); em.className = 'cm-groups__n'; d.appendChild(em); }
+    em.textContent = n > 99 ? '99+' : n;
+  }
+  async function grpLoad() {
+    if (!SRV_ON() || !G.code) return;
+    const code = G.code;
+    try {
+      const { ok, j } = await grpJ('?code=' + encodeURIComponent(code));
+      if (!ok || code !== G.code) return;
+      G.list = j.groups || []; G.loaded = true;
+    } catch (e) { return; }
+    grpBadge(); if (G.pop) grpPaintPop();
+  }
+  /* تبدّلُ المادّة: القائمةُ تُطوى وتُجلب مجموعاتُ الجديدة (للرقم على الباب) — والنافذةُ تبقى، فهي لمجموعةٍ بعينها */
+  function grpCourse(code) {
+    if (G.code === code) return;
+    G.code = code; G.list = []; G.loaded = false; grpClosePop();
+    setTimeout(grpLoad, 400);
+  }
+
+  /* ---------- القائمة ---------- */
+  function grpRows() {
+    const q = G.q.trim().toLowerCase();
+    let L = G.list.filter(g => (G.show === 'in' ? (g.my === 'owner' || g.my === 'member') : G.show === 'out' ? !(g.my === 'owner' || g.my === 'member') : true)
+      && (!q || String(g.name).toLowerCase().includes(q)));
+    if (G.sort === 'new') L = L.slice().sort((a, b) => (b.last_ts || 0) - (a.last_ts || 0));
+    if (G.sort === 'act') L = L.slice().sort((a, b) => (b.online || 0) - (a.online || 0) || (b.last_ts || 0) - (a.last_ts || 0));
+    if (G.sort === 'big') L = L.slice().sort((a, b) => (b.n || 0) - (a.n || 0));
+    if (!L.length) return `<p class="ggw-none">${G.loaded ? (G.list.length ? GL('ما فيه مجموعات تطابق البحث', 'No groups match') : GL('ما فيه مجموعات لهذي المادة بعد. أنشئ أوّل وحدة.', 'No groups for this course yet. Create the first one.')) : GL('يُحمَّل…', 'Loading…')}</p>`;
+    return L.map(g => {
+      const inside = g.my === 'owner' || g.my === 'member';
+      const lk = g.vis === 'priv' ? `<span class="ggw-lk" title="${GL('خاصة', 'Private')}">${GIC.lock}</span>` : '';
+      const sub = inside
+        ? (g.last ? esc(g.last.name + ': ' + g.last.txt) : GL('ما فيه رسائل بعد', 'No messages yet'))
+        : esc(g.n + ' ' + GL('عضو', 'members')) + (g.online ? ' · ' + g.online + ' ' + GL('متصلين', 'online') : '') + (g.vis === 'priv' ? ' · ' + GL('خاصة', 'Private') : '');
+      const side = inside
+        ? `<div class="ggw-mt"><span>${esc(gTime(g.last ? g.last.ts : g.last_ts))}</span>${g.unread ? `<span class="ggw-unr">${g.unread > 99 ? '99+' : g.unread}</span>` : '<span class="ggw-unr is-0"></span>'}</div>`
+        : g.my === 'pending' ? `<span class="ggw-wait">${GL('بانتظار الموافقة', 'Pending')}</span>`
+        : g.vis === 'priv' ? `<button type="button" class="ggw-req" data-gjoin="${esc(g.id)}">${GIC.lock}${GL('اطلب', 'Request')}</button>`
+        : `<button type="button" class="ggw-join" data-gjoin="${esc(g.id)}">${GL('انضم', 'Join')}</button>`;
+      return `<div class="ggw-row" data-gid="${esc(g.id)}" role="button" tabindex="0"><span class="ggw-av" style="background:${gColor(g.id)}">${gAbbr(g.name)}</span>`
+        + `<div class="ggw-tx"><b>${esc(g.name)}${lk}</b><s>${sub}</s></div>${side}</div>`;
+    }).join('');
+  }
+  const GSORT = [['new', 'الأحدث', 'Newest'], ['act', 'الأنشط', 'Most active'], ['big', 'الأكثر أعضاء', 'Most members']];
+  const GSHOW = [['all', 'الكل', 'All'], ['in', 'انضممت لها', 'Joined'], ['out', 'لم أنضم لها', 'Not joined']];
+  function grpPaintPop() {
+    const p = G.pop; if (!p) return;
+    const keepQ = p.querySelector('.ggw-search input');
+    const hadFocus = keepQ && document.activeElement === keepQ;
+    const tag = (arr, v) => { const x = arr.find(a => a[0] === v); return x ? GL(x[1], x[2]) : ''; };
+    const acts = (G.sort !== 'new' ? `<span>${tag(GSORT, G.sort)}</span>` : '') + (G.show !== 'all' ? `<span>${tag(GSHOW, G.show)}</span>` : '');
+    p.innerHTML = `<div class="ggw-h"><b>${GL('المجموعات', 'Groups')}</b><button type="button" class="ggw-add" data-gnew>${GIC.plus}${GL('جديدة', 'New')}</button></div>`
+      + `<div class="ggw-sr"><label class="ggw-search">${GIC.search}<input type="search" value="${esc(G.q)}" placeholder="${GL('ابحث عن مجموعة…', 'Search groups…')}"></label>`
+      + `<button type="button" class="ggw-ib${G.fltOpen ? ' on' : ''}" data-gflt title="${GL('تصفية وترتيب', 'Filter and sort')}">${GIC.filter}</button></div>`
+      + (acts ? `<div class="ggw-acts">${acts}</div>` : '')
+      + `<div class="ggw-lw"><div class="ggw-list">${grpRows()}</div><div class="ggw-bar"><i></i></div></div>`;
+    if (hadFocus) { const i = p.querySelector('.ggw-search input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+    grpWireBar(p.querySelector('.ggw-list'), p.querySelector('.ggw-bar'));
+    grpPlaceFlt();
+  }
+  function grpPlacePop() {
+    const p = G.pop, d = grpDoorEl(); if (!p || !d) return;
+    const r = d.getBoundingClientRect(), w = p.offsetWidth || 360, rtl = state.lang !== 'en';
+    let left = rtl ? r.right - w + 14 : r.left - 14;
+    left = Math.max(10, Math.min(innerWidth - w - 10, left));
+    p.style.left = left + 'px'; p.style.top = Math.min(r.bottom + 14, innerHeight - 120) + 'px';
+    grpPlaceFlt();
+  }
+  function grpOpenPop() {
+    if (G.pop) return;
+    const p = document.createElement('div'); p.className = 'ggw ggw-pop'; p.setAttribute('role', 'dialog');
+    document.body.appendChild(p); G.pop = p;
+    grpPaintPop(); grpPlacePop();
+    requestAnimationFrame(() => p.classList.add('in'));
+    grpLoad(); grpBadge();
+  }
+  function grpClosePop() {
+    if (G.flt) { G.flt.remove(); G.flt = null; }
+    G.fltOpen = false;
+    if (G.pop) { G.pop.remove(); G.pop = null; }
+    grpBadge();
+  }
+  /* الفلاترُ نافذةٌ صغيرةٌ تنبثق بجانب القائمة ولا تمدّها */
+  function grpPlaceFlt() {
+    if (!G.fltOpen || !G.pop) { if (G.flt) { G.flt.remove(); G.flt = null; } return; }
+    const fresh = !G.flt;
+    if (fresh) { G.flt = document.createElement('div'); G.flt.className = 'ggw ggw-flt'; document.body.appendChild(G.flt); }
+    const chips = (arr, cur, k) => `<div class="ggw-chips" data-gk="${k}">` + arr.map(a => `<button type="button" data-gv="${a[0]}" class="${a[0] === cur ? 'on' : ''}">${GL(a[1], a[2])}</button>`).join('') + '</div>';
+    G.flt.innerHTML = `<p>${GL('الترتيب', 'Sort')}</p>` + chips(GSORT, G.sort, 'sort') + `<p>${GL('المجموعات', 'Groups')}</p>` + chips(GSHOW, G.show, 'show');
+    const b = G.pop.querySelector('[data-gflt]').getBoundingClientRect(), pr = G.pop.getBoundingClientRect(), rtl = state.lang !== 'en';
+    G.flt.style.top = (b.top - 10) + 'px';
+    G.flt.style.left = (rtl ? pr.left - 248 - 10 : pr.right + 10) + 'px';
+    if (fresh) requestAnimationFrame(() => G.flt && G.flt.classList.add('in')); else G.flt.classList.add('in');
+  }
+  /* شريطُ التقليب: نحيفٌ هادئٌ على حافّة النافذة، يُسحب ويُضغط */
+  function grpWireBar(L, B) {
+    if (!L || !B) return;
+    const T0 = B.firstChild;
+    const paint = () => {
+      const h = L.clientHeight, sh = L.scrollHeight;
+      B.classList.toggle('off', sh <= h + 1);
+      const th = Math.max(28, h * h / (sh || 1)), max = h - th;
+      T0.style.height = th + 'px'; T0.style.transform = 'translateY(' + (sh > h ? L.scrollTop / (sh - h) * max : 0) + 'px)';
+    };
+    L.onscroll = paint; paint(); L._gpaint = paint;
+    T0.onpointerdown = e => {
+      e.preventDefault(); e.stopPropagation(); T0.setPointerCapture(e.pointerId); B.classList.add('drag');
+      const y0 = e.clientY, s0 = L.scrollTop, k = (L.scrollHeight - L.clientHeight) / Math.max(1, L.clientHeight - T0.offsetHeight);
+      T0.onpointermove = ev => { L.scrollTop = s0 + (ev.clientY - y0) * k; };
+      T0.onpointerup = () => { T0.onpointermove = T0.onpointerup = null; B.classList.remove('drag'); };
+    };
+    B.onpointerdown = e => {
+      if (e.target === T0) return;
+      const r = B.getBoundingClientRect(); L.scrollTo({ top: (e.clientY - r.top) / r.height * (L.scrollHeight - L.clientHeight), behavior: 'smooth' });
+    };
+  }
+
+  /* ---------- الإنشاء ---------- */
+  function grpNew() {
+    if (!memberGate(GL('سجّل دخولك عشان تنشئ مجموعة', 'Sign in to create a group'))) return;
+    let vis = 'pub';
+    const m = document.createElement('div'); m.className = 'ggw-modal';
+    m.innerHTML = `<form class="ggw ggw-form"><h3>${GL('مجموعة جديدة', 'New group')}<button type="button" class="ggw-ib" data-gx aria-label="${GL('إغلاق', 'Close')}">${GIC.x}</button></h3>`
+      + `<label><span>${GL('اسم المجموعة', 'Group name')}</span><input name="n" maxlength="60" required placeholder="${GL('مثلاً: شعبة 02، أو مراجعة الفاينل', 'e.g. Section 02, or Final review')}"></label>`
+      + `<label><span>${GL('وصف قصير (اختياري)', 'Short description (optional)')}</span><textarea name="d" maxlength="300" rows="2" placeholder="${GL('وش هدف المجموعة؟', 'What is the group for?')}"></textarea></label>`
+      + `<div><span class="ggw-lab">${GL('من يقدر ينضم؟', 'Who can join?')}</span><div class="ggw-vis">`
+      + `<button type="button" class="on" data-gvis="pub"><b>${GIC.globe}${GL('عامة', 'Public')}</b><small>${GL('تظهر لكل طلاب المادة وينضمون مباشرة', 'Anyone in the course can join right away')}</small></button>`
+      + `<button type="button" data-gvis="priv"><b>${GIC.lock}${GL('خاصة', 'Private')}</b><small>${GL('تظهر بقفل، والانضمام بطلب توافق عليه', 'Shown with a lock; people ask to join and you approve')}</small></button></div></div>`
+      + `<p class="ggw-err" hidden></p><div class="ggw-fa"><button type="submit" class="ggw-add">${GL('أنشئ المجموعة', 'Create group')}</button><button type="button" class="ggw-cn" data-gx>${GL('إلغاء', 'Cancel')}</button></div></form>`;
+    document.body.appendChild(m);
+    const f = m.querySelector('form');
+    setTimeout(() => f.n.focus(), 30);
+    m.addEventListener('click', e => {
+      const v = e.target.closest('[data-gvis]');
+      if (v) { vis = v.dataset.gvis; m.querySelectorAll('[data-gvis]').forEach(x => x.classList.toggle('on', x === v)); return; }
+      if (e.target === m || e.target.closest('[data-gx]')) m.remove();
+    });
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = f.n.value.trim(); if (!name) return;
+      const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+      const { ok, j, status } = await grpPost('', { code: G.code, name, descr: f.d.value.trim(), vis });
+      btn.disabled = false;
+      if (!ok) { const er = f.querySelector('.ggw-err'); er.hidden = false; er.textContent = status === 429 ? GL('أنشأت مجموعات كثيرة اليوم، جرّب بكرة', 'Too many groups today, try tomorrow') : GL('تعذّر الإنشاء، جرّب مرة ثانية', 'Could not create, try again'); return; }
+      m.remove(); await grpLoad(); grpOpenDock(j.id);
+    });
+  }
+
+  /* ---------- نافذةُ المحادثة ---------- */
+  const GRAIL = (cls, t, d, marks) => `<button type="button" class="cd-wb ${cls} ggw-rl" title="${t}" aria-label="${t}"><svg class="cd-wb__rl" viewBox="0 0 60 60" aria-hidden="true"><path class="cd-wb__hit" d="${d}"/><path class="cd-wb__grip" d="${d}"/>${marks}</svg></button>`;
+  const grpRails = () => '<div class="ggw-rails">'
+    + GRAIL('cd-wb--mn', GL('تصغير', 'Minimise'), 'M13 4H25', '<path class="cd-wb__dash" d="M16.4 4H21.6"/>')
+    + GRAIL('cd-wb--mx' + (G.W.snap ? ' is-rs' : ''), G.W.snap ? GL('استعادة', 'Restore') : GL('تكبير', 'Maximise'), 'M30.5 4H34A22 22 0 0 1 56 26V29.5', '<circle class="cd-wb__dot" cx="45" cy="6.95" r="1.4"/><circle class="cd-wb__dot" cx="53.05" cy="15" r="1.4"/>')
+    + GRAIL('cd-wb--x', GL('إغلاق', 'Close'), 'M56 35V47', '<circle class="cd-wb__dot" cx="56" cy="41" r="1.4"/>') + '</div>';
+  function grpOpenDock(gid) {
+    const g = G.list.find(x => x.id === gid);
+    if (g && !(g.my === 'owner' || g.my === 'member')) return;
+    grpClosePop();
+    if (G.gid !== gid) { G.msgs = []; G.meta = null; G.reply = null; }
+    G.gid = gid;
+    if (!G.dock) {
+      const d = document.createElement('div'); d.className = 'ggw ggw-dock'; d.setAttribute('role', 'dialog');
+      document.body.appendChild(d); G.dock = d;
+      d.innerHTML = grpRails() + `<div class="ggw-ch"></div><div class="ggw-pin" hidden></div><div class="ggw-req-strip" hidden></div>`
+        + `<div class="ggw-lw ggw-lw--m"><div class="ggw-msgs"></div><div class="ggw-bar"><i></i></div></div>`
+        + `<div class="ggw-rep" hidden></div><form class="ggw-in"><textarea rows="1" maxlength="4000" placeholder="${GL('اكتب رسالة…', 'Write a message…')}"></textarea><button type="submit" class="ggw-send" aria-label="${GL('إرسال', 'Send')}">${GIC.send}</button></form>`;
+      grpApplyPos(); if (G.W.snap) d.classList.add('is-maxed', 'snap-' + G.W.snap);
+      grpWireDock(d);
+    }
+    grpPaintHead(); grpPaintMsgs(true);
+    grpPull(true);
+    clearInterval(G.poll); G.poll = setInterval(() => { if (!document.hidden) grpPull(false); }, 4000);
+    grpBadge();
+  }
+  function grpCloseDock() {
+    clearInterval(G.poll); G.poll = 0;
+    if (G.dock) G.dock.remove();
+    G.dock = null; G.gid = null; G.msgs = []; G.meta = null;
+    grpShowZone(null);
+    grpBadge();
+  }
+  function grpPaintHead() {
+    const d = G.dock; if (!d) return;
+    const g = G.list.find(x => x.id === G.gid) || (G.meta && G.meta.group) || { name: '…', id: G.gid };
+    const m = G.meta;
+    const sub = m ? esc(m.n + ' ' + GL('عضو', 'members')) + (m.online ? ` · <span class="ggw-live"><i></i>${m.online} ${GL('متصلين', 'online')}</span>` : '') : '';
+    d.querySelector('.ggw-ch').innerHTML = `<span class="ggw-av" style="background:${gColor(G.gid)}">${gAbbr(g.name)}</span>`
+      + `<div class="ggw-tx"><b>${esc(g.name)}${g.vis === 'priv' ? `<span class="ggw-lk">${GIC.lock}</span>` : ''}</b><s>${sub}</s></div>`;
+    const pin = d.querySelector('.ggw-pin');
+    if (m && m.pin) { pin.hidden = false; pin.innerHTML = `${GIC.pin}<span><b>${GL('مثبتة:', 'Pinned:')}</b> ${esc(m.pin.txt)}</span>${m.owner ? `<button type="button" class="ggw-ib sm" data-gunpin aria-label="${GL('إلغاء التثبيت', 'Unpin')}">${GIC.x}</button>` : ''}`; }
+    else pin.hidden = true;
+    const rq = d.querySelector('.ggw-req-strip');
+    if (m && m.owner && m.pending && m.pending.length) {
+      rq.hidden = false;
+      rq.innerHTML = `<b>${GL('طلبات انضمام', 'Join requests')}</b>` + m.pending.map(p => `<span class="ggw-rq"><i>${esc(p.name || '—')}</i><button type="button" data-gok="${esc(p.uid)}">${GL('قبول', 'Accept')}</button><button type="button" data-gno="${esc(p.uid)}">${GL('رفض', 'Decline')}</button></span>`).join('');
+    } else rq.hidden = true;
+  }
+  function grpPaintMsgs(toEnd) {
+    const d = G.dock; if (!d) return;
+    const box = d.querySelector('.ggw-msgs');
+    const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    const me = G.meta && G.meta.me;
+    if (!G.msgs.length) box.innerHTML = `<p class="ggw-none">${G.meta ? GL('ابدأ المحادثة 👋', 'Start the conversation 👋') : GL('يُحمَّل…', 'Loading…')}</p>`;
+    else {
+      let out = '', lastDay = '';
+      const byId = {}; G.msgs.forEach(x => { byId[x.id] = x; });
+      G.msgs.forEach(x => {
+        const day = new Date(x.ts).toDateString();
+        if (day !== lastDay) { lastDay = day; const t = gTime(x.ts); out += `<span class="ggw-day">${day === new Date().toDateString() ? GL('اليوم', 'Today') : esc(/:/.test(t) ? '' : t)}</span>`; }
+        const mine = x.uid === me, rp = x.reply && byId[x.reply];
+        const tm = new Date(x.ts).toLocaleTimeString(state.lang === 'en' ? 'en-GB' : 'ar-SA', { hour: 'numeric', minute: '2-digit' });
+        out += `<div class="ggw-m${mine ? ' me' : ''}" data-mid="${esc(x.id)}">`
+          + (mine ? '' : (x.img ? `<img class="ggw-pav" src="${esc(assetURL(x.img))}" alt="">` : `<span class="ggw-pav" style="background:${gColor(x.uid)}">${esc(String(x.name || '؟').slice(0, 1))}</span>`))
+          + `<div class="ggw-bb">${mine ? '' : `<small style="color:${gColor(x.uid)}">${esc(x.name || '—')}</small>`}`
+          + (rp ? `<div class="ggw-rp"><b>${esc(rp.name || '')}</b>${esc(String(rp.txt).slice(0, 90))}</div>` : '')
+          + `<span class="ggw-t">${esc(x.txt)}</span><span class="ggw-tm">${tm}</span></div>`
+          + `<div class="ggw-mact"><button type="button" class="ggw-ib sm" data-greply="${esc(x.id)}" title="${GL('رد', 'Reply')}">${GIC.reply}</button>`
+          + (G.meta && G.meta.owner ? `<button type="button" class="ggw-ib sm" data-gpin="${esc(x.id)}" title="${GL('تثبيت', 'Pin')}">${GIC.pin}</button>` : '') + '</div></div>';
+      });
+      box.innerHTML = out;
+    }
+    if (toEnd || atEnd) box.scrollTop = box.scrollHeight;
+    grpWireBar(box, d.querySelector('.ggw-lw--m .ggw-bar'));
+  }
+  let grpPulling = false;
+  async function grpPull(first) {
+    if (!G.gid || grpPulling) return;
+    grpPulling = true;
+    const gid = G.gid, after = !first && G.msgs.length ? G.msgs[G.msgs.length - 1].ts : 0;
+    try {
+      const { ok, j, status } = await grpJ('/msgs?gid=' + encodeURIComponent(gid) + '&after=' + after);
+      if (gid !== G.gid) return;
+      if (!ok) { if (status === 403 || status === 404) { grpCloseDock(); grpLoad(); } return; }
+      const prevPin = G.meta && G.meta.pin && G.meta.pin.id, prevPend = G.meta && (G.meta.pending || []).length;
+      G.meta = j;
+      const fresh = (j.msgs || []).filter(x => !G.msgs.some(y => y.id === x.id));
+      if (first) G.msgs = j.msgs || []; else if (fresh.length) G.msgs = G.msgs.concat(fresh);
+      const g = G.list.find(x => x.id === gid); if (g) g.unread = 0;
+      grpPaintHead();
+      if (first || fresh.length || (j.pin && j.pin.id) !== prevPin || (j.pending || []).length !== prevPend) grpPaintMsgs(first);
+      grpBadge();
+    } catch (e) { /* الشبكةُ تعود في النداء التالي */ }
+    finally { grpPulling = false; }
+  }
+  async function grpSend(txt) {
+    if (!G.gid || !txt.trim()) return;
+    const reply = G.reply; G.reply = null; grpPaintReply();
+    const tmp = { id: 'tmp' + Date.now(), uid: G.meta && G.meta.me, txt: txt.trim(), reply, ts: Date.now(), name: '' };
+    G.msgs.push(tmp); grpPaintMsgs(true);
+    const { ok, j } = await grpPost('/msgs', { gid: G.gid, txt, reply });
+    const i = G.msgs.indexOf(tmp);
+    if (ok) { if (i >= 0) { tmp.id = j.id; tmp.ts = j.ts; } }
+    else { if (i >= 0) G.msgs.splice(i, 1); grpPaintMsgs(); const ta = G.dock && G.dock.querySelector('.ggw-in textarea'); if (ta && !ta.value) ta.value = txt; }
+  }
+  function grpPaintReply() {
+    const d = G.dock; if (!d) return;
+    const r = d.querySelector('.ggw-rep'), x = G.reply && G.msgs.find(y => y.id === G.reply);
+    if (!x) { r.hidden = true; return; }
+    r.hidden = false;
+    r.innerHTML = `${GIC.reply}<span><b>${GL('رد على', 'Replying to')} ${esc(x.name || GL('رسالتك', 'your message'))}</b>${esc(String(x.txt).slice(0, 80))}</span><button type="button" class="ggw-ib sm" data-gnoreply>${GIC.x}</button>`;
+  }
+  function grpWireDock(d) {
+    const f = d.querySelector('.ggw-in'), ta = f.querySelector('textarea');
+    const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; };
+    ta.addEventListener('input', grow);
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });
+    f.addEventListener('submit', e => { e.preventDefault(); const v = ta.value; if (!v.trim()) return; ta.value = ''; grow(); grpSend(v); });
+    d.addEventListener('click', async e => {
+      if (e.target.closest('.ggw-rails .cd-wb--x')) { grpCloseDock(); return; }
+      if (e.target.closest('.ggw-rails .cd-wb--mx')) { grpSnapTo(G.W.snap ? null : 'full'); return; }
+      if (e.target.closest('.ggw-rails .cd-wb--mn')) { d.classList.toggle('is-min'); return; }
+      const rp = e.target.closest('[data-greply]');
+      if (rp) { G.reply = rp.dataset.greply; grpPaintReply(); ta.focus(); return; }
+      if (e.target.closest('[data-gnoreply]')) { G.reply = null; grpPaintReply(); return; }
+      const pn = e.target.closest('[data-gpin]');
+      if (pn) { await grpPost('/pin', { gid: G.gid, mid: pn.dataset.gpin }); grpPull(true); return; }
+      if (e.target.closest('[data-gunpin]')) { await grpPost('/pin', { gid: G.gid, mid: null }); grpPull(true); return; }
+      const ok = e.target.closest('[data-gok]'), no = e.target.closest('[data-gno]');
+      if (ok || no) { await grpPost('/approve', { gid: G.gid, uid: (ok || no).dataset[ok ? 'gok' : 'gno'], ok: !!ok }); grpPull(true); return; }
+      if (d.classList.contains('is-min') && e.target.closest('.ggw-ch')) d.classList.remove('is-min');
+    });
+  }
+
+  /* ---------- النقلُ والإلصاق (نسخةُ نافذة البطائق) ---------- */
+  const G_EDGE = 12, G_SNAPCLS = ['snap-full', 'snap-l', 'snap-r'], G_ORIG = { r: '100% 100%', l: '0% 100%' }, G_GROW = 240, G_MORPH = 340;
+  let gGrewAt = 0, gMorphT = null, gDrag = null;
+  const grpZoneAt = (x, y) => x <= G_EDGE ? 'l' : x >= innerWidth - G_EDGE ? 'r' : y <= G_EDGE ? 'full' : null;
+  function grpGhost() { let g = document.querySelector('.ggw-snap'); if (!g) { g = document.createElement('div'); g.className = 'ggw-snap'; document.body.appendChild(g); } return g; }
+  function grpShowZone(z, x) {
+    const g = document.querySelector('.ggw-snap') || (z ? grpGhost() : null); if (!g) return;
+    if (!z) { g.classList.remove('on'); return; }
+    const orig = z === 'full' ? Math.round(x == null ? innerWidth / 2 : x) + 'px 0%' : (G_ORIG[z] || '50% 50%');
+    if (g.classList.contains('on')) {
+      g.style.transition = 'none'; g.dataset.zone = z; g.style.transformOrigin = orig; g.style.transform = 'scale(.72)';
+      void g.offsetWidth; g.style.transition = ''; g.style.transform = ''; gGrewAt = Date.now(); return;
+    }
+    g.style.transformOrigin = orig; g.dataset.zone = z; g.classList.add('on'); gGrewAt = Date.now();
+  }
+  function grpAimZone(x) { const g = document.querySelector('.ggw-snap'); if (!g || !g.classList.contains('on') || Date.now() - gGrewAt < G_GROW) return; g.style.transformOrigin = Math.round(x) + 'px 0%'; }
+  function grpApplyPos() { const d = G.dock; if (!d) return; d.style.transform = (G.W.dx || G.W.dy) ? `translate3d(${G.W.dx}px, ${G.W.dy}px, 0)` : ''; }
+  function grpMorphEnd() { clearTimeout(gMorphT); gMorphT = null; const d = G.dock; if (!d) return; d.classList.remove('is-morph'); d.style.left = d.style.top = d.style.width = d.style.height = d.style.transition = ''; d.style.transform = ''; grpApplyPos(); }
+  function grpMorph(apply) {
+    const d = G.dock;
+    if (!d || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { grpMorphEnd(); apply(); return; }
+    const a = d.getBoundingClientRect(); grpMorphEnd(); apply(); const b = d.getBoundingClientRect();
+    if (Math.abs(a.left - b.left) + Math.abs(a.top - b.top) + Math.abs(a.width - b.width) + Math.abs(a.height - b.height) < 2) return;
+    const put = r => { d.style.left = r.left + 'px'; d.style.top = r.top + 'px'; d.style.width = r.width + 'px'; d.style.height = r.height + 'px'; };
+    d.classList.add('is-morph'); d.style.transform = 'none'; d.style.transition = 'none'; put(a); void d.offsetWidth; d.style.transition = ''; put(b);
+    gMorphT = setTimeout(grpMorphEnd, G_MORPH + 40);
+  }
+  function grpSnapTo(z, quiet) {
+    const d = G.dock; if (!d) return;
+    const wear = () => {
+      d.classList.remove(...G_SNAPCLS);
+      const was = G.W.snap; G.W.snap = z || null;
+      if (z) { if (!was) G.W.pre = { dx: G.W.dx, dy: G.W.dy }; G.W.dx = G.W.dy = 0; d.classList.add('is-maxed', 'snap-' + z); }
+      else { if (G.W.pre) { G.W.dx = G.W.pre.dx; G.W.dy = G.W.pre.dy; G.W.pre = null; } d.classList.remove('is-maxed'); }
+      d.classList.remove('is-min'); grpApplyPos();
+      const mx = d.querySelector('.ggw-rails .cd-wb--mx');
+      if (mx) { mx.classList.toggle('is-rs', !!G.W.snap); mx.title = G.W.snap ? GL('استعادة', 'Restore') : GL('تكبير', 'Maximise'); }
+    };
+    if (quiet) { grpMorphEnd(); wear(); } else grpMorph(wear);
+    setTimeout(() => { const L = G.dock && G.dock.querySelector('.ggw-msgs'); if (L && L._gpaint) L._gpaint(); }, G_MORPH + 60);
+  }
+  function grpHang(wantL, wantT) { const r = G.dock.getBoundingClientRect(); G.W.dx = wantL - (r.left - G.W.dx); G.W.dy = wantT - (r.top - G.W.dy); grpApplyPos(); }
+  document.addEventListener('pointerdown', e => {
+    if (e.button || !G.dock) return;
+    const grip = e.target.closest('.ggw-dock .ggw-ch');
+    if (!grip || e.target.closest('button, a, input, textarea')) return;
+    e.preventDefault();
+    const d = G.dock;
+    if (G.W.snap) {
+      const r0 = d.getBoundingClientRect(), fx = r0.width ? (e.clientX - r0.left) / r0.width : .5, gy = e.clientY - r0.top;
+      grpSnapTo(null, true);
+      grpHang(e.clientX - fx * d.getBoundingClientRect().width, e.clientY - gy);
+    }
+    const r = d.getBoundingClientRect(), ox = G.W.dx, oy = G.W.dy, baseL = r.left - ox, baseT = r.top - oy, lim = 60;
+    gDrag = { x: e.clientX, y: e.clientY, ox, oy, on: false, zone: null,
+      minX: lim - r.width - baseL, maxX: innerWidth - lim - baseL, minY: -baseT, maxY: innerHeight - lim - baseT };
+    document.body.classList.add('cd-grip');
+  });
+  document.addEventListener('pointermove', e => {
+    const s = gDrag; if (!s) return;
+    if (e.buttons === 0) { grpDragEnd(); return; }
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.on) { if (Math.abs(dx) + Math.abs(dy) < 4) return; s.on = true; document.body.classList.add('cd-moving'); }
+    e.preventDefault();
+    const x = s.ox + dx, y = s.oy + dy;
+    G.W.dx = x < s.minX ? s.minX : x > s.maxX ? s.maxX : x;
+    G.W.dy = y < s.minY ? s.minY : y > s.maxY ? s.maxY : y;
+    G.dock.style.transform = `translate3d(${G.W.dx}px, ${G.W.dy}px, 0)`;
+    const z = grpZoneAt(e.clientX, e.clientY);
+    if (z !== s.zone) { s.zone = z; grpShowZone(z, e.clientX); } else if (z === 'full') grpAimZone(e.clientX);
+  });
+  function grpDragEnd() {
+    if (!gDrag) return;
+    const z = gDrag.zone; document.body.classList.remove('cd-moving', 'cd-grip'); grpShowZone(null); gDrag = null;
+    if (z) grpSnapTo(z);
+  }
+  document.addEventListener('pointerup', grpDragEnd);
+  document.addEventListener('pointercancel', grpDragEnd);
+
+  /* ---------- الأحداث العامّة ---------- */
+  function grpDoor() {
+    if (G.pop) { grpClosePop(); return; }
+    grpOpenPop();
+  }
+  document.addEventListener('click', async e => {
+    if (!G.pop && !G.flt) return;
+    if (e.target.closest('.ggw-modal')) return;
+    if (G.flt && G.flt.contains(e.target)) {
+      const c = e.target.closest('[data-gv]'); if (!c) return;
+      G[c.parentNode.dataset.gk] = c.dataset.gv; grpPaintPop(); return;
+    }
+    if (G.pop && G.pop.contains(e.target)) {
+      if (e.target.closest('[data-gnew]')) { grpNew(); return; }
+      if (e.target.closest('[data-gflt]')) { G.fltOpen = !G.fltOpen; grpPaintPop(); return; }
+      const jb = e.target.closest('[data-gjoin]');
+      if (jb) {
+        if (!memberGate(GL('سجّل دخولك عشان تنضم', 'Sign in to join'))) return;
+        jb.disabled = true;
+        const { ok, j } = await grpPost('/join', { gid: jb.dataset.gjoin });
+        await grpLoad();
+        if (ok && j.role === 'member') grpOpenDock(jb.dataset.gjoin);
+        return;
+      }
+      const row = e.target.closest('[data-gid]');
+      if (row) { const g = G.list.find(x => x.id === row.dataset.gid); if (g && (g.my === 'owner' || g.my === 'member')) grpOpenDock(g.id); }
+      return;
+    }
+    if (e.target.closest('#cm-tabs .cm-groups')) return;
+    grpClosePop();
+  });
+  document.addEventListener('input', e => {
+    if (G.pop && e.target.closest('.ggw-search input')) { G.q = e.target.value; const L = G.pop.querySelector('.ggw-list'); L.innerHTML = grpRows(); grpWireBar(L, G.pop.querySelector('.ggw-bar')); }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const m = document.querySelector('.ggw-modal'); if (m) { m.remove(); return; }
+    if (G.pop) grpClosePop();
+  });
+  addEventListener('resize', () => { if (G.pop) grpPlacePop(); });
+  addEventListener('scroll', () => { if (G.pop) grpPlacePop(); }, { passive: true, capture: true });
+
   /* تعبئة واجهة المادة المشتركة #cm-ui — تُستدعى بعد تركيبها في مضيفها (نافذة أو صفحة) */
   /* ===== كونسبت الشابترات — تجريبيٌّ على مادّةٍ واحدة (‎IAS 111‎) =====
      المادّةُ التي لها شابترات يصير شريطُها شابتراتِها بدل الأقسام الثمانية كلّها.
@@ -34725,6 +35178,7 @@ void main() {
   });
 
   function fillCourseUI(code) {
+    try { grpCourse(code); } catch (e) { /* قبل أن تُعرَّف كتلةُ المجموعات وقتَ الإقلاع */ }   /* مجموعاتُ المادّة تتبعها */
     /* ===== في رفّ السوق: لا قسمَ مختارٌ حتى يختاره المستخدم (طلبُ صاحب الموقع) =====
        كلُّ وصولٍ إلى كتابٍ آخر (ولو عاد إلى كتابٍ زاره) يبدأ بلا قسم: المنطقةُ تحت التبويبات دعوةٌ للاختيار، ولا تُرسم
        مساهماتُ قسمٍ لم يُطلب — فالتنقّلُ بين الكتب خفيف. وفي غير الرفّ (النافذة، الرَّكن) يبقى القسمُ كما كان */

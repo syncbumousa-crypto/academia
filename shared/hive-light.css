@@ -247,3 +247,9 @@ html[data-theme="light"] .cm-pick__av { background: color-mix(in srgb, #660099 1
 html[data-theme="light"] :is(.lib-course #cm-ui, #market-course #cm-ui, #nook, #jri-body #cm-ui, .vw-tok, .pick-modal .mmodal__card, .nkwork .nkw, #card-modal .mmodal__card, .xt-skin) {
   --u-mut: #6e6079; --u-line: rgba(102, 0, 153, .14);
 }
+
+/* مجموعاتُ المادّة: لوحٌ أبيضُ مصمتٌ كقائمة الفلاتر في الفاتح */
+html[data-theme="light"]:root .ggw {
+  background: #ffffff; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-ink) 10%, #fff), 0 2px 8px color-mix(in srgb, var(--glass-ink) 6%, transparent), 0 28px 56px -24px color-mix(in srgb, var(--glass-ink) 34%, transparent);
+}
