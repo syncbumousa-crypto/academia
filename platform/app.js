@@ -38723,9 +38723,9 @@ void main() {
     : NK4_ON() ? NK4_ES() : `<p class="jr-none">${esc(T().jrEmpty)}</p>`;   /* (مربّعُ الرحلة لا يُبنى إلّا في الركن: فالمفتاحُ وحدَه يكفي، ولا يُسأل الركنُ وهو لم يُبنَ بعد) */
   /* ===== وفي الركن بأربع مساحات: «تقدمي الذاتي» فارغًا يلبس رسمةً كأخواته (‎.pk-es‎ — اختيارُ صاحب الموقع: «المسار» عموديًّا) =====
      مسارٌ ينزل من البداية (أعلى) بمحطّةٍ أنت فيها ومحطّةٍ تليها إلى رايته (أسفل) — والرايةُ أيقونةُ المساحة.
-     خافتةٌ ساكنةً وتذهب بمرور المؤشّر كرسمات التحرير، والضغطُ عليها يفتح حبّةَ الإضافة */
+     خافتةٌ ساكنةً وتذهب حين تنير المساحةُ بالضغط (‎.is-act‎) — والضغطُ لا يفتح حبّةَ الإضافة (طلبُ صاحب الموقع) */
   const NK4_ON = () => { try { return NK4; } catch (e) { return false; } };
-  const NK4_ES = () => `<div class="pk-es pk-es--prog" role="button" tabindex="0"><div class="pk-es__art" aria-hidden="true">${NK4_ES_ART}</div>`
+  const NK4_ES = () => `<div class="pk-es pk-es--prog"><div class="pk-es__art" aria-hidden="true">${NK4_ES_ART}</div>`
     + `<p class="pk-es__p">${esc(T().nk4ProgEs)}</p></div>`;
   const NK4_ES_ART = `<svg viewBox="0 0 150 190" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <path d="M96 16C96 46 54 44 54 76S96 104 96 134S72 160 56 162" class="es-l" stroke-width="10" opacity=".55"/>
@@ -39457,8 +39457,6 @@ void main() {
     nk4ProgAct(false);
   }, true);
   document.addEventListener('click', e => {
-    const es = e.target.closest && e.target.closest('#nook .pk-es--prog');
-    if (es) { const tg = es.closest('#nk-road') && es.closest('#nk-road').querySelector(':scope > .cx-add .cx-tg'); if (tg && !tg.closest('.cx-add').classList.contains('on')) tg.click(); return; }
     if (!e.target.closest || !e.target.closest('#nook .nk4-pic')) return;
     e.preventDefault(); nk4ProgSet(false);
   });

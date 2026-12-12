@@ -21422,7 +21422,7 @@ html[data-theme="dark"] #nook .nk4-prog.is-act .nk4-pic { color: #d4b36a; }
 /* ===== «تقدمي الذاتي» فارغًا: رسمةُ المسار في وسط مساحته (‎NK4_ES‎) ===== */
 #nook .nk4-prog #nk-road { display: flex; flex-direction: column; }
 #nook .nk4-prog #nk-road > .jr-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-#nook .nk4-prog .pk-es--prog { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 18px; cursor: pointer; }
+#nook .nk4-prog .pk-es--prog { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 18px; }
 #nook .nk4-prog .pk-es--prog .pk-es__art { width: min(140px, 100%); aspect-ratio: 150 / 190; }
 #nook .nk4-prog .pk-es--prog .pk-es__p { max-width: 200px; }
 /* ===== تنير بالضغط لا بالمرور — كأخواتها (‎pk-act--*‎): الكتلةُ ‎--pk-blk-on‎، والرسمةُ ذهبيّةٌ كاملة، وأيقونةُ الزاوية ذهبيّة ===== */
