@@ -21397,7 +21397,7 @@ body.cd-moving .ggw-dock { -webkit-backdrop-filter: none; backdrop-filter: none;
 html[data-theme="dark"] #nook .nk4-prog { --pk-blk: #252f32; }
 #nook .nk4-prog > .nk-sq { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; width: 240px; margin: 0;
   background: var(--pk-blk); border: 0; box-shadow: none; border-radius: 14px; min-height: 0; overflow: auto; }
-#nook .nk4-prog #nk-road > .nk-t { padding-inline-start: 30px !important; }
+#nook .nk4-prog #nk-road > .nk-t { display: none; }   /* بلا عنوان — كأخواته: أيقونتُه في زاويته تكفي */
 #nook .nk4-pic {
   position: absolute; top: 8px; inset-inline-start: 8px; z-index: 3;
   display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px;
@@ -21417,3 +21417,12 @@ html[data-theme="dark"] #nook .nk4-pic { color: #e1c172; }
   #nook .nk4-prog { height: auto !important; margin-top: 0 !important; }
   #nook .nk4-prog > .nk-sq { position: relative; width: auto; min-height: 220px; }
 }
+/* ===== «تقدمي الذاتي» فارغًا: رسمةُ المسار في وسط مساحته (‎NK4_ES‎) ===== */
+#nook .nk4-prog #nk-road { display: flex; flex-direction: column; }
+#nook .nk4-prog #nk-road > .jr-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#nook .nk4-prog .pk-es--prog { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 18px; cursor: pointer; }
+#nook .nk4-prog .pk-es--prog .pk-es__art { width: min(140px, 100%); aspect-ratio: 150 / 190; }
+#nook .nk4-prog .pk-es--prog .pk-es__p { max-width: 200px; }
+#nook .nk4-prog #nk-road:hover .pk-es--prog { --es-g: #b8862b; --es-gb: rgba(184, 134, 43, .08); }
+html[data-theme="dark"] #nook .nk4-prog #nk-road:hover .pk-es--prog { --es-g: #e1c172; --es-gb: rgba(225, 193, 114, .08); }
+#nook .nk4-prog #nk-road:hover .pk-es--prog .pk-es__art { opacity: 1; }
