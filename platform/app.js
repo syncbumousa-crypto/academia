@@ -11472,6 +11472,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     post.pkActT = performance.now();
     post.classList.remove('pk-act--book', 'pk-act--mid', 'pk-act--bank');
     if (now) post.classList.add('pk-act--' + now);
+    if (now) nk4ProgAct(false);   /* (ROADMAP-NOOK4) مساحةٌ واحدةٌ منيرةٌ في الركن: تنطفئ «تقدمي الذاتي» */
     /* التحريرُ يبدأ بلا تذييلٍ ولا خطِّه (طلبُ صاحب الموقع): يظهران بحركة أوّلَ ما تُلمس إحدى المساحات الثلاث */
     /* (طلبُ صاحب الموقع: «يبقى الشريط السفلي على حالته») ولا يُخفى إذا انطفأت المساحاتُ بنقرٍ خارجها — يظهر بأوّل لمسٍ ويبقى */
     if (post.classList.contains('pk--edit') && now) cxFtHide(post, false);
@@ -39438,6 +39439,23 @@ void main() {
     };
     a.finished.then(fin, fin);
   }
+  /* ===== و«تقدمي الذاتي» تنير بالضغط عليها كأخواتها (‎pk-act--*‎): لونُ كتلتها ورسمتُها وأيقونةُ زاويتها =====
+     واحدةٌ منيرةٌ في الركن: لمسُها يُطفئ المنيرةَ من الثلاث، ولمسُ إحداها (أو ما خارج المساحات) يُطفئها */
+  function nk4ProgAct(on) {
+    const b = document.querySelector('#nook .nk4-prog');
+    if (b) b.classList.toggle('is-act', !!on);
+  }
+  addEventListener('pointerdown', e => {
+    const t = e.target; if (!t || !t.closest || e.button > 0 || !document.querySelector('#nook .nk4')) return;
+    if (t.closest('#nook .nk4-prog')) {
+      if (t.closest('.nk4-pic')) return;   /* (أيقونةُ الزاوية تُقفلها) */
+      nk4ProgAct(true);
+      const post = document.querySelector('#nook .nk4 .post.pk--edit'), ctl = post && post.querySelector('[data-pkview][data-pkid]');
+      if (ctl && /(^|\s)pk-act--(book|mid|bank)(\s|$)/.test(post.className)) pkActSet(post, ctl.dataset.pkid, null);
+      return;
+    }
+    nk4ProgAct(false);
+  }, true);
   document.addEventListener('click', e => {
     const es = e.target.closest && e.target.closest('#nook .pk-es--prog');
     if (es) { const tg = es.closest('#nk-road') && es.closest('#nk-road').querySelector(':scope > .cx-add .cx-tg'); if (tg && !tg.closest('.cx-add').classList.contains('on')) tg.click(); return; }
