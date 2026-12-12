@@ -1563,7 +1563,7 @@
       termSettings: 'إعدادات الترم', termNameLabel: 'اسم الترم', delTermBtn: 'حذف الترم',
       termCourses: 'مواد الترم', noCourses: 'لا مواد في هذا الترم بعد',
       termHint: 'أضف مواد إلى ترمك من + بالأعلى.',
-      chapter: 'شابتر', pkStripAddHint: 'أضف مجلدًا من زرّ «+» تحت — يظهر هنا', pkLn: 'لغة المحتوى', pkLnAll: 'للكل', pkLnPick: 'اختر مستطيلًا لتحويل لغته، أو أشّر «للكل»', ktR: { up: 'تحريك لأعلى', dn: 'تحريك لأسفل', swap: 'تبديل مع صف آخر', num: 'نقل لرقم آخر', jup: 'دمج مع الصف الأعلى', jdn: 'دمج مع الصف الأسفل', sup: 'فصل عن الصف الأعلى', sdn: 'فصل عن الصف الأسفل', nr: 'غير مطلوب', y: 'تلوين أصفر', g: 'تلوين أخضر', b: 'تلوين أزرق', del: 'حذف الصف', ask: 'رقم الصف', tm: 'زمن لهذا الصف', tmM: 'د', tmS: 'ث' }, pkAwaitT: 'هنا يظهر الملخص', pkAwaitB: 'يمكنك من الأعلى اختيار المجلد المطلوب', pkFoldName: 'اسم المجلد', pkStripEmpty: 'لا مجلدات فيها بطائق بعد', pkViewBar: 'طريقة العرض', pkView_folder: 'العرض المجلّدي', pkViewQb: 'بنك الأسئلة', pkQbEmpty: 'بنك الأسئلة فارغ', pkView_source: 'المصدر', pkSrcBtn: 'حمّل ملف المصدر PDF', pkSrcPagesT: 'صفحات المصدر', pkSrcCovT: 'غلاف المصدر', pkSrcCovAdd: 'أضف غلاف المصدر', pkSrcCovBtn: 'حمّل غلاف المصدر', pkSrcNone: 'لا يوجد مصادر', pkQbNone: 'لا يوجد أسئلة', pkEsSrcT: 'مصادر التلخيص', pkEsSrcP: 'انقر هنا لتضع المصادر التي تنوي استعمالها في تلخيصك', pkEsSrcB: 'أول مصدر', pkEsMidT: 'الملخص', pkEsMidP: 'انقر هنا لتلخّص المادة، وتستطيع استعراض ملخصك بشكلٍ شجريّ أو جدوليّ أو كبطائق', pkEsMidB: 'أول فصل', pkEsQbT: 'بنك الأسئلة', pkEsQbP: 'انقر هنا لتضع الأسئلة التي تختبر الفهم، ويمكنك ربطها ببطائق الملخص', pkEsQbB: 'أول سؤال', pkBlkClose: 'إغلاق', pkNone: 'اختر ما تريد العمل عليه من الأزرار العلوية', pkNonePub: 'قم بالنقر على المساحة المرغوب بها من الأزرار العلوية', pkFoldPh: 'هنا تظهر مجلدات الملخص', pkFoldNone: 'لا يوجد مجلدات للملخص', pkMidNone: 'لا يوجد ملخص', pkIcGo: 'ابدأ بـ', pkAddFirstSrc: 'إضافة أول مصدر', pkAddOtherSrc: 'إضافة مصدر آخر', pkSrcAdd: 'إضافة مصدر', pkSrcAddS: 'مصدر', pkSrcChCov: 'تغيير الغلاف', pkSrcChType: 'حقوق المصدر', pkTyPriv: 'محمي بحقوق النشر', pkTyPub: 'متاح للجميع', pkSrcDelConf: 'اضغط مرة ثانية للتأكيد', pkSrcDelS: 'حذف', pkSrcOf: 'من', pkSrcUpImg: 'رفع صورة', cmPick: 'اختر قسمًا من فوق لتظهر مساهماته', pkSrcGenCov: 'غلاف المادة', pkTyBook: 'كتاب', pkTyQ: 'بنك أسئلة', pkTyNote: 'ملزمة', pkTySlide: 'شرائح المحاضرة', pkTyExam: 'اختبارات سابقة', pkTyOther: 'آخر', pkSrcAll: 'المصادر', pkSrcThis: 'هذا المصدر', pkSrcSwap: 'استبدال الملف', pkSrcDelT: 'حذف المصدر', pkSrcCovDel: 'إزالة الغلاف', pkAddFirstFold: 'إضافة أول مجلد', pkAddFirstQ: 'إضافة أول سؤال', pkAddMore: 'إضافة', pkSplTip: 'اسحب لتغيير المساحة بين الكتاب وجاره — نقرتان للرجوع', pkActQ: 'أضف سؤالًا إلى البنك', pkActF: 'أضف مجلدَ أسئلة', pkActKF: 'أضف مجلدَ معرفة', pkPlusKF: 'مجلد', pkPlusKC: 'إضافة مفهوم', pkPlusKH: 'صف ترويسة', pkPlusKHh: 'أسماء أعمدة جديدة في أي مكان من الجدول', cxJrView: 'طريقة العرض', pkPlusKFh: 'فصل أو موضوع', pkPlusKCh: 'مصطلح ومعناه', pkPlusQFh: 'مجموعة أسئلة', pkPlusQCh: 'متعدّد · وجهين · فراغ', pkPlusQF: 'مجلد', pkPlusQC: 'سؤال', ppDel: 'حذف هذه البطاقة؟', pkLnk: 'ربط الصفحات', pkLnkCount: '{a} من {b} مربوطة', pkLnkNone: 'لا مجلدات في المساهمة بعد', pkLnkAdd: '+ اربط', pkLnkPick: 'اختر مجلدًا لتحدّد صفحاته', pkLnkFrom: 'من صفحة', pkLnkTo: 'إلى صفحة', pkLnkFromL: 'من', pkLnkToL: 'إلى', pkLnkSave: 'تم', pkLnkOpenBook: 'افتح الكتاب على الصفحة', pkView_tree: 'العرض الشجري', pkView_cards: 'العرض البطاقي', pkView_table: 'العرض الجدولي', pkViewSoon: 'قريبًا', ktAdd: 'معرفة', kcvFit: 'ملاءمة الكلّ', kcvDelMany: 'حذف {n} بطائق من المجلد؟ يمكن التراجع بـ Ctrl+Z', ktHead: ['#', 'اسم العمود 1', 'اسم العمود 2', ''], ktFacePh: ['المصطلح', 'معناه'], ktRow: ['1', 'مصطلح', '', ''], ktAddAria: 'أضف جدول معرفة', ktEmpty: 'لا جداول معرفة في هذا المجلد بعد', hdUp: 'أخفِ الرأس', hdDown: 'أظهِر الرأس', pkHideAll: 'إخفاء الكل', ftDown: 'أخفِ أزرار القاع', ftUp: 'أظهِر أزرار القاع', cxMaxOn: 'تكبير المساهمة', cxFullOn: 'ملء الشاشة', cxShrink: 'تضييق', cxMaxOff: 'تصغير المساهمة', chUp: 'أضف صفحات الكتاب', chUpHint: 'ملف PDF', chPages: 'صفحات الكتاب', chCov: 'الغلاف', chCovAdd: 'أضف الغلاف', chCovHint: 'صورة أو PDF', chCovReplace: 'استبدال الغلاف', chCovBad: 'الغلاف صورة أو PDF فقط', chEmpty: 'أضف صفحات الكتاب ليظهر هنا', bkCover: 'الغلاف — اضغط لتفتح', bkClose: 'أغلق الكتاب', bkOne: 'صفحة واحدة', bkTwo: 'صفحتان', bkZoom: 'التكبير', bkZoomIn: 'تكبير', bkZoomOut: 'تصغير', bkZoomReset: 'رجوع إلى 100%', bkScroll: 'صفحات متتالية', bkVwBar: 'طريقة عرض الكتاب', hlArmT: 'افتح الصف {n} — ما تظلّله بعدها يدخله', hlRail: 'صفوف الجدول — مرّر لتختار الصف الذي يدخله التظليل', hlToolT: 'قلم التظليل', hlToolBox: 'مربع التحديد — ارسم مربعًا على الصفحة', hlArmOff: 'إيقاف {n}', hlIn: 'أضف التظليل إلى {n}', hlOut: 'أخرج التظليل من {n}', hlDel: 'حذف التظليل', hlRowN: 'رقم الصف — غيّره لتنقل التظليل أو امسحه لتفكّه', hlInk: 'لون الحبر', chReplace: 'استبدال', chRemove: 'إزالة', chBadPdf: 'تعذّر فتح الملف — قد يكون تالفًا', chNotPdf: 'الملف ليس PDF', chSaveFail: 'تعذّر حفظ الملف في المتصفّح', chLoading: 'يُحمَّل المصدر…', chMissing: 'الملف غير موجود في هذا المتصفّح — ارفعه من جديد', infoSec: 'المادة', groupsSec: 'المجموعات', groupsNone: 'ما فيه مجموعات لهذي المادة بعد', groupsSoon: 'قريبًا: مجموعات المادة للنقاش والأسئلة مع زملائك.', shortName: 'الاسم المختصر:', fullName: 'الاسم التفصيلي:',
+      chapter: 'شابتر', nk4Prog: 'تقدمي الذاتي', pkStripAddHint: 'أضف مجلدًا من زرّ «+» تحت — يظهر هنا', pkLn: 'لغة المحتوى', pkLnAll: 'للكل', pkLnPick: 'اختر مستطيلًا لتحويل لغته، أو أشّر «للكل»', ktR: { up: 'تحريك لأعلى', dn: 'تحريك لأسفل', swap: 'تبديل مع صف آخر', num: 'نقل لرقم آخر', jup: 'دمج مع الصف الأعلى', jdn: 'دمج مع الصف الأسفل', sup: 'فصل عن الصف الأعلى', sdn: 'فصل عن الصف الأسفل', nr: 'غير مطلوب', y: 'تلوين أصفر', g: 'تلوين أخضر', b: 'تلوين أزرق', del: 'حذف الصف', ask: 'رقم الصف', tm: 'زمن لهذا الصف', tmM: 'د', tmS: 'ث' }, pkAwaitT: 'هنا يظهر الملخص', pkAwaitB: 'يمكنك من الأعلى اختيار المجلد المطلوب', pkFoldName: 'اسم المجلد', pkStripEmpty: 'لا مجلدات فيها بطائق بعد', pkViewBar: 'طريقة العرض', pkView_folder: 'العرض المجلّدي', pkViewQb: 'بنك الأسئلة', pkQbEmpty: 'بنك الأسئلة فارغ', pkView_source: 'المصدر', pkSrcBtn: 'حمّل ملف المصدر PDF', pkSrcPagesT: 'صفحات المصدر', pkSrcCovT: 'غلاف المصدر', pkSrcCovAdd: 'أضف غلاف المصدر', pkSrcCovBtn: 'حمّل غلاف المصدر', pkSrcNone: 'لا يوجد مصادر', pkQbNone: 'لا يوجد أسئلة', pkEsSrcT: 'مصادر التلخيص', pkEsSrcP: 'انقر هنا لتضع المصادر التي تنوي استعمالها في تلخيصك', pkEsSrcB: 'أول مصدر', pkEsMidT: 'الملخص', pkEsMidP: 'انقر هنا لتلخّص المادة، وتستطيع استعراض ملخصك بشكلٍ شجريّ أو جدوليّ أو كبطائق', pkEsMidB: 'أول فصل', pkEsQbT: 'بنك الأسئلة', pkEsQbP: 'انقر هنا لتضع الأسئلة التي تختبر الفهم، ويمكنك ربطها ببطائق الملخص', pkEsQbB: 'أول سؤال', pkBlkClose: 'إغلاق', pkNone: 'اختر ما تريد العمل عليه من الأزرار العلوية', pkNonePub: 'قم بالنقر على المساحة المرغوب بها من الأزرار العلوية', pkFoldPh: 'هنا تظهر مجلدات الملخص', pkFoldNone: 'لا يوجد مجلدات للملخص', pkMidNone: 'لا يوجد ملخص', pkIcGo: 'ابدأ بـ', pkAddFirstSrc: 'إضافة أول مصدر', pkAddOtherSrc: 'إضافة مصدر آخر', pkSrcAdd: 'إضافة مصدر', pkSrcAddS: 'مصدر', pkSrcChCov: 'تغيير الغلاف', pkSrcChType: 'حقوق المصدر', pkTyPriv: 'محمي بحقوق النشر', pkTyPub: 'متاح للجميع', pkSrcDelConf: 'اضغط مرة ثانية للتأكيد', pkSrcDelS: 'حذف', pkSrcOf: 'من', pkSrcUpImg: 'رفع صورة', cmPick: 'اختر قسمًا من فوق لتظهر مساهماته', pkSrcGenCov: 'غلاف المادة', pkTyBook: 'كتاب', pkTyQ: 'بنك أسئلة', pkTyNote: 'ملزمة', pkTySlide: 'شرائح المحاضرة', pkTyExam: 'اختبارات سابقة', pkTyOther: 'آخر', pkSrcAll: 'المصادر', pkSrcThis: 'هذا المصدر', pkSrcSwap: 'استبدال الملف', pkSrcDelT: 'حذف المصدر', pkSrcCovDel: 'إزالة الغلاف', pkAddFirstFold: 'إضافة أول مجلد', pkAddFirstQ: 'إضافة أول سؤال', pkAddMore: 'إضافة', pkSplTip: 'اسحب لتغيير المساحة بين الكتاب وجاره — نقرتان للرجوع', pkActQ: 'أضف سؤالًا إلى البنك', pkActF: 'أضف مجلدَ أسئلة', pkActKF: 'أضف مجلدَ معرفة', pkPlusKF: 'مجلد', pkPlusKC: 'إضافة مفهوم', pkPlusKH: 'صف ترويسة', pkPlusKHh: 'أسماء أعمدة جديدة في أي مكان من الجدول', cxJrView: 'طريقة العرض', pkPlusKFh: 'فصل أو موضوع', pkPlusKCh: 'مصطلح ومعناه', pkPlusQFh: 'مجموعة أسئلة', pkPlusQCh: 'متعدّد · وجهين · فراغ', pkPlusQF: 'مجلد', pkPlusQC: 'سؤال', ppDel: 'حذف هذه البطاقة؟', pkLnk: 'ربط الصفحات', pkLnkCount: '{a} من {b} مربوطة', pkLnkNone: 'لا مجلدات في المساهمة بعد', pkLnkAdd: '+ اربط', pkLnkPick: 'اختر مجلدًا لتحدّد صفحاته', pkLnkFrom: 'من صفحة', pkLnkTo: 'إلى صفحة', pkLnkFromL: 'من', pkLnkToL: 'إلى', pkLnkSave: 'تم', pkLnkOpenBook: 'افتح الكتاب على الصفحة', pkView_tree: 'العرض الشجري', pkView_cards: 'العرض البطاقي', pkView_table: 'العرض الجدولي', pkViewSoon: 'قريبًا', ktAdd: 'معرفة', kcvFit: 'ملاءمة الكلّ', kcvDelMany: 'حذف {n} بطائق من المجلد؟ يمكن التراجع بـ Ctrl+Z', ktHead: ['#', 'اسم العمود 1', 'اسم العمود 2', ''], ktFacePh: ['المصطلح', 'معناه'], ktRow: ['1', 'مصطلح', '', ''], ktAddAria: 'أضف جدول معرفة', ktEmpty: 'لا جداول معرفة في هذا المجلد بعد', hdUp: 'أخفِ الرأس', hdDown: 'أظهِر الرأس', pkHideAll: 'إخفاء الكل', ftDown: 'أخفِ أزرار القاع', ftUp: 'أظهِر أزرار القاع', cxMaxOn: 'تكبير المساهمة', cxFullOn: 'ملء الشاشة', cxShrink: 'تضييق', cxMaxOff: 'تصغير المساهمة', chUp: 'أضف صفحات الكتاب', chUpHint: 'ملف PDF', chPages: 'صفحات الكتاب', chCov: 'الغلاف', chCovAdd: 'أضف الغلاف', chCovHint: 'صورة أو PDF', chCovReplace: 'استبدال الغلاف', chCovBad: 'الغلاف صورة أو PDF فقط', chEmpty: 'أضف صفحات الكتاب ليظهر هنا', bkCover: 'الغلاف — اضغط لتفتح', bkClose: 'أغلق الكتاب', bkOne: 'صفحة واحدة', bkTwo: 'صفحتان', bkZoom: 'التكبير', bkZoomIn: 'تكبير', bkZoomOut: 'تصغير', bkZoomReset: 'رجوع إلى 100%', bkScroll: 'صفحات متتالية', bkVwBar: 'طريقة عرض الكتاب', hlArmT: 'افتح الصف {n} — ما تظلّله بعدها يدخله', hlRail: 'صفوف الجدول — مرّر لتختار الصف الذي يدخله التظليل', hlToolT: 'قلم التظليل', hlToolBox: 'مربع التحديد — ارسم مربعًا على الصفحة', hlArmOff: 'إيقاف {n}', hlIn: 'أضف التظليل إلى {n}', hlOut: 'أخرج التظليل من {n}', hlDel: 'حذف التظليل', hlRowN: 'رقم الصف — غيّره لتنقل التظليل أو امسحه لتفكّه', hlInk: 'لون الحبر', chReplace: 'استبدال', chRemove: 'إزالة', chBadPdf: 'تعذّر فتح الملف — قد يكون تالفًا', chNotPdf: 'الملف ليس PDF', chSaveFail: 'تعذّر حفظ الملف في المتصفّح', chLoading: 'يُحمَّل المصدر…', chMissing: 'الملف غير موجود في هذا المتصفّح — ارفعه من جديد', infoSec: 'المادة', groupsSec: 'المجموعات', groupsNone: 'ما فيه مجموعات لهذي المادة بعد', groupsSoon: 'قريبًا: مجموعات المادة للنقاش والأسئلة مع زملائك.', shortName: 'الاسم المختصر:', fullName: 'الاسم التفصيلي:',
       descLabel: 'الوصف:', descPh: 'اكتب وصف المادة…', relLabel: 'نسبة الترابط بالمنهج',
       bookName: 'اسم الكتاب:', bookPh: 'اسم الكتاب', bookLabel: 'الكتاب:', bookImgAdd: 'صورة الكتاب',
       copyName: 'نسخ اسم الكتاب', copyEmail: 'نسخ الإيميل', copied: 'تم النسخ ✓',
@@ -2040,7 +2040,7 @@
       termSettings: 'Term settings', termNameLabel: 'Term name', delTermBtn: 'Delete term',
       termCourses: 'Term courses', noCourses: 'No courses in this term yet',
       termHint: 'Add courses to your term from + above.',
-      chapter: 'Chapter', pkStripAddHint: 'Add a folder with the + button below — it appears here', pkLn: 'Content language', pkLnAll: 'All', pkLnPick: 'Pick a rectangle to switch it, or tick «All»', ktR: { up: 'Move up', dn: 'Move down', swap: 'Swap with another row', num: 'Move to another number', jup: 'Join with the row above', jdn: 'Join with the row below', sup: 'Split from the row above', sdn: 'Split from the row below', nr: 'Mark as not required', y: 'Colorize yellow', g: 'Colorize green', b: 'Colorize blue', del: 'Remove this row', ask: 'Row number', tm: 'Time for this row', tmM: 'm', tmS: 's' }, pkAwaitT: 'The summary shows here', pkAwaitB: 'Pick a folder above', pkFoldName: 'Folder name', pkStripEmpty: 'No folders with cards yet', pkViewBar: 'View', pkView_folder: 'Folder view', pkViewQb: 'Question bank', pkQbEmpty: 'The question bank is empty', pkView_source: 'Source', pkSrcBtn: 'Upload the source PDF', pkSrcPagesT: 'Source pages', pkSrcCovT: 'Source cover', pkSrcCovAdd: 'Add source cover', pkSrcCovBtn: 'Upload the source cover', pkSrcNone: 'No sources', pkQbNone: 'No questions', pkEsSrcT: 'Summary sources', pkEsSrcP: 'Click here to add the sources you plan to use in your summary', pkEsSrcB: 'First source', pkEsMidT: 'The summary', pkEsMidP: 'Click here to summarize the course, and view your summary as a tree, a table or cards', pkEsMidB: 'First chapter', pkEsQbT: 'Question bank', pkEsQbP: 'Click here to add questions that test understanding, and link them to your summary cards', pkEsQbB: 'First question', pkBlkClose: 'Close', pkNone: 'Choose what to work on from the buttons above', pkNonePub: 'Click the space you want from the buttons above', pkFoldPh: 'Your summary folders appear here', pkFoldNone: 'No summary folders', pkMidNone: 'No summary', pkIcGo: 'Start with', pkAddFirstSrc: 'Add the first source', pkAddOtherSrc: 'Add another source', pkSrcAdd: 'Add source', pkSrcAddS: 'Source', pkSrcChCov: 'Change cover', pkSrcChType: 'Source rights', pkTyPriv: 'Copyrighted', pkTyPub: 'Open to everyone', pkSrcDelConf: 'Press again to confirm', pkSrcDelS: 'Delete', pkSrcOf: 'of', pkSrcUpImg: 'Upload image', cmPick: 'Choose a section above to see its contributions', pkSrcGenCov: 'Course cover', pkTyBook: 'Book', pkTyQ: 'Question bank', pkTyNote: 'Notes', pkTySlide: 'Lecture slides', pkTyExam: 'Past exams', pkTyOther: 'Other', pkSrcAll: 'Sources', pkSrcThis: 'This source', pkSrcSwap: 'Replace file', pkSrcDelT: 'Delete source', pkSrcCovDel: 'Remove cover', pkAddFirstFold: 'Add the first folder', pkAddFirstQ: 'Add the first question', pkAddMore: 'Add', pkSplTip: 'Drag to resize the book and its neighbour — double-click to reset', pkActQ: 'Add a question to the bank', pkActF: 'Add a question folder', pkActKF: 'Add a knowledge folder', pkPlusKF: 'Folder', pkPlusKC: 'Add concept', pkPlusKH: 'Header row', pkPlusKHh: 'New column names anywhere in the table', cxJrView: 'View', pkPlusKFh: 'A chapter or topic', pkPlusKCh: 'A term and its meaning', pkPlusQFh: 'A group of questions', pkPlusQCh: 'Choice · two-sided · blank', pkPlusQF: 'Folder', pkPlusQC: 'Question', ppDel: 'Delete this card?', pkLnk: 'Link pages', pkLnkCount: '{a} of {b} linked', pkLnkNone: 'No folders in this contribution yet', pkLnkAdd: '+ Link', pkLnkPick: 'Pick a folder to set its pages', pkLnkFrom: 'From page', pkLnkTo: 'To page', pkLnkFromL: 'From', pkLnkToL: 'To', pkLnkSave: 'Done', pkLnkOpenBook: 'Open the book at the page', pkView_tree: 'Tree view', pkView_cards: 'Cards view', pkView_table: 'Table view', pkViewSoon: 'coming soon', ktAdd: 'Knowledge', kcvFit: 'Fit all', kcvDelMany: 'Delete {n} cards from this folder? You can undo with Ctrl+Z', ktHead: ['#', 'COLUMN 1', 'COLUMN 2', ''], ktFacePh: ['TERM', 'WHAT IT MEANS'], ktRow: ['1', 'Finance', '', ''], ktAddAria: 'Add a knowledge table', ktEmpty: 'No knowledge tables in this folder yet', hdUp: 'Hide header', hdDown: 'Show header', pkHideAll: 'Hide all', ftDown: 'Hide bottom tools', ftUp: 'Show bottom tools', cxMaxOn: 'Expand contribution', cxFullOn: 'Full screen', cxShrink: 'Shrink', cxMaxOff: 'Collapse contribution', chUp: 'Add book pages', chUpHint: 'PDF file', chPages: 'Book pages', chCov: 'Cover', chCovAdd: 'Add cover', chCovHint: 'Image or PDF', chCovReplace: 'Replace cover', chCovBad: 'Cover must be an image or PDF', chEmpty: 'Add the book pages to see it here', bkCover: 'Cover — tap to open', bkClose: 'Close the book', bkOne: 'Single page', bkTwo: 'Two pages', bkZoom: 'Zoom', bkZoomIn: 'Zoom in', bkZoomOut: 'Zoom out', bkZoomReset: 'Back to 100%', bkScroll: 'Scrolling pages', bkVwBar: 'Book view', hlArmT: 'Open row {n} — your next highlights go into it', hlRail: 'Table rows — scroll to pick the row highlights go into', hlToolT: 'Highlighter', hlToolBox: 'Box select — draw a box on the page', hlArmOff: 'Stop {n}', hlIn: 'Add the highlight to {n}', hlOut: 'Take the highlight out of {n}', hlDel: 'Delete highlight', hlRowN: 'Row number — change it to move the highlight, clear it to unlink', hlInk: 'Ink colour', chReplace: 'Replace', chRemove: 'Remove', chBadPdf: 'Could not open this file — it may be damaged', chNotPdf: 'That file is not a PDF', chSaveFail: 'Could not save the file in this browser', chLoading: 'Loading source…', chMissing: 'File not found in this browser — upload it again', infoSec: 'Course', groupsSec: 'Groups', groupsNone: 'No groups for this course yet', groupsSoon: 'Coming soon: course groups to discuss and ask your classmates.', shortName: 'Short name:', fullName: 'Detailed name:',
+      chapter: 'Chapter', nk4Prog: 'My progress', pkStripAddHint: 'Add a folder with the + button below — it appears here', pkLn: 'Content language', pkLnAll: 'All', pkLnPick: 'Pick a rectangle to switch it, or tick «All»', ktR: { up: 'Move up', dn: 'Move down', swap: 'Swap with another row', num: 'Move to another number', jup: 'Join with the row above', jdn: 'Join with the row below', sup: 'Split from the row above', sdn: 'Split from the row below', nr: 'Mark as not required', y: 'Colorize yellow', g: 'Colorize green', b: 'Colorize blue', del: 'Remove this row', ask: 'Row number', tm: 'Time for this row', tmM: 'm', tmS: 's' }, pkAwaitT: 'The summary shows here', pkAwaitB: 'Pick a folder above', pkFoldName: 'Folder name', pkStripEmpty: 'No folders with cards yet', pkViewBar: 'View', pkView_folder: 'Folder view', pkViewQb: 'Question bank', pkQbEmpty: 'The question bank is empty', pkView_source: 'Source', pkSrcBtn: 'Upload the source PDF', pkSrcPagesT: 'Source pages', pkSrcCovT: 'Source cover', pkSrcCovAdd: 'Add source cover', pkSrcCovBtn: 'Upload the source cover', pkSrcNone: 'No sources', pkQbNone: 'No questions', pkEsSrcT: 'Summary sources', pkEsSrcP: 'Click here to add the sources you plan to use in your summary', pkEsSrcB: 'First source', pkEsMidT: 'The summary', pkEsMidP: 'Click here to summarize the course, and view your summary as a tree, a table or cards', pkEsMidB: 'First chapter', pkEsQbT: 'Question bank', pkEsQbP: 'Click here to add questions that test understanding, and link them to your summary cards', pkEsQbB: 'First question', pkBlkClose: 'Close', pkNone: 'Choose what to work on from the buttons above', pkNonePub: 'Click the space you want from the buttons above', pkFoldPh: 'Your summary folders appear here', pkFoldNone: 'No summary folders', pkMidNone: 'No summary', pkIcGo: 'Start with', pkAddFirstSrc: 'Add the first source', pkAddOtherSrc: 'Add another source', pkSrcAdd: 'Add source', pkSrcAddS: 'Source', pkSrcChCov: 'Change cover', pkSrcChType: 'Source rights', pkTyPriv: 'Copyrighted', pkTyPub: 'Open to everyone', pkSrcDelConf: 'Press again to confirm', pkSrcDelS: 'Delete', pkSrcOf: 'of', pkSrcUpImg: 'Upload image', cmPick: 'Choose a section above to see its contributions', pkSrcGenCov: 'Course cover', pkTyBook: 'Book', pkTyQ: 'Question bank', pkTyNote: 'Notes', pkTySlide: 'Lecture slides', pkTyExam: 'Past exams', pkTyOther: 'Other', pkSrcAll: 'Sources', pkSrcThis: 'This source', pkSrcSwap: 'Replace file', pkSrcDelT: 'Delete source', pkSrcCovDel: 'Remove cover', pkAddFirstFold: 'Add the first folder', pkAddFirstQ: 'Add the first question', pkAddMore: 'Add', pkSplTip: 'Drag to resize the book and its neighbour — double-click to reset', pkActQ: 'Add a question to the bank', pkActF: 'Add a question folder', pkActKF: 'Add a knowledge folder', pkPlusKF: 'Folder', pkPlusKC: 'Add concept', pkPlusKH: 'Header row', pkPlusKHh: 'New column names anywhere in the table', cxJrView: 'View', pkPlusKFh: 'A chapter or topic', pkPlusKCh: 'A term and its meaning', pkPlusQFh: 'A group of questions', pkPlusQCh: 'Choice · two-sided · blank', pkPlusQF: 'Folder', pkPlusQC: 'Question', ppDel: 'Delete this card?', pkLnk: 'Link pages', pkLnkCount: '{a} of {b} linked', pkLnkNone: 'No folders in this contribution yet', pkLnkAdd: '+ Link', pkLnkPick: 'Pick a folder to set its pages', pkLnkFrom: 'From page', pkLnkTo: 'To page', pkLnkFromL: 'From', pkLnkToL: 'To', pkLnkSave: 'Done', pkLnkOpenBook: 'Open the book at the page', pkView_tree: 'Tree view', pkView_cards: 'Cards view', pkView_table: 'Table view', pkViewSoon: 'coming soon', ktAdd: 'Knowledge', kcvFit: 'Fit all', kcvDelMany: 'Delete {n} cards from this folder? You can undo with Ctrl+Z', ktHead: ['#', 'COLUMN 1', 'COLUMN 2', ''], ktFacePh: ['TERM', 'WHAT IT MEANS'], ktRow: ['1', 'Finance', '', ''], ktAddAria: 'Add a knowledge table', ktEmpty: 'No knowledge tables in this folder yet', hdUp: 'Hide header', hdDown: 'Show header', pkHideAll: 'Hide all', ftDown: 'Hide bottom tools', ftUp: 'Show bottom tools', cxMaxOn: 'Expand contribution', cxFullOn: 'Full screen', cxShrink: 'Shrink', cxMaxOff: 'Collapse contribution', chUp: 'Add book pages', chUpHint: 'PDF file', chPages: 'Book pages', chCov: 'Cover', chCovAdd: 'Add cover', chCovHint: 'Image or PDF', chCovReplace: 'Replace cover', chCovBad: 'Cover must be an image or PDF', chEmpty: 'Add the book pages to see it here', bkCover: 'Cover — tap to open', bkClose: 'Close the book', bkOne: 'Single page', bkTwo: 'Two pages', bkZoom: 'Zoom', bkZoomIn: 'Zoom in', bkZoomOut: 'Zoom out', bkZoomReset: 'Back to 100%', bkScroll: 'Scrolling pages', bkVwBar: 'Book view', hlArmT: 'Open row {n} — your next highlights go into it', hlRail: 'Table rows — scroll to pick the row highlights go into', hlToolT: 'Highlighter', hlToolBox: 'Box select — draw a box on the page', hlArmOff: 'Stop {n}', hlIn: 'Add the highlight to {n}', hlOut: 'Take the highlight out of {n}', hlDel: 'Delete highlight', hlRowN: 'Row number — change it to move the highlight, clear it to unlink', hlInk: 'Ink colour', chReplace: 'Replace', chRemove: 'Remove', chBadPdf: 'Could not open this file — it may be damaged', chNotPdf: 'That file is not a PDF', chSaveFail: 'Could not save the file in this browser', chLoading: 'Loading source…', chMissing: 'File not found in this browser — upload it again', infoSec: 'Course', groupsSec: 'Groups', groupsNone: 'No groups for this course yet', groupsSoon: 'Coming soon: course groups to discuss and ask your classmates.', shortName: 'Short name:', fullName: 'Detailed name:',
       descLabel: 'Description:', descPh: 'Write a course description…', relLabel: 'Curriculum connection',
       bookName: 'Book name:', bookPh: 'Book name', bookLabel: 'Book:', bookImgAdd: 'Book cover',
       copyName: 'Copy book name', copyEmail: 'Copy email', copied: 'Copied ✓',
@@ -12478,7 +12478,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   const pkIcRow = (id, row) => {
     const on = row ? [] : pkIcOpenSet(id);   /* في الصفّ الضيّق لا مفتوحَ — الثلاثُ ظاهرة */
     /* وفي الصفّ: «ابدأ بـ» قبلها — هي خطوةُ القارئ التالية (طلبُ صاحب الموقع) */
-    return `<div class="pk-icrow" data-pkid="${esc(id)}">${row ? `<span class="pk-icgo">${esc(T().pkIcGo)}</span>` : ''}` + pkKeysOf(id).map(k =>
+    /* (ROADMAP-NOOK4) وفي الركن أيقونةٌ رابعة أوّلَها: «تقدمي الذاتي» — في الصفّ إن كان مقفلًا، وفي الفجوة مع أخواتها */
+    const prg = nk4In() && (!row || !nk4ProgOn()) ? `<button type="button" class="pk-ic pk-ic--prog${!row && nk4ProgOn() ? ' is-on' : ''}" data-pkic="prog" data-pkid="${esc(id)}" title="${esc(T().nk4Prog)}">${NK4_PROG_IC}</button>` : '';
+    return `<div class="pk-icrow" data-pkid="${esc(id)}">${row ? `<span class="pk-icgo">${esc(T().pkIcGo)}</span>` : ''}` + prg + pkKeysOf(id).map(k =>
       `<button type="button" class="pk-ic${on.includes(k) ? ' is-on' : ''}" data-pkic="${k}" data-pkid="${esc(id)}" title="${esc(T()[k === 'book' ? 'pkEsSrcT' : k === 'bank' ? 'pkEsQbT' : 'pkEsMidT'])}">${pkIcSvg(k, id)}</button>`).join('') + `</div>`;
   };
   /* ============================================================
@@ -13670,6 +13672,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       return;
     }
     const b = e.target.closest && e.target.closest('#cm-body .pk--icx [data-pkic]');
+    if (b && b.dataset.pkic === 'prog') { e.preventDefault(); e.stopPropagation(); nk4ProgSet(true); return; }
     const x = !b && e.target.closest && e.target.closest('#cm-body .pk--icx .pk-blkh__x');
     if (!b && !x) return;
     e.preventDefault(); e.stopPropagation();
@@ -28066,27 +28069,31 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const fly = st._fly && performance.now() - st._fly.at < 2500 ? st._fly : null;
     const flyOf = t => !!(fly && t && t.bt && t.bt.dataset.pkic === fly.k);
     const val = e => e.t0 == null ? e.from : e.from + (e.to - e.from) * ez(Math.min(1, (now - e.t0) / DUR));
-    const want = new Set(tasks.map(t => t.sd));
+    /* (ROADMAP-NOOK4) مفتاحُ الفجوة ‎t.key‎ إن وُجد وإلّا جهتُها: فجوتان في جهةٍ واحدة (الملخّصُ في زاوية البنك والتقدّمُ في زاوية المصادر) لا تتصادمان */
+    const tkey = t => t.key || t.sd;
+    const want = new Set(tasks.map(tkey));
     const first = !st._seen; st._seen = 1;   /* أوّلُ رسمٍ للمساهمة المتّسعة: الفجواتُ قائمةٌ بلا حركة */
     /* (ROADMAP-MID-OPEN ٢) زاويةٌ ممسوكة (دخولُ الملخّص): لا فجوةَ فيها ولا حالَ يبدأ — وأيقونتُها توضع في مكانها (تخفت بحركتها) */
     const hold = card.pkNchHold || null, held = key => !!(hold && hold.has(key));
     keys().forEach(key => { if (held(key)) return; const e = st[key]; if (!want.has(key) && e.to !== 0) { const ne = st[key] = { from: val(e), to: 0, t0: null, k: e.k }; requestAnimationFrame(() => { ne.t0 = performance.now(); if (card.isConnected && !card.pkBlkHold && !card.pkBandAnim) pkBandDraw(card, []); }); } });
-    tasks.forEach(t => { const key = t.sd, e = st[key]; if (held(key)) return;
-      if (!e) { if (first) st[key] = { from: 1, to: 1, t0: now, k: t.k }; else { const ne = st[key] = { from: 0, to: 1, t0: null, k: t.k }; requestAnimationFrame(() => { ne.t0 = performance.now(); if (card.isConnected && !card.pkBlkHold && !card.pkBandAnim) pkBandDraw(card, []); }); } }
+    tasks.forEach(t => { const key = tkey(t), e = st[key]; if (held(key)) return;
+      if (!e) { if (first) st[key] = { from: 1, to: 1, t0: now, k: t.k, sd: t.sd }; else { const ne = st[key] = { from: 0, to: 1, t0: null, k: t.k, sd: t.sd }; requestAnimationFrame(() => { ne.t0 = performance.now(); if (card.isConnected && !card.pkBlkHold && !card.pkBandAnim) pkBandDraw(card, []); }); } }
       else { if (e.to !== 1) st[key] = { from: val(e), to: 1, t0: now, k: t.k }; else e.k = t.k; } });
     let busy = false; const nchN = [];
     keys().forEach(key => {
       if (held(key)) return;
-      const e = st[key], v = val(e), sd = key, k = e.k;
+      const e = st[key], v = val(e), sd = e.sd || key, k = e.k;
       if (v < 1 && v > 0 && e.to === e.from) {}   /* (ثابت) */
       if (e.t0 == null || (now - e.t0) < DUR) busy = true;
-      if (v <= .01 && !(e.to === 1 && flyOf(tasks.find(x => x.sd === key)))) { if (e.to === 0 && e.t0 != null && now - e.t0 >= DUR) delete st[key]; if (e.to === 1) { const t0k = tasks.find(x => x.sd === key); if (t0k && t0k.bt) { t0k.bt.style.opacity = '0'; } } return; }   /* (الأيقونةُ لا تُرى قبل أن تبدأ فجوتُها) */
+      if (v <= .01 && !(e.to === 1 && flyOf(tasks.find(x => tkey(x) === key)))) { if (e.to === 0 && e.t0 != null && now - e.t0 >= DUR) delete st[key]; if (e.to === 1) { const t0k = tasks.find(x => tkey(x) === key); if (t0k && t0k.bt) { t0k.bt.style.opacity = '0'; } } return; }   /* (الأيقونةُ لا تُرى قبل أن تبدأ فجوتُها) */
       if (!alive(k)) { delete st[key]; return; }
-      cut(k, sd, v, tasks.find(x => x.sd === key));
+      cut(k, sd, v, tasks.find(x => tkey(x) === key));
     });
     /* فجوةٌ بمقدار ‎v‎ في زاوية الكتلة ‎k‎ من جهة ‎sd‎ — و‎t‎ أيقونتُها إن كانت (وإلّا فجوةٌ بلا أيقونة: ‎pkNchX‎ أدناه) */
     function cut(k, sd, v, t) {
-      const nw = NW * v, nh = NH * v, c = Math.min(c0, nw / 2, nh / 2);
+      /* (ROADMAP-NOOK4) فجوةٌ تسع أيقونتين: ‎t.more‎ أيقوناتٌ بعد الأولى إلى الداخل، والعرضُ بعددها */
+      const NW1 = NW, NWm = NW1 * (t && t.more ? 1 + t.more.length : 1);
+      const nw = NWm * v, nh = NH * v, c = Math.min(c0, nw / 2, nh / 2);
       nchN.push({ k, sd, nw, nh, c });
       apply(k, d => {
         const re = /V([\d.-]+)A([\d.]+) [\d.]+ 0 0 1 ([\d.-]+) ([\d.-]+)H([\d.-]+)A[\d.]+ [\d.]+ 0 0 1 ([\d.-]+) ([\d.-]+)/g;
@@ -28095,11 +28102,17 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         if (!hit) return d;
         const r = +hit[2], y1 = +hit[4], x1 = +hit[3] + r, x0 = +hit[6];
         /* (الكتلةُ أضيقُ من فجوتها — الملخّصُ يبدأ بلا عرض: تضيق الفجوةُ معها فلا يلتفّ شكلُها على نفسه) */
-        const vw = Math.max(0, Math.min(1, (x1 - x0 - 2 * r) / NW));
-        const seg = vw < v ? pkNotchSeg(sd, x0, x1, y1, r, NW * vw, NH * vw, Math.min(c0, NW * vw / 2, NH * vw / 2), f, NW, NH, c0) : pkNotchSeg(sd, x0, x1, y1, r, nw, nh, c, f, NW, NH, c0);
+        const vw = Math.max(0, Math.min(1, (x1 - x0 - 2 * r) / NWm));
+        const seg = vw < v ? pkNotchSeg(sd, x0, x1, y1, r, NWm * vw, NH * vw, Math.min(c0, NWm * vw / 2, NH * vw / 2), f, NWm, NH, c0) : pkNotchSeg(sd, x0, x1, y1, r, nw, nh, c, f, NWm, NH, c0);
         if (t && pr) {
-          const bx = sd === 'r' ? x1 - NW + (NW - 24) / 2 : x0 + (NW - 24) / 2;
+          const bx = sd === 'r' ? x1 - NW1 + (NW1 - 24) / 2 : x0 + (NW1 - 24) / 2;
           t.bt.style.left = f(ox + bx - 2 - pr.left) + 'px'; t.bt.style.top = f(oy + y1 - NH + (NH - 24) / 2 - 2 - pr.top) + 'px';
+          (t.more || []).forEach((b2, i) => {
+            const bx2 = sd === 'r' ? bx - NW1 * (i + 1) : bx + NW1 * (i + 1);
+            b2.style.left = f(ox + bx2 - 2 - pr.left) + 'px'; b2.style.top = t.bt.style.top;
+            const q2 = Math.max(0, Math.min(1, (v - .55) / .45));
+            b2.style.opacity = q2 < 1 ? f(q2) : ''; b2.style.transform = q2 < 1 ? `scale(${f(.55 + .45 * q2)})` : '';
+          });
           if (flyOf(t)) {
             st._fly = null; t.bt.style.opacity = ''; t.bt.style.transform = ''; if (fly.done) { try { fly.done(); } catch (e) {} }
             const r1 = t.bt.getBoundingClientRect(), fr = fly.r;
@@ -28130,7 +28143,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
        فجواتٌ تُنحت سلفًا في كتلةٍ ستأخذ الزاويةَ بعد الرسم (‎pkNchX‎ يضعه إغلاقُ الملخّص كلَّ إطار): الفجوةُ كانت في كتلة الملخّص
        فتخفت معها، والجارُ يبلغ الزاويةَ مصمتًا ثمّ تظهر فجوتُه كاملةً مع الرسم (‎e.k = t.k‎ أعلاه). فتُنحت فيه وهو يقترب */
     (card.pkNchX || []).forEach(x => { if (x.v > .01 && alive(x.k)) cut(x.k, x.sd, Math.min(1, x.v), null); });
-    if (hold) tasks.forEach(t => { if (held(t.sd) && alive(t.k)) cut(t.k, t.sd, 0, t); });
+    if (hold) tasks.forEach(t => { if (held(tkey(t)) && alive(t.k)) cut(t.k, t.sd, 0, t); });
     pkKcvNotch(card, nchN);
     card.pkNch = nchN;   /* (مقاسُ الفجوات الآن — يحمله الطيُّ إلى المساحة الطائرة فتلتئم فيها بحركة) */
     if (busy && !card.pkNotchRaf) card.pkNotchRaf = requestAnimationFrame(() => { card.pkNotchRaf = 0; if (card.isConnected && !card.pkBlkHold && !card.pkBandAnim) pkBandDraw(card, []); });
@@ -28247,8 +28260,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     let notchR = false;
     if (card.classList.contains('pk--ic1')) {
       const row = card.querySelector('.pk-icrow');
-      const closed = row ? [...row.querySelectorAll('[data-pkic]')].filter(x => !x.classList.contains('is-on')) : [];
-      if (closed.length) {
+      const closed = row ? [...row.querySelectorAll('[data-pkic]')].filter(x => !x.classList.contains('is-on') && x.dataset.pkic !== 'prog') : [];
+      /* (ROADMAP-NOOK4) وأيقونةُ «تقدمي الذاتي» المقفل تسكن فجوةَ جهةِ عموده (يمينًا بالعربيّ) — وحدَها أو أقصى أيقونتين */
+      const progBt = row && row.querySelector('[data-pkic="prog"]:not(.is-on)');
+      if (closed.length || progBt) {
         const pr = row.offsetParent ? row.offsetParent.getBoundingClientRect() : cb;
         const elOf = q => q === 'book' ? src : q === 'bank' ? bank : mid;
         const ks = [mid && 'mid', src && 'book', bank && 'bank'].filter(Boolean);
@@ -28263,6 +28278,11 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
         const midBt = closed.find(x => x.dataset.pkic === 'mid');
         if (midBt && src && bank && !mid) tasks.push({ bt: midBt, sd: 'r', k: 'bank' });
         else ['l', 'r'].forEach(sd => { if (side[sd]) tasks.push({ bt: side[sd], sd, k: pick(sd) }); });
+        if (progBt) {
+          const pSd = en ? 'l' : 'r', tt = tasks.find(t => t.sd === pSd && t.k === pick(pSd));
+          if (tt) { tt.more = [tt.bt]; tt.bt = progBt; }
+          else tasks.push({ bt: progBt, sd: pSd, k: pick(pSd), key: pSd + 'p' });
+        }
         pkNotchDraw(card, tasks, NW, NH, c, (k, fn) => { out = out.replace(new RegExp(`<path class="pk-blk([^"]*)" data-k="${k}" d="([^"]*)"/>`), (m0, cls, d) => `<path class="pk-blk${cls}" data-k="${k}" d="${fn(d)}"/>`); },
           k => !!elOf(k) && (k !== 'mid' || !!mid), ox, oy, pr, f);
       }
@@ -28862,6 +28882,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
   }
 
   function cardEditCard(p, i) {
+    nk4First(p.id);   /* (ROADMAP-NOOK4) في الركن تبدأ المساحاتُ مقفلة */
     delete pkGone[p.id];   /* صاحبُها يرى المساحاتِ الثلاث ليملأها */
     pkEsOpen(p.id, p.data.deck);   /* المساهمةُ الفارغة تُفتح أوّلَ مرّةٍ بمساحاتها الثلاث — ثمّ يُترك لصاحبها ما يفتح ويغلق */
     const vwAlt = pkVwOf(p.id) !== 'folder';
@@ -28878,7 +28899,8 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const blank = fr && !cxMax && !edRow && !(p.data.deck || []).length && !(p.data.qb || []).length && !pkSrcAny(p.id);
     /* والضيّقُ يلبس لافتةَ الغلاف كالمنشورة (طلبُ صاحب الموقع): صفًّا بأزرارها، ومفتوحًا بإطاراتها بلا أزرار */
     /* والمكبَّرةُ كذلك (طلبُ صاحب الموقع): اللافتةُ نفسُها، وبلا مساحةٍ مفتوحةٍ أزرارُها فيها كالمنشورة المكبَّرة */
-    const pcEd = icOn, pcCls = pcEd ? (edRow ? ' pk--pc' : ' pk--pc pk--pcopen' + (cxMax && !one ? ' pk--pcnone' : '')) : '';
+    /* وفي الركن بأربع مساحات (ROADMAP-NOOK4) لا لافتة: الترويسةُ مطويّة، فالمقفلةُ تسكن «ابدأ بـ» ثمّ فجواتِ الزوايا — كونسبتُ الأيقونات نفسُه */
+    const pcEd = icOn && !nk4In(), pcCls = pcEd ? (edRow ? ' pk--pc' : ' pk--pc pk--pcopen' + (cxMax && !one ? ' pk--pcnone' : '')) : '';
     return `<div class="post pk pk--peek pk--edit pk--pack${icx}${pcCls}${blank && !pcEd ? ' pk--blank' : ''}${act}${cxMax ? ' pk--max' : ''}${fr && !cxMax && !edRow ? ' pk--frame' : ''}${fr && cxHdUp ? ' pk--hdup' : ''}${fr && cxFtDn ? ' pk--ftdn' : ''}${fr && ((!pkActOf(p.id) && !cxFtSeen.has(p.id)) || cxFtGone) ? ' pk--ftnone' : ''}${vwAlt ? ' pk--vwalt' : ''}" data-pi="${i}" data-sub="cards"${icx ? ` data-pkicid="${esc(p.id)}"` : ''}>
       ${cxMaxBtn()}
       <div class="post-yt">
@@ -34348,7 +34370,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     const on = pkBankOn(id), post = btn.closest('.post');
     /* المرحلة ٥: الضيّقةُ لا تسع المناطقَ بحدودها (الكتابُ ‎240‎ · الوسطُ ‎260‎ · البنكُ ‎240‎ والفُرَج) — فتحُ البنك فيها يكبّرها
        إلى الواسعة أوّلًا بحركة التكبير نفسِها (قرارُ صاحب الموقع) */
-    if (!on && post && post.classList.contains('pk--edit') && !cxMax) {
+    if (!on && post && post.classList.contains('pk--edit') && !cxMax && !nk4In()) {   /* (والركنُ لا يكبَّر: لا زرَّ تكبيرٍ فيه — تتضايق المساحاتُ في موضعها) */
       const main = post.querySelector('.post-ytmain'), need = pkSplitOn(id) ? PK_SPL_MINB * 2 + PK_SPL_MINP + 28 : PK_SPL_MINB + PK_SPL_MINP + 14;
       if (main && main.clientWidth < need && cxMaxOk()) {
         cxMorph(btn, () => {
@@ -34785,9 +34807,6 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* ‏ROADMAP-SPLIT · المرحلة ٤: والقسمةُ أوّلُ ما يُغلقه ‎Esc‎ — جارُ الكتاب (بحركته)، قبل خطوات التصغير.
        ولا يُؤخذ إن كان التركيزُ في حقلٍ يُكتب فيه: ‎Esc‎ هناك يُنهي الكتابة */
     const spl = document.querySelector('#cm-body .post-ytmain > .pk-split:not(.pk-ghost)');
-    /* وفي الركن بأربع مساحات (ROADMAP-NOOK4) المساحاتُ الثلاث ثابتة: أيقوناتُ الرأس التي تُعيدها مطويّةٌ مع الترويسة،
-       فلو أغلق ‎Esc‎ واحدةً لم تعد */
-    if (spl && spl.closest('#nook .nk4')) return;
     if (!spl && !(cxMax || cxMaxPub)) return;
     /* ونوافذُ البطائق (‎cdWins‎) نسخٌ من قالبٍ واحد، فتُسأل بحالها لا بمعرّفها */
     const other = [...document.querySelectorAll('[id$="-modal"]:not([hidden])')].some(m => m.id !== 'course-modal')
@@ -39326,6 +39345,32 @@ void main() {
       return localStorage.getItem('ac.nook4') === '1';
     } catch (e) { return false; }
   })();
+  function nk4In() { try { return NK4 && !!document.querySelector('#nook .nk4 #cm-ui'); } catch (e) { return false; } }   /* (قد يُرسم قبل تعريف ‎NK4‎) */
+  /* ===== «تقدمي الذاتي» مساحةٌ رابعة: تُفتح وتُقفل كأخواتها =====
+     مفتوحًا: عمودٌ يمينًا وأيقونتُه في زاويته العليا اليمنى. مقفلًا: يغيب العمودُ وتلحق أيقونتُه بأخواتها —
+     في «ابدأ بـ» إن أُقفلت كلُّها، وإلّا في فجوة جهته (‎pkBandFit‎). ويبدأ مقفلًا (اختيارُ صاحب الموقع) */
+  const NK4_PROG_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V5"/><path d="M5 5h11l-2.5 3.5L16 12H5"/></svg>';
+  /* (الحالُ للجلسة: كلُّ دخولٍ للركن بعد تحديث الصفحة يبدأ مقفلًا كأخواته) */
+  let nk4ProgOpen = false;
+  const nk4Seen = new Set();
+  function nk4ProgOn() { return nk4ProgOpen; }
+  /* والمساحاتُ الثلاث تبدأ مقفلةً في الركن (اختيارُ صاحب الموقع) — أوّلَ مرّةٍ تُرسم فيها كلُّ مساهمةٍ لي في هذه الجلسة.
+     وتُسأل عند الرسم لا عند التركيب: المرسومةُ أوّلًا قد تكون محلّيّةً ثمّ تحلّ محلَّها نسخةُ الخادم بمعرّفها */
+  function nk4First(id) {
+    if (!id || !nk4In() || nk4Seen.has(id)) return;
+    nk4Seen.add(id); pkEsSeen.add(id);
+    pkSplit[id] = false; pkBank[id] = false; pkMidOff[id] = true;
+  }
+  function nk4ProgSet(on) {
+    nk4ProgOpen = !!on;
+    const g = document.querySelector('#nook .nk4');
+    if (g) g.classList.toggle('nk4--prog', on);
+    if (nk4In() && cmView.mode === 'edit') renderCmSection();   /* أيقونتُه تنتقل بين عموده والصفّ/الفجوة */
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest || !e.target.closest('#nook .nk4-pic')) return;
+    e.preventDefault(); nk4ProgSet(false);
+  });
   function nk4Mount(entry) {
     const host = document.getElementById('nk-res-host');
     if (!host || !entry) return;
@@ -39374,7 +39419,7 @@ void main() {
         ${nookGradeBox(entry)}
       </div>
       ${NK4
-        ? `<div class="nk4"><div class="nk4-prog">${nookRoadBox(entry)}</div>`
+        ? `<div class="nk4${nk4ProgOn() ? ' nk4--prog' : ''}"><div class="nk4-prog"><button type="button" class="nk4-pic" title="${esc(T().nk4Prog)}">${NK4_PROG_IC}</button>${nookRoadBox(entry)}</div>`
           + '<div class="nk4-main"><div class="nk-res__host nk4-host" id="nk-res-host"></div></div></div>'
         : `${nookResBox()}<div class="nk-two">${nookRoadBox(entry)}</div>`}
     </div>`;
