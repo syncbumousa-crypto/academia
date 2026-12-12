@@ -29787,7 +29787,13 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const prevPin = G.meta && G.meta.pin && G.meta.pin.id, prevPend = G.meta && (G.meta.pending || []).length;
       G.meta = j;
       const fresh = (j.msgs || []).filter(x => !G.msgs.some(y => y.id === x.id));
-      if (first) G.msgs = j.msgs || []; else if (fresh.length) G.msgs = G.msgs.concat(fresh);
+      /* الأولى تستبدل القائمة — لكن ما كتبتُه وهي في الطريق يُبقى (رسالةٌ مؤقّتةٌ أو رجعت بمعرّفها) */
+      if (first) { const got = j.msgs || [], ids = new Set(got.map(x => x.id)); G.msgs = got.concat(G.msgs.filter(x => !ids.has(x.id) && x.ts > (got.length ? got[got.length - 1].ts : 0))); }
+      else if (fresh.length) {
+        /* رسالتي إن سبق السحبُ ردَّ إرسالها: تُستبدل المؤقّتةُ بها ولا تُكرَّر */
+        fresh.forEach(x => { const k = G.msgs.findIndex(y => /^tmp/.test(y.id) && y.uid === x.uid && y.txt === x.txt); if (k >= 0) G.msgs.splice(k, 1); });
+        G.msgs = G.msgs.concat(fresh);
+      }
       const g = G.list.find(x => x.id === gid); if (g) g.unread = 0;
       grpPaintHead();
       if (first || fresh.length || (j.pin && j.pin.id) !== prevPin || (j.pending || []).length !== prevPend) grpPaintMsgs(first);
@@ -29802,7 +29808,10 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     G.msgs.push(tmp); grpPaintMsgs(true);
     const { ok, j } = await grpPost('/msgs', { gid: G.gid, txt, reply });
     const i = G.msgs.indexOf(tmp);
-    if (ok) { if (i >= 0) { tmp.id = j.id; tmp.ts = j.ts; } }
+    if (ok) {
+      if (G.msgs.some(x => x.id === j.id)) { if (i >= 0) G.msgs.splice(i, 1); grpPaintMsgs(); }
+      else if (i >= 0) { tmp.id = j.id; tmp.ts = j.ts; }
+    }
     else { if (i >= 0) G.msgs.splice(i, 1); grpPaintMsgs(); const ta = G.dock && G.dock.querySelector('.ggw-in textarea'); if (ta && !ta.value) ta.value = txt; }
   }
   function grpPaintReply() {
