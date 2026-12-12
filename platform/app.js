@@ -39349,7 +39349,7 @@ void main() {
     if (nookEntry) openNook(nookEntry);   /* وهي تُعيد ‎#cm-ui‎ إلى بيتها أوّلًا */
   }
   /* ============================================================
-     الركنُ بأربع مساحات (ROADMAP-NOOK4) — خلف المفتاح ‎?nook4=1‎ (ويُحفظ: ‎?nook4=0‎ يُطفئه)
+     الركنُ بأربع مساحات (ROADMAP-NOOK4) — الافتراضيّ للجميع (و‎?nook4=0‎ يُرجع القديم ويُحفظ)
      ============================================================
      تحت المربّعات الأربعة: «تقدمي الذاتي» عمودٌ يمينًا، ويسارَه **مساهمتي** في «الملخصات وبنوك
      الأسئلة» بمساحاتها الثلاث كما هي في واجهة المادّة — ‎#cm-ui‎ تُعار كما يُعيرها الرفّ، فالكتلُ
@@ -39359,7 +39359,7 @@ void main() {
     try {
       const q = new URLSearchParams(location.search).get('nook4');
       if (q === '1' || q === '0') localStorage.setItem('ac.nook4', q);
-      return localStorage.getItem('ac.nook4') === '1';
+      return localStorage.getItem('ac.nook4') !== '0';   /* (معتمدٌ للجميع بحكم صاحب الموقع، ١٢ ديسمبر ٢٠٢٦ — و‎?nook4=0‎ يُرجع القديم لمن أراد) */
     } catch (e) { return false; }
   })();
   function nk4In() { try { return NK4 && !!document.querySelector('#nook .nk4 #cm-ui'); } catch (e) { return false; } }   /* (قد يُرسم قبل تعريف ‎NK4‎) */
