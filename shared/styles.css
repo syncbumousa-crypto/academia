@@ -21347,3 +21347,43 @@ html[data-theme="dark"] .cm-panel .cm-tabs > button.cm-groups.is-open { color: #
 .cm-groups__n { position: absolute; top: -4px; left: -4px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: #e0664b; color: #fff; font: 700 10.5px/19px "IBM Plex Sans Arabic", sans-serif; font-style: normal; text-align: center; pointer-events: none; }
 /* وأثناء السحب يُرفع الضبابُ الخلفيّ عن النافذة: إعادةُ تمويه ما تحتها في كلّ إطارٍ أثقلُ ما في المشهد */
 body.cd-moving .ggw-dock { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass, #f1f0ee); }
+
+/* ============================================================
+   الركنُ بأربع مساحات (ROADMAP-NOOK4 · خلف ‎?nook4=1‎)
+   ============================================================
+   «تقدمي الذاتي» عمودٌ يمينًا بطول الكتلة، ويسارَه مساهمتي بمساحاتها الثلاث. لا صندوقَ يجمعها:
+   كلُّ مساحةٍ كتلتُها التي يرسمها ‎pk-band‎. ويُطوى من الواجهة المُعارة ما لا يخصّ الركن —
+   ترويسةُ المساهمة، وشريطُ الترتيب، ومساهماتُ غيري — فيُرسم الـT على ما يبقى. */
+#nook .nk4 { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 3.1fr); gap: 16px; align-items: stretch; margin-top: 16px; }
+#nook .nk4-prog { display: flex; min-width: 0; }
+#nook .nk4-prog > .nk-sq { flex: 1; min-height: 0; margin: 0; }
+#nook .nk4-main { min-width: 0; }
+#nook .nk4-host { display: block; padding: 0; }
+#nook .nk4-host #cm-ui > .mmodal__head,
+#nook .nk4-host #cm-ui .cm-panel > .cm-tabs { display: none; }
+#nook .nk4-host #cm-ui .cm-pane { height: auto; min-height: 0; max-height: none; padding: 0; overflow: visible;
+  background: none; border: 0; border-radius: 0; box-shadow: none; }
+#nook .nk4-host #cm-body:has(> .post.pk--edit) > :not(.post.pk--edit) { display: none !important; }
+#nook .nk4-host #cm-body > .post.pk--edit { margin: 0; background: none; border: 0; box-shadow: none; }
+#nook .nk4-host .post.pk--edit .post-ytmeta,
+#nook .nk4-host .post.pk--edit .x3-pkhd,
+#nook .nk4-host .post.pk--edit .pc-ban,
+#nook .nk4-host .post.pk--edit .pk-icrow,
+#nook .nk4-host .post.pk--edit .pk-hdline,
+#nook .nk4-host .post.pk--edit .cx-globs { display: none !important; }
+/* والصورةُ تُخفى ويبقى عمودُها: القسمةُ ممدودةٌ تحته بهامشٍ سالب (كما في المساهمة)، فلو طُوي عمودُها لَطفحت القسمة */
+#nook .nk4-host .post.pk--edit .post-av { visibility: hidden !important; }
+@media (max-width: 900px) {
+  #nook .nk4 { grid-template-columns: 1fr; }
+  #nook .nk4-prog { order: 2; }
+}
+#nook .nk4-host .post.pk--edit .pk-max { display: none !important; }
+/* والهاتفُ: المساحاتُ الثلاث تتراصّ بطولها كاملًا — قامةُ القسمة الثابتة (‎400px‎) تقصّ البنك تحتها */
+@media (max-width: 760px) {
+  #nook .nk4-host .post.pk--edit,
+  #nook .nk4-host .post.pk--edit .post-yt,
+  #nook .nk4-host .post.pk--edit .post-ytmain { height: auto !important; max-height: none !important; overflow: visible; }
+  #nook .nk4-host .post.pk--edit .pk-split { height: auto !important; flex-direction: column; }
+  #nook .nk4-host .post.pk--edit .pk-split > :is(.pk-src, .kt-view, .pk-bank) { flex: none !important; height: auto !important; min-height: 320px; max-height: none; }
+  #nook .nk4-host .post.pk--edit .pk-split > :is(.pk-splh, .pk-splh--b) { display: none; }
+}

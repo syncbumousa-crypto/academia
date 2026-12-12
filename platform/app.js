@@ -6310,7 +6310,12 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
       const mi = arr.findIndex(x => x.me);
       /* بالميزان نفسه الذي يُدرِجها ويُظهر أزرارها: ما فيه حقلٌ مملوء لا يُحذف.
          وكان هنا ‎isEmptyData‎ الأضيق، فتُحذف رزمةٌ عنوانُ غلافها مكتوبٌ بلا بطائق — وهي مساهمةٌ بدأت */
-      if (mi >= 0 && !editHasInput(ch, arr[mi].data)) { arr.splice(mi, 1); save(); }
+      if (mi >= 0 && !editHasInput(ch, arr[mi].data)) {
+        /* وتُحذف من الخادم إن كانت بلغته — وإلّا عادت مع أوّل جذب */
+        const gone = arr[mi];
+        if (gone.srv || gone.srvH) srvDel(gone, cmCode);
+        arr.splice(mi, 1); save();
+      }
     }
   }
 
@@ -34780,6 +34785,9 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     /* ‏ROADMAP-SPLIT · المرحلة ٤: والقسمةُ أوّلُ ما يُغلقه ‎Esc‎ — جارُ الكتاب (بحركته)، قبل خطوات التصغير.
        ولا يُؤخذ إن كان التركيزُ في حقلٍ يُكتب فيه: ‎Esc‎ هناك يُنهي الكتابة */
     const spl = document.querySelector('#cm-body .post-ytmain > .pk-split:not(.pk-ghost)');
+    /* وفي الركن بأربع مساحات (ROADMAP-NOOK4) المساحاتُ الثلاث ثابتة: أيقوناتُ الرأس التي تُعيدها مطويّةٌ مع الترويسة،
+       فلو أغلق ‎Esc‎ واحدةً لم تعد */
+    if (spl && spl.closest('#nook .nk4')) return;
     if (!spl && !(cxMax || cxMaxPub)) return;
     /* ونوافذُ البطائق (‎cdWins‎) نسخٌ من قالبٍ واحد، فتُسأل بحالها لا بمعرّفها */
     const other = [...document.querySelectorAll('[id$="-modal"]:not([hidden])')].some(m => m.id !== 'course-modal')
@@ -39304,12 +39312,38 @@ void main() {
     nkRes = null;
     if (nookEntry) openNook(nookEntry);   /* وهي تُعيد ‎#cm-ui‎ إلى بيتها أوّلًا */
   }
+  /* ============================================================
+     الركنُ بأربع مساحات (ROADMAP-NOOK4) — خلف المفتاح ‎?nook4=1‎ (ويُحفظ: ‎?nook4=0‎ يُطفئه)
+     ============================================================
+     تحت المربّعات الأربعة: «تقدمي الذاتي» عمودٌ يمينًا، ويسارَه **مساهمتي** في «الملخصات وبنوك
+     الأسئلة» بمساحاتها الثلاث كما هي في واجهة المادّة — ‎#cm-ui‎ تُعار كما يُعيرها الرفّ، فالكتلُ
+     والـT والفواصلُ يرسمها كودُها نفسُه من مستطيلاتها الحيّة. ويُطوى ما لا يخصّ الركن (ترويسةُ
+     المساهمة ومساهماتُ الآخرين) بصنفٍ على الحاضن، فيُرسم الـT بعد طيّها لا قبله. */
+  const NK4 = (() => {
+    try {
+      const q = new URLSearchParams(location.search).get('nook4');
+      if (q === '1' || q === '0') localStorage.setItem('ac.nook4', q);
+      return localStorage.getItem('ac.nook4') === '1';
+    } catch (e) { return false; }
+  })();
+  function nk4Mount(entry) {
+    const host = document.getElementById('nk-res-host');
+    if (!host || !entry) return;
+    host.appendChild($('#cm-ui'));
+    fillCourseUI(nookCode(entry));
+    if (isGuest()) { showCmTab('cards'); return; }
+    cleanupEmptyMine();
+    cmTabSel = 'cards';
+    cmView = { mode: 'edit', pi: 0, sub: undefined };
+    renderCmSection();
+  }
   function openNook(entry) {
     /* ===== والرفُّ يُطوى إذا تبدّلت المادّة لا إذا أُعيد رسمُها =====
        ‏‎openNookRes‎ تُنادي ‎openNook‎ بالمدخل نفسِه لتُعيد البناءَ والرفُّ مفتوح، فلو
        طُوي في كلّ نداءٍ لَانغلق في اللحظة التي يُفتح فيها. والحدُّ **تبدُّلُ المادّة**:
        من ذهب إلى مادّةٍ أخرى لا يرث نظرةَ التي قبلها */
     if (!nookEntry || nookEntry.code !== entry.code) nkRes = null;
+    if (NK4) { try { cleanupEmptyMine(); } catch (e) {} }
     courseModal.hidden = true;
     /* #cm-ui يعود لبيته في النافذة قبل مسح المضيف */
     document.querySelector('#course-modal .mmodal__card').appendChild($('#cm-ui'));
@@ -39339,11 +39373,14 @@ void main() {
         ${nookAbsBox(entry)}
         ${nookGradeBox(entry)}
       </div>
-      ${nookResBox()}
-      <div class="nk-two">${nookRoadBox(entry)}</div>
+      ${NK4
+        ? `<div class="nk4"><div class="nk4-prog">${nookRoadBox(entry)}</div>`
+          + '<div class="nk4-main"><div class="nk-res__host nk4-host" id="nk-res-host"></div></div></div>'
+        : `${nookResBox()}<div class="nk-two">${nookRoadBox(entry)}</div>`}
     </div>`;
     host.hidden = false;
     nkFourSettle(host);
+    if (NK4) nk4Mount(entry);
     /* ===== والقياسُ آخِرُ ما يقع — وغيابُه ههنا كان العطبَ =====
        ‏‎openNook‎ تبني مربّعَ الرحلة بنفسها (‎nookRoadBox‎ في قالب القُمرة) ولا تمرّ
        بـ‎roadRender‎، فلم يبلغها قياسٌ. فكان أوّلُ دخولٍ يعرض دوائرَ بلا خيطٍ يجمعها،
@@ -41500,6 +41537,11 @@ void main() {
   const srvFail = new Map();   /* معرّفٌ ⇐ بصمةُ المتن الذي ردّه الخادم في هذه الجلسة */
   async function srvPush(p, code, sec, retried) {
     if (!SRV_ON() || !p || !p.me || isGuest()) return;
+    /* ===== والمسوّدةُ الفارغةُ لا تُرفع حتّى يُكتب فيها شيء =====
+       فتحُ المحرّر يُنشئ مساهمتي (‎myPost‎) ويحفظ — فكان كلُّ فتحٍ يترك عند الخادم صفًّا
+       فارغًا ‎{"deck":[],"qb":[]}‎ لا يُرى ولا يُحذف. والميزانُ ميزانُ ‎cleanupEmptyMine‎ نفسُه.
+       وما بلغ الخادمَ قبلُ يُرفع كما هو: إفراغُه تعديلٌ يجب أن يصل. */
+    if (!p.srv && !p.srvH) { try { if (!editHasInput(sec, p.data)) return; } catch (e) { /* قسمٌ لا يعرفه الميزان: يُرفع */ } }
     /* ===== وتُرفع المسوّدةُ كما يُرفع المنشور =====
        كان الدفعُ يشترط ‎st === 'pub'‎ ويحذف من الخادم ما سواه. وذاك صوابٌ يومَ
        كان الدرجُ يحفظ عملَك؛ فلمّا صار المتصفّحُ لا يخزّن شيئًا صار المعنى:
