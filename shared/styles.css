@@ -21356,7 +21356,7 @@ body.cd-moving .ggw-dock { -webkit-backdrop-filter: none; backdrop-filter: none;
    ترويسةُ المساهمة، وشريطُ الترتيب، ومساهماتُ غيري — فيُرسم الـT على ما يبقى. */
 #nook .nk4 { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: stretch; margin-top: 16px; }
 #nook .nk4-prog { display: flex; min-width: 0; }
-#nook .nk4-prog > .nk-sq { flex: 1; min-height: 0; margin: 0; }
+
 #nook .nk4-main { min-width: 0; }
 #nook .nk4-host { display: block; padding: 0; }
 #nook .nk4-host #cm-ui > .mmodal__head,
@@ -21389,9 +21389,14 @@ body.cd-moving .ggw-dock { -webkit-backdrop-filter: none; backdrop-filter: none;
 
 /* ===== الركن: المساحاتُ الأربع تُفتح وتُقفل (ROADMAP-NOOK4 · الزوايا) =====
    «تقدمي الذاتي» مقفلًا يغيب عمودُه وتلحق أيقونتُه بأخواتها؛ و«ابدأ بـ» أعلى اليمين تحت المربّعات الأربعة */
-#nook .nk4:not(.nk4--prog) { grid-template-columns: minmax(0, 1fr); }
-#nook .nk4:not(.nk4--prog) > .nk4-prog { display: none; }
-#nook .nk4-prog { position: relative; }
+#nook .nk4:not(.nk4--prog) { grid-template-columns: 0px minmax(0, 1fr); column-gap: 0; }
+#nook .nk4:not(.nk4--prog) > .nk4-prog { visibility: hidden; }
+/* عمودُه مساحةٌ كأخواته: لونُ كتلها (‎--pk-blk‎) وزاويتُها (‎PK_BAND_R‎ 14) بلا إطار، وقامتُه قامتُها (‎nk4ProgFit‎).
+   وجوفُه بعرضه الكامل مثبَّتٌ في حافّته اليمنى، والعمودُ يقصّه — فينبسط من الحافّة كما تدخل المصادر */
+#nook .nk4-prog { position: relative; align-self: start; overflow: hidden; border-radius: 14px; --pk-blk: #f1f4f5; }
+html[data-theme="dark"] #nook .nk4-prog { --pk-blk: #252f32; }
+#nook .nk4-prog > .nk-sq { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; width: 240px; margin: 0;
+  background: var(--pk-blk); border: 0; box-shadow: none; border-radius: 14px; min-height: 0; overflow: auto; }
 #nook .nk4-prog #nk-road > .nk-t { padding-inline-start: 30px !important; }
 #nook .nk4-pic {
   position: absolute; top: 8px; inset-inline-start: 8px; z-index: 3;
@@ -21406,3 +21411,9 @@ html[data-theme="dark"] #nook .nk4-pic { color: #e1c172; }
 #nook .nk4-host #cm-body .pk--edit.pk--icx.pk--icrow { min-height: 40px; }
 #nook .nk4-host #cm-body .pk--edit.pk--icx.pk--icrow .post-ytmain { padding-bottom: 0; min-height: 34px; }
 #nook .nk4-host #cm-body .pk--edit.pk--icx.pk--icrow .edit-acts { display: none; }
+@media (max-width: 900px) {
+  #nook .nk4, #nook .nk4:not(.nk4--prog) { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+  #nook .nk4:not(.nk4--prog) > .nk4-prog { display: none; }
+  #nook .nk4-prog { height: auto !important; margin-top: 0 !important; }
+  #nook .nk4-prog > .nk-sq { position: relative; width: auto; min-height: 220px; }
+}

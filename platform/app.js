@@ -28212,6 +28212,7 @@ and your contributions about it — here and on the server.\n\nIt then looks as 
     });
   }
   function pkBandDraw(card, tongues) {
+    if (card.closest && card.closest('#nook .nk4')) nk4ProgFitSoon();   /* (ROADMAP-NOOK4) عمودُ التقدّم يتبع قامةَ المساحات في كلّ رسمة — ومنها إطاراتُ حركاتها */
     const svg = card.querySelector(':scope > .pk-band'), ft = card.querySelector('.pk-ftline');
     const sp = card.querySelector('.post-ytmain > .pk-split');
     if (!svg || !ft || !sp) return;
@@ -39361,11 +39362,66 @@ void main() {
     nk4Seen.add(id); pkEsSeen.add(id);
     pkSplit[id] = false; pkBank[id] = false; pkMidOff[id] = true;
   }
+  /* ===== وقامتُه قامةُ أخواته: من رأس الـT إلى أسفل المساحات (تُقاس من كتل ‎pk-band‎ المرسومة) =====
+     وإن أُقفلت الثلاث بقي على آخر قامةٍ عرفها */
+  let nk4ProgH = 0, nk4FitRaf = 0;
+  const nk4ProgFitSoon = () => { if (!nk4FitRaf) nk4FitRaf = requestAnimationFrame(() => { nk4FitRaf = 0; nk4ProgFit(); }); };
+  function nk4ProgFit() {
+    const g = document.querySelector('#nook .nk4'), box = g && g.querySelector('.nk4-prog');
+    if (!box) return;
+    if (getComputedStyle(g).gridTemplateColumns.split(' ').length < 2) { box.style.marginTop = ''; box.style.height = ''; return; }   /* الهاتف: تحتها بقامته */
+    const post = g.querySelector('.post.pk--edit'), blks = post ? [...post.querySelectorAll(':scope > .pk-band path.pk-blk')] : [];
+    const g0 = g.getBoundingClientRect().top;
+    let t = Infinity, b = -Infinity;
+    blks.forEach(p => { const r = p.getBoundingClientRect(); if (r.height > 1) { t = Math.min(t, r.top); b = Math.max(b, r.bottom); } });
+    if (b > t) { nk4ProgH = b - t; box.style.marginTop = Math.round(t - g0) + 'px'; }
+    else box.style.marginTop = '0px';
+    box.style.height = Math.round(nk4ProgH || 520) + 'px';
+  }
+  /* ===== والانفتاحُ والانطواءُ بحركة أخواته =====
+     ينبسط عمودُه من حافّة الركن اليمنى ويضيق ما بجانبه إليه — كدخول المصادر من اليمين — بالمدّة والمنحنى نفسِهما (‎PK_IC_EZ‎).
+     والانطواءُ عكسُه، ثمّ تنبت أيقونتُه في فجوتها (أو في «ابدأ بـ») بحركة الفجوات نفسِها */
+  const NK4_D = () => 520 * (window.__pkfxSlow || 1);
+  /* (والكتلُ ترسمها ‎pkBandFit‎ بعد تغيّر المقاس بإطار — فتُرسم في كلّ إطارٍ من الحركة فلا تتأخّر عن عرضها) */
+  function nk4Follow(g) {
+    const step = () => { if (!g.nk4Busy) return; const post = g.querySelector('.post.pk--edit'); if (post) { try { pkBandFit(post); } catch (e) {} } nk4ProgFit(); requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
   function nk4ProgSet(on) {
-    nk4ProgOpen = !!on;
+    on = !!on;
     const g = document.querySelector('#nook .nk4');
-    if (g) g.classList.toggle('nk4--prog', on);
-    if (nk4In() && cmView.mode === 'edit') renderCmSection();   /* أيقونتُه تنتقل بين عموده والصفّ/الفجوة */
+    if (!g || nk4ProgOpen === on || g.nk4Busy) return;
+    const two = innerWidth > 900 && typeof g.animate === 'function';
+    const done = () => { g.nk4Busy = false; g.style.gridTemplateColumns = ''; g.style.columnGap = ''; nk4ProgFit(); };
+    if (on) {
+      nk4ProgOpen = true; nk4ProgFit();
+      g.classList.add('nk4--prog');
+      const rr = () => { if (nk4In() && cmView.mode === 'edit') renderCmSection(); };   /* أيقونتُه تغادر الصفَّ/الفجوة */
+      if (!two) { rr(); return done(); }
+      /* (وأيقونتُه تخفت من فجوتها في أوّل الحركة، والمساهمةُ تُعاد رسمًا بعدها: إعادةُ الرسم في أثنائها تمسك مقاساتِ المساحات فلا تضيق مع العمود) */
+      { const pb = g.querySelector('.post.pk--edit .pk-icrow [data-pkic="prog"]'); if (pb) pb.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.55)' }], { duration: NK4_D() * .3, easing: 'ease-in', fill: 'forwards' }); }
+      g.nk4Busy = true; nk4Follow(g);
+      const a = g.animate([{ gridTemplateColumns: '0px minmax(0, 1fr)', columnGap: '0px' }, { gridTemplateColumns: '240px minmax(0, 1fr)', columnGap: '16px' }],
+        { duration: NK4_D(), easing: PK_IC_EZ });
+      const sq = g.querySelector('.nk4-prog > .nk-sq > .jr-body') || g.querySelector('.nk4-prog > .nk-sq'), ic = g.querySelector('.nk4-pic');
+      [sq, ic].forEach(x => x && x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: NK4_D() * .6, delay: NK4_D() * .35, easing: 'ease-out', fill: 'backwards' }));
+      const fin1 = () => { done(); rr(); };
+      a.finished.then(fin1, fin1);
+      return;
+    }
+    if (!two) { nk4ProgOpen = false; g.classList.remove('nk4--prog'); if (nk4In() && cmView.mode === 'edit') renderCmSection(); return; }
+    g.nk4Busy = true; nk4Follow(g);
+    const sq = g.querySelector('.nk4-prog > .nk-sq > .jr-body') || g.querySelector('.nk4-prog > .nk-sq'), ic = g.querySelector('.nk4-pic');
+    [sq, ic].forEach(x => x && x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: NK4_D() * .3, easing: 'ease-in', fill: 'forwards' }));
+    const a = g.animate([{ gridTemplateColumns: '240px minmax(0, 1fr)', columnGap: '16px' }, { gridTemplateColumns: '0px minmax(0, 1fr)', columnGap: '0px' }],
+      { duration: NK4_D(), easing: PK_IC_EZ, fill: 'forwards' });
+    const fin = () => {
+      nk4ProgOpen = false; g.classList.remove('nk4--prog');
+      [sq, ic].forEach(x => x && x.getAnimations().forEach(q => q.cancel()));
+      a.cancel(); done();
+      if (nk4In() && cmView.mode === 'edit') renderCmSection();   /* وتنبت أيقونتُه في فجوتها */
+    };
+    a.finished.then(fin, fin);
   }
   document.addEventListener('click', e => {
     if (!e.target.closest || !e.target.closest('#nook .nk4-pic')) return;
