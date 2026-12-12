@@ -21433,3 +21433,61 @@ html[data-theme="dark"] #nook .nk4-prog { --pk-blk-on: #323d40; }
 #nook .nk4-prog.is-act .pk-es--prog { --es-g: #b8862b; --es-gb: rgba(184, 134, 43, .08); }
 html[data-theme="dark"] #nook .nk4-prog.is-act .pk-es--prog { --es-g: #e1c172; --es-gb: rgba(225, 193, 114, .08); }
 #nook .nk4-prog.is-act .pk-es--prog .pk-es__art { opacity: 1; }
+
+/* ============================================================
+   الرفّ — مساحةٌ عريضةٌ فوق المساحات الثلاث (ROADMAP-NOOK4 · «أيقونات تُفتح»)
+   ============================================================
+   كتلةٌ كأخواتها (‎--pk-blk‎، زاوية ‎14‎، تنير بالضغط)، وفيها أيقوناتٌ عاريةٌ بلا مربّعات */
+#nook .nk4-shelf { --pk-blk: #f1f4f5; --pk-blk-on: #ffffff; position: relative; margin-top: 16px; padding: 38px 12px 10px; border-radius: 14px; background: var(--pk-blk); transition: background .2s ease, box-shadow .15s; }
+html[data-theme="dark"] #nook .nk4-shelf { --pk-blk: #252f32; --pk-blk-on: #323d40; }
+#nook .nk4-shelf.is-act { background: var(--pk-blk-on); }
+#nook .nk4-shelf.is-drop { box-shadow: inset 0 0 0 2px rgba(201, 162, 92, .7); }
+#nook .nk4-shelf__ic { position: absolute; top: 8px; inset-inline-start: 8px; display: grid; place-items: center; width: 26px; height: 26px; color: #5d6b82; transition: color .2s ease; }
+html[data-theme="dark"] #nook .nk4-shelf__ic { color: rgb(207, 224, 227); }
+#nook .nk4-shelf.is-act .nk4-shelf__ic { color: #a9852f; }
+html[data-theme="dark"] #nook .nk4-shelf.is-act .nk4-shelf__ic { color: #d4b36a; }
+#nook .nk4-shelf__ic svg { width: 18px; height: 18px; display: block; }
+#nook .nk4-icrow { display: flex; align-items: flex-start; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; min-height: 104px; }
+#nook .nk4-icrow::-webkit-scrollbar { display: none; }
+#nook .nk4-ico { position: relative; flex: none; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px 6px; border-radius: 12px; cursor: pointer; transition: background .15s; }
+#nook .nk4-ico:hover { background: rgba(127, 127, 127, .08); }
+#nook .nk4-ico__g { width: 58px; height: 50px; display: block; }
+#nook .nk4-ico__g svg { width: 100%; height: 100%; display: block; overflow: visible; }
+#nook .nk4-ico > b { font-size: 11px; font-weight: 600; color: var(--u-tx-strong, #d6e0e1); text-align: center; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+#nook .nk4-ico > small { font-size: 9.5px; color: var(--u-mut, #93a0a4); margin-top: -4px; }
+#nook .nk4-ico--add { color: var(--u-mut, #93a0a4); }
+#nook .nk4-ico--add .nk4-ico__g { opacity: .55; transition: opacity .15s; }
+#nook .nk4-ico--add:hover .nk4-ico__g { opacity: 1; }
+#nook .nk4-ico--add > b { color: var(--u-mut, #93a0a4); font-weight: 400; }
+#nook .nk4-ico__x { position: absolute; top: 2px; inset-inline-end: 6px; width: 18px; height: 18px; border-radius: 50%; border: 0; padding: 0; line-height: 18px; font-size: 13px; background: rgba(0, 0, 0, .35); color: #fff; cursor: pointer; opacity: 0; transition: opacity .15s; }
+#nook .nk4-ico:hover > .nk4-ico__x { opacity: 1; }
+#nook .nk4-ico--add > .nk4-ico__x, #nook .nk4-ico.is-new > .nk4-ico__x { display: none; }
+#nook .nk4-ico__x:hover { background: #c2596a; }
+#nook .nk4-ico__in { width: 86px; font: 600 11px 'IBM Plex Sans Arabic', sans-serif; text-align: center; border: 1px solid #c9a25c; border-radius: 6px; padding: 2px 4px; background: transparent; color: var(--u-tx-strong, #d6e0e1); outline: none; }
+/* الدخولُ في المجلّد والرجوعُ منه */
+#nook .nk4-ico.is-in { animation: nk4In .32s cubic-bezier(.32, .72, 0, 1) both; }
+#nook .nk4-ico.is-back { animation: nk4Back .32s cubic-bezier(.32, .72, 0, 1) both; }
+@keyframes nk4In { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@keyframes nk4Back { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+html[data-lang="en"] #nook .nk4-ico.is-in { animation-name: nk4Back; }
+html[data-lang="en"] #nook .nk4-ico.is-back { animation-name: nk4In; }
+@media (prefers-reduced-motion: reduce) { #nook .nk4-ico.is-in, #nook .nk4-ico.is-back { animation: none; } }
+#nook .nk4-crumb { position: absolute; top: 10px; inset-inline-start: 40px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--u-mut, #93a0a4); animation: nk4In .32s cubic-bezier(.32, .72, 0, 1) both; }
+#nook .nk4-crumb__bk { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 0; padding: 0; background: none; color: var(--u-tx-strong, #d6e0e1); cursor: pointer; }
+#nook .nk4-crumb__bk:hover { background: rgba(127, 127, 127, .14); }
+#nook .nk4-crumb__bk svg { width: 14px; height: 14px; display: block; }
+html[data-lang="en"] #nook .nk4-crumb__bk svg { transform: scaleX(-1); }
+#nook .nk4-crumb__h { cursor: pointer; } #nook .nk4-crumb__h:hover { color: var(--u-tx-strong, #d6e0e1); }
+#nook .nk4-crumb > b { color: #a9852f; font-weight: 600; }
+html[data-theme="dark"] #nook .nk4-crumb > b { color: #e1c172; }
+/* الرفُّ فارغًا: رسمتُه بأسلوب المساحات (خافتةٌ، وذهبيّةٌ إذا أنار) */
+#nook .nk4-shelf__es { flex-direction: row; justify-content: center; gap: 18px; min-height: 96px; padding: 0 12px 6px; }
+#nook .nk4-shelf__es .pk-es__art { width: 190px; aspect-ratio: 230 / 90; margin: 0; }
+#nook .nk4-shelf__es .pk-es__p { max-width: 280px; text-align: start; }
+#nook .nk4-shelf.is-act .nk4-shelf__es { --es-g: #b8862b; --es-gb: rgba(184, 134, 43, .08); }
+html[data-theme="dark"] #nook .nk4-shelf.is-act .nk4-shelf__es { --es-g: #e1c172; --es-gb: rgba(225, 193, 114, .08); }
+#nook .nk4-shelf.is-act .nk4-shelf__es .pk-es__art { opacity: 1; }
+#nook .nk4-shelf .pk-es { --es-tx: #e9eef0; --es-mut: #93a0a4; --es-ln: #465255; --es-bg: #2a3234; --es-g: #5f6c70; --es-gb: rgba(255, 255, 255, .03); }
+#nook .nk4-shelf .pk-es .pk-es__art { opacity: .6; transition: opacity .2s; }
+@media (max-width: 600px) { #nook .nk4-shelf__es { flex-direction: column; } #nook .nk4-shelf__es .pk-es__p { text-align: center; } }
+#nook .nk4-shelf > .cx-add { position: absolute; inset-block-start: 8px; inset-inline-end: 10px; z-index: 2; }

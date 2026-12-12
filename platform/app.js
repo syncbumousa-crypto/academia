@@ -39444,18 +39444,157 @@ void main() {
   function nk4ProgAct(on) {
     const b = document.querySelector('#nook .nk4-prog');
     if (b) b.classList.toggle('is-act', !!on);
+    if (on === false) nk4ShelfAct(false);   /* (المساحاتُ الثلاث تُطفئ الرفَّ أيضًا) */
+  }
+  function nk4ShelfAct(on) {
+    const b = document.querySelector('#nook .nk4-shelf');
+    if (b) b.classList.toggle('is-act', !!on);
   }
   addEventListener('pointerdown', e => {
     const t = e.target; if (!t || !t.closest || e.button > 0 || !document.querySelector('#nook .nk4')) return;
-    if (t.closest('#nook .nk4-prog')) {
-      if (t.closest('.nk4-pic')) return;   /* (أيقونةُ الزاوية تُقفلها) */
-      nk4ProgAct(true);
+    const inProg = t.closest('#nook .nk4-prog'), inShelf = t.closest('#nook .nk4-shelf');
+    if (inProg || inShelf) {
+      if (inProg && t.closest('.nk4-pic')) return;   /* (أيقونةُ الزاوية تُقفلها) */
+      const b = document.querySelector('#nook .nk4-prog'); if (b) b.classList.toggle('is-act', !!inProg);
+      nk4ShelfAct(!!inShelf);
       const post = document.querySelector('#nook .nk4 .post.pk--edit'), ctl = post && post.querySelector('[data-pkview][data-pkid]');
       if (ctl && /(^|\s)pk-act--(book|mid|bank)(\s|$)/.test(post.className)) pkActSet(post, ctl.dataset.pkid, null);
       return;
     }
     nk4ProgAct(false);
   }, true);
+
+  /* ============================================================
+     الرفّ — مساحةٌ عريضةٌ فوق المساحات الثلاث: ملفّاتُ المادّة ومجلّداتُها (ROADMAP-NOOK4 · اختيارُ صاحب الموقع «أيقونات تُفتح»)
+     ============================================================
+     أيقوناتٌ عاريةٌ بلا مربّعات: مجلّدٌ ممتلئٌ ذهبيّ، وملفٌّ ورقةٌ بزاويةٍ مطويّة وشريطٍ بلون نوعه، والاسمُ تحت كلٍّ.
+     الضغطُ على المجلّد يُدخله (ملفّاتُه تنزلق، ومسارٌ «‹ الرفّ › المجلّد» يُرجع)، وعلى الملفّ يفتحه.
+     ===== والتخزينُ محلّيٌّ في هذه المرحلة =====
+     البِتاتُ في مخزن الوسائط نفسِه (‎idbMedia‎ بمفتاح ‎nkf:‎)، والفهرسُ (المجلّداتُ وأسماءُ الملفّات) في ‎localStorage‎ لكلّ مادّة.
+     فلا يعبر الأجهزة بعد — ومزامنتُه مع الخادم خطوةٌ تالية بإذن صاحب الموقع */
+  const NK4_SH_KEY = 'ac.nk4shelf';
+  let nk4ShIn = null, nk4ShWas = null;   /* المجلّدُ المفتوح (معرّفُه) · والذي خرجنا منه (لحركة الرجوع) */
+  const nk4ShAll = () => { try { return JSON.parse(localStorage.getItem(NK4_SH_KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const nk4ShOf = code => { const a = nk4ShAll()[code] || {}; return { f: a.f || [], x: a.x || [] }; };
+  const nk4ShPut = (code, d) => { const a = nk4ShAll(); a[code] = d; try { localStorage.setItem(NK4_SH_KEY, JSON.stringify(a)); } catch (e) { toast('تعذّر الحفظ: المخزن ممتلئ'); } };
+  const NK4_SH_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 20V7h3v13M9.5 20V4h3v16"/><path d="M14.5 9.2l2.8-.9 3.6 11.2-2.8.9z"/></svg>';
+  const NK4_EXT = n => { const e = (String(n).split('.').pop() || '').toLowerCase();
+    return /^(png|jpe?g|gif|webp|heic|bmp|svg)$/.test(e) ? 'img' : e === 'pdf' ? 'pdf' : /^(docx?|rtf|txt|odt|pages)$/.test(e) ? 'doc'
+      : /^(pptx?|key|odp)$/.test(e) ? 'ppt' : /^(xlsx?|csv|numbers|ods)$/.test(e) ? 'xls' : 'oth'; };
+  const NK4_TC = { pdf: '#c95e66', img: '#5c9a82', doc: '#5683bd', ppt: '#cf8a4f', xls: '#4b9a66', oth: '#7d8a8d' };
+  const NK4_TL = { pdf: 'PDF', img: 'IMG', doc: 'DOC', ppt: 'PPT', xls: 'XLS', oth: 'FILE' };
+  const nk4Cnt = n => !n ? 'فارغ' : n === 1 ? 'ملف واحد' : n === 2 ? 'ملفان' : n <= 10 ? n + ' ملفات' : n + ' ملفًا';
+  const nk4Size = b => b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(b / 1024)) + 'KB';
+  /* المجلّدُ الممتلئ: ظهرٌ أغمق بلسانه، ووجهٌ ذهبيّ ولمعةٌ على حافّته */
+  const NK4_FOLD = '<svg viewBox="0 0 64 54"><path d="M4 10a4 4 0 0 1 4-4h14l5 5h29a4 4 0 0 1 4 4v31a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#b8924c"/>'
+    + '<path d="M4 19a4 4 0 0 1 4-4h48a4 4 0 0 1 4 4v27a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#e1c172"/><path d="M8 19h48" stroke="rgba(255,255,255,.35)" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  const NK4_NEWF = '<svg viewBox="0 0 64 54"><path d="M4 10a4 4 0 0 1 4-4h14l5 5h29a4 4 0 0 1 4 4v31a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M32 22v16M24 30h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const NK4_UP = '<svg viewBox="0 0 64 54"><g transform="translate(14 0)"><path d="M0 4a4 4 0 0 1 4-4h20l12 12v38a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M18 40V22M11 29l7-7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
+  const nk4FileSVG = t => '<svg viewBox="0 0 64 54"><g transform="translate(14 0)"><path d="M0 4a4 4 0 0 1 4-4h20l12 12v38a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4z" fill="#e9ecec"/><path d="M24 0v8a4 4 0 0 0 4 4h8" fill="#c3cbcb"/>'
+    + (t === 'img' ? '<rect x="5" y="17" width="26" height="20" rx="2.5" fill="#6d8c83"/><path d="M5 33l7-7 6 5 5-4 8 7v1a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#3e5a50"/><circle cx="24" cy="22" r="2.6" fill="#f1e3b5"/>'
+                   : '<path d="M6 18h18M6 23h22M6 28h14" stroke="#c3cbcb" stroke-width="2.4" stroke-linecap="round"/>')
+    + `<path d="M0 40h36v10a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4z" fill="${NK4_TC[t]}"/><text x="18" y="50.5" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff">${NK4_TL[t]}</text></g></svg>`;
+  /* والرفُّ فارغًا: رسمةٌ بأسلوب ‎.pk-es‎ (كعوبٌ على رفٍّ وورقةٌ ومجلّدٌ ينتظر) */
+  const NK4_SH_ES = '<svg viewBox="0 0 230 90" fill="none" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M8 78h214" class="es-g" stroke-width="2.6"/><path d="M14 78v8M216 78v8" class="es-l" stroke-width="2"/>'
+    + '<rect x="18" y="26" width="22" height="52" rx="4" class="es-f" stroke-width="1.8"/><path d="M29 36v24" class="es-l" stroke-width="4"/>'
+    + '<rect x="44" y="16" width="22" height="62" rx="4" class="es-fg" stroke-width="1.8"/><path d="M55 28v28" class="es-l" stroke-width="4"/>'
+    + '<g transform="rotate(-14 84 78)"><rect x="72" y="24" width="22" height="54" rx="4" class="es-f" stroke-width="1.8"/></g>'
+    + '<path d="M106 48a4 4 0 0 1 4-4h12l4 4h24a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4h-40a4 4 0 0 1-4-4z" class="es-gb" stroke-width="1.8"/>'
+    + '<path d="M166 34a3 3 0 0 1 3-3h17l9 9v35a3 3 0 0 1-3 3h-23a3 3 0 0 1-3-3z" class="es-f" stroke-width="1.8"/><path d="M172 48h16M172 56h12" class="es-l" stroke-width="3.5"/>'
+    + '<rect x="198" y="6" width="22" height="22" rx="6" class="es-f" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M209 12v10M204 17h10" class="es-g" stroke-width="2"/></svg>';
+  function nk4ShelfInner(code) {
+    const d = nk4ShOf(code), fold = nk4ShIn && d.f.find(f => f.id === nk4ShIn);
+    if (!fold) nk4ShIn = null;
+    const back = !nk4ShIn && nk4ShWas; nk4ShWas = null;
+    const anim = (cls, k) => cls ? ` style="animation-delay:${k * 35}ms"` : '';
+    const ico = (attrs, svg, name, sub, cls, k) => `<div class="nk4-ico${cls ? ' ' + cls : ''}" ${attrs}${anim(cls, k)}><span class="nk4-ico__g">${svg}</span><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}<button type="button" class="nk4-ico__x" title="حذف" aria-label="حذف">×</button></div>`;
+    const fileIco = (x, cls, k) => ico(`data-nkx="${x.id}"`, nk4FileSVG(x.t), x.n, nk4Size(x.sz || 0), cls, k);
+    if (fold) {
+      const xs = d.x.filter(x => x.fo === fold.id);
+      return `<div class="nk4-crumb"><button type="button" class="nk4-crumb__bk" data-nkf="" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`
+        + `<span class="nk4-crumb__h" data-nkf="">الرفّ</span><span>›</span><b>${esc(fold.n)}</b></div>`
+        + `<div class="nk4-icrow">${xs.map((x, k) => fileIco(x, 'is-in', k)).join('')}`
+        + `<div class="nk4-ico nk4-ico--add" data-nkup><span class="nk4-ico__g">${NK4_UP}</span><b>إضافة ملف</b></div></div>`;
+    }
+    const xs = d.x.filter(x => !x.fo || !d.f.some(f => f.id === x.fo));
+    if (!d.f.length && !xs.length) return `<div class="pk-es nk4-shelf__es"><div class="pk-es__art" aria-hidden="true">${NK4_SH_ES}</div><p class="pk-es__p">أضف ملفات المادة من «+» أو اسحبها هنا: سلايدات واختبارات سابقة وصور وواجبات — واجمعها في مجلدات</p></div>`;
+    const c = back ? 'is-back' : '';
+    let k = 0;
+    return `<div class="nk4-icrow">${d.f.map(f => ico(`data-nkf="${f.id}"`, NK4_FOLD, f.n, nk4Cnt(d.x.filter(x => x.fo === f.id).length), c, k++)).join('')}`
+      + xs.map(x => fileIco(x, c, k++)).join('')
+      + `<div class="nk4-ico nk4-ico--add" data-nknew><span class="nk4-ico__g">${NK4_NEWF}</span><b>مجلد جديد</b></div>`
+      + `<div class="nk4-ico nk4-ico--add" data-nkup><span class="nk4-ico__g">${NK4_UP}</span><b>إضافة ملف</b></div></div>`;
+  }
+  const nk4ShelfHTML = entry => `<div class="nk4-shelf pk--edit" data-code="${esc(nookCode(entry))}"><span class="nk4-shelf__ic">${NK4_SH_IC}</span>`
+    /* وحبّةُ الإضافة في زاويته الأخرى — ‎addGroup‎ نفسُها التي في «تقدمي الذاتي» وذيل المحرّر */
+    + addGroup([`<button type="button" data-nknew title="مجلد جديد">${PK_IC.folder}</button>`,
+                `<button type="button" data-nkup title="إضافة ملف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></button>`])
+    + `<div class="nk4-shelf__in">${nk4ShelfInner(nookCode(entry))}</div><input type="file" class="nk4-shelf__file" multiple hidden></div>`;
+  function nk4ShelfPaint() {
+    const sh = document.querySelector('#nook .nk4-shelf'); if (!sh) return;
+    sh.querySelector('.nk4-shelf__in').innerHTML = nk4ShelfInner(sh.dataset.code);
+  }
+  async function nk4ShelfAdd(files) {
+    const sh = document.querySelector('#nook .nk4-shelf'); if (!sh || !files || !files.length) return;
+    const code = sh.dataset.code, d = nk4ShOf(code);
+    for (const f of files) {
+      const id = 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const ok = await idbMedia('readwrite', 'nkf:' + id, f);
+      if (!ok) { toast('تعذّر حفظ «' + f.name + '»'); continue; }
+      d.x.push({ id, n: f.name, t: NK4_EXT(f.name), sz: f.size, fo: nk4ShIn || '' });
+    }
+    nk4ShPut(code, d); nk4ShelfPaint();
+  }
+  /* اسمُ المجلّد الجديد يُكتب في موضعه (حقلٌ تحت أيقونته) — لا نافذةَ تسأل */
+  function nk4ShelfNew() {
+    let row = document.querySelector('#nook .nk4-shelf .nk4-icrow');
+    if (!row) {   /* (الرفُّ فارغ: صفٌّ مؤقّتٌ يحمل الحقل، ويعود الرسمُ بعده) */
+      const inner = document.querySelector('#nook .nk4-shelf .nk4-shelf__in'); if (!inner) return;
+      inner.innerHTML = '<div class="nk4-icrow"></div>'; row = inner.firstChild;
+    }
+    const add = row.querySelector('[data-nknew]');
+    const el = document.createElement('div'); el.className = 'nk4-ico is-new';
+    el.innerHTML = `<span class="nk4-ico__g">${NK4_FOLD}</span><input class="nk4-ico__in" maxlength="40" placeholder="اسم المجلد">`;
+    row.insertBefore(el, add || null); const inp = el.querySelector('input'); inp.focus();
+    let done = false;
+    const fin = keep => { if (done) return; done = true;
+      const n = inp.value.trim(), sh = document.querySelector('#nook .nk4-shelf');
+      if (keep && n && sh) { const d = nk4ShOf(sh.dataset.code); d.f.push({ id: 'f' + Date.now().toString(36), n }); nk4ShPut(sh.dataset.code, d); }
+      nk4ShelfPaint(); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fin(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin(false); } });
+    inp.addEventListener('blur', () => fin(true));
+  }
+  document.addEventListener('click', async e => {
+    const t = e.target; if (!t.closest) return;
+    const sh = t.closest('#nook .nk4-shelf'); if (!sh) return;
+    const code = sh.dataset.code;
+    const x = t.closest('.nk4-ico__x');
+    if (x) {   /* الحذفُ: المجلّدُ وما فيه — بعد تأكيد */
+      e.stopPropagation();
+      const ic = x.closest('.nk4-ico'), d = nk4ShOf(code);
+      if (ic.dataset.nkf) { const f = d.f.find(q => q.id === ic.dataset.nkf), n = d.x.filter(q => q.fo === ic.dataset.nkf).length;
+        if (!confirm(`حذف المجلد «${f ? f.n : ''}»${n ? ` و${n} ملفات فيه` : ''}؟`)) return;
+        d.x = d.x.filter(q => q.fo !== ic.dataset.nkf); d.f = d.f.filter(q => q.id !== ic.dataset.nkf); }
+      else if (ic.dataset.nkx) { const q = d.x.find(z => z.id === ic.dataset.nkx); if (!confirm(`حذف «${q ? q.n : ''}»؟`)) return; d.x = d.x.filter(z => z.id !== ic.dataset.nkx); }
+      nk4ShPut(code, d); nk4ShelfPaint(); return;
+    }
+    if (t.closest('[data-nknew]')) { nk4ShelfNew(); return; }
+    if (t.closest('[data-nkup]')) { sh.querySelector('.nk4-shelf__file').click(); return; }
+    const fo = t.closest('[data-nkf]');
+    if (fo) { const id = fo.dataset.nkf || null; nk4ShWas = id ? null : nk4ShIn; nk4ShIn = id; nk4ShelfPaint(); return; }
+    const fx = t.closest('[data-nkx]');
+    if (fx) {   /* فتحُ الملفّ في لسانٍ جديد */
+      const blob = await idbMedia('readonly', 'nkf:' + fx.dataset.nkx);
+      if (!blob) { toast('الملف غير موجود على هذا الجهاز'); return; }
+      const u = URL.createObjectURL(blob); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000);
+    }
+  });
+  document.addEventListener('change', e => { if (e.target.matches && e.target.matches('#nook .nk4-shelf__file')) { nk4ShelfAdd([...e.target.files]); e.target.value = ''; } });
+  /* والإفلاتُ من سطح المكتب على الرفّ: في المجلّد المفتوح إن كان */
+  document.addEventListener('dragover', e => { const sh = e.target.closest && e.target.closest('#nook .nk4-shelf'); if (!sh || !e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); sh.classList.add('is-drop'); });
+  document.addEventListener('dragleave', e => { const sh = e.target.closest && e.target.closest('#nook .nk4-shelf'); if (sh && !sh.contains(e.relatedTarget)) sh.classList.remove('is-drop'); });
+  document.addEventListener('drop', e => { const sh = e.target.closest && e.target.closest('#nook .nk4-shelf'); if (!sh || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); sh.classList.remove('is-drop'); nk4ShelfAdd([...e.dataTransfer.files]); });
   document.addEventListener('click', e => {
     if (!e.target.closest || !e.target.closest('#nook .nk4-pic')) return;
     e.preventDefault(); nk4ProgSet(false);
@@ -39476,7 +39615,7 @@ void main() {
        ‏‎openNookRes‎ تُنادي ‎openNook‎ بالمدخل نفسِه لتُعيد البناءَ والرفُّ مفتوح، فلو
        طُوي في كلّ نداءٍ لَانغلق في اللحظة التي يُفتح فيها. والحدُّ **تبدُّلُ المادّة**:
        من ذهب إلى مادّةٍ أخرى لا يرث نظرةَ التي قبلها */
-    if (!nookEntry || nookEntry.code !== entry.code) nkRes = null;
+    if (!nookEntry || nookEntry.code !== entry.code) { nkRes = null; nk4ShIn = null; }
     if (NK4) { try { cleanupEmptyMine(); } catch (e) {} }
     courseModal.hidden = true;
     /* #cm-ui يعود لبيته في النافذة قبل مسح المضيف */
@@ -39508,7 +39647,7 @@ void main() {
         ${nookGradeBox(entry)}
       </div>
       ${NK4
-        ? `<div class="nk4${nk4ProgOn() ? ' nk4--prog' : ''}"><div class="nk4-prog"><button type="button" class="nk4-pic" title="${esc(T().nk4Prog)}">${NK4_PROG_IC}</button>${nookRoadBox(entry)}</div>`
+        ? nk4ShelfHTML(entry) + `<div class="nk4${nk4ProgOn() ? ' nk4--prog' : ''}"><div class="nk4-prog"><button type="button" class="nk4-pic" title="${esc(T().nk4Prog)}">${NK4_PROG_IC}</button>${nookRoadBox(entry)}</div>`
           + '<div class="nk4-main"><div class="nk-res__host nk4-host" id="nk-res-host"></div></div></div>'
         : `${nookResBox()}<div class="nk-two">${nookRoadBox(entry)}</div>`}
     </div>`;
